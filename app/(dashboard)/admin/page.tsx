@@ -4,8 +4,11 @@ import FinanceChart from "@/components/shared/FinanceChart";
 import StudentAttendanceCard from "@/components/shared/StudentAttendanceCard";
 import StudentCountChart from "@/components/shared/StudentCountChart";
 import UserCard from "@/components/shared/UserCard";
+import { requireRole } from "@/lib/auth/session";
 
-const AdminPage = () => {
+const AdminPage = async () => {
+  await requireRole("admin");
+
   return (
     <div className="p-4 gap-8 flex flex-col md:flex-row ">
       {/* left side */}

@@ -1,7 +1,5 @@
 // TEMPORARY DATA
 
-export const role = "teacher";
-
 export const teachersData = [
   {
     id: 1,

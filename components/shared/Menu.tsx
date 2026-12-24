@@ -20,141 +20,154 @@ import {
 } from "lucide-react";
 
 import Link from "next/link";
-import { role } from "@/lib/data";
 import { usePathname } from "next/navigation";
 
-const MenuItems = [
-  {
-    title: "MENU",
-    items: [
-      {
-        icon: Home,
-        label: "Home",
-        href: "/admin",
-        visible: ["admin", "teacher", "parent", "student"],
-      },
-      {
-        icon: GraduationCap,
-        label: "Teacher",
-        href: "/lists/teacher",
-        visible: ["admin", "teacher"],
-      },
-      {
-        icon: Users,
-        label: "Students",
-        href: "/lists/students",
-        visible: ["admin", "teacher"],
-      },
-      {
-        icon: Users2,
-        label: "Parent",
-        href: "/lists/parents",
-        visible: ["admin", "teacher"],
-      },
-      {
-        icon: Book,
-        label: "Subjects",
-        href: "/lists/subjects",
-        visible: ["admin", "teacher"],
-      },
-      {
-        icon: Presentation,
-        label: "Classes",
-        href: "/lists/classes",
-        visible: ["admin", "teacher"],
-      },
-      {
-        icon: Dices,
-        label: "Lessons",
-        href: "/lists/lessons",
-        visible: ["admin", "teacher"],
-      },
-      {
-        icon: ClipboardPen,
-        label: "Exams",
-        href: "/lists/exams",
-        visible: ["admin", "teacher", "parent", "student"],
-      },
-      {
-        icon: NotebookPen,
-        label: "Assignments",
-        href: "/lists/assignments",
-        visible: ["admin", "teacher", "parent", "student"],
-      },
-      {
-        icon: CalendarCheck,
-        label: "Attendance",
-        href: "/lists/attendances",
-        visible: ["admin", "teacher", "parent", "student"],
-      },
-      {
-        icon: CalendarRange,
-        label: "Events",
-        href: "/lists/events",
-        visible: ["admin", "teacher", "parent", "student"],
-      },
-      {
-        icon: Calendar1,
-        label: "Calender",
-        href: "/lists/calender",
-        visible: ["admin", "teacher", "parent", "student"],
-      },
-      {
-        icon: MessageSquareMore,
-        label: "Message",
-        href: "/lists/message",
-        visible: ["admin", "teacher", "parent", "student"],
-      },
-      {
-        icon: Megaphone,
-        label: "Announcement",
-        href: "/lists/announcements",
-        visible: ["admin", "teacher", "parent", "student"],
-      },
-    ],
-  },
-  {
-    title: "OTHER",
-    items: [
-      {
-        icon: UserRound,
-        label: "Profile",
-        href: "/profile",
-        visible: ["admin", "teacher", "parent", "student"],
-      },
-      {
-        icon: Settings,
-        label: "Settings",
-        href: "/settings",
-        visible: ["admin", "teacher", "parent", "student"],
-      },
-    ],
-  },
-];
+import { getDashboardPathForRole } from "@/lib/auth/redirect";
+import type { UserRole } from "@/lib/db/schema/auth";
 
-const MenuComponent = () => {
+const ALL_ROLES: UserRole[] = ["admin", "teacher", "student", "parent"];
+
+const MenuComponent = ({ role }: { role: UserRole }) => {
   const pathname = usePathname();
+  const homeHref = getDashboardPathForRole(role);
+
+  const menuSections = [
+    {
+      title: "MENU",
+      items: [
+        {
+          icon: Home,
+          label: "Home",
+          href: homeHref,
+          visible: ALL_ROLES,
+        },
+        {
+          icon: GraduationCap,
+          label: "Teachers",
+          href: "/lists/teacher",
+          visible: ["admin", "teacher"],
+        },
+        {
+          icon: Users,
+          label: "Students",
+          href: "/lists/students",
+          visible: ["admin", "teacher"],
+        },
+        {
+          icon: Users2,
+          label: "Parents",
+          href: "/lists/parents",
+          visible: ["admin", "teacher"],
+        },
+        {
+          icon: Book,
+          label: "Subjects",
+          href: "/lists/subjects",
+          visible: ["admin", "teacher"],
+        },
+        {
+          icon: Presentation,
+          label: "Classes",
+          href: "/lists/classes",
+          visible: ["admin", "teacher"],
+        },
+        {
+          icon: Dices,
+          label: "Lessons",
+          href: "/lists/lessons",
+          visible: ["admin", "teacher"],
+        },
+        {
+          icon: ClipboardPen,
+          label: "Exams",
+          href: "/lists/exams",
+          visible: ALL_ROLES,
+        },
+        {
+          icon: NotebookPen,
+          label: "Results",
+          href: "/lists/result",
+          visible: ALL_ROLES,
+        },
+        {
+          icon: NotebookPen,
+          label: "Assignments",
+          href: "/lists/assignments",
+          visible: ALL_ROLES,
+        },
+        {
+          icon: CalendarCheck,
+          label: "Attendance",
+          href: "/lists/attendances",
+          visible: ALL_ROLES,
+        },
+        {
+          icon: CalendarRange,
+          label: "Events",
+          href: "/lists/events",
+          visible: ALL_ROLES,
+        },
+        {
+          icon: Calendar1,
+          label: "Calendar",
+          href: "/lists/calendar",
+          visible: ALL_ROLES,
+        },
+        {
+          icon: MessageSquareMore,
+          label: "Messages",
+          href: "/lists/message",
+          visible: ALL_ROLES,
+        },
+        {
+          icon: Megaphone,
+          label: "Announcements",
+          href: "/lists/announcements",
+          visible: ALL_ROLES,
+        },
+      ],
+    },
+    {
+      title: "OTHER",
+      items: [
+        {
+          icon: UserRound,
+          label: "Profile",
+          href: "/profile",
+          visible: ALL_ROLES,
+        },
+        {
+          icon: Settings,
+          label: "Settings",
+          href: "/settings",
+          visible: ALL_ROLES,
+        },
+      ],
+    },
+  ];
 
   return (
     <div className="flex flex-col gap-6">
-      {MenuItems.map((i) => (
-        <div key={i.title}>
+      {menuSections.map((section) => (
+        <div key={section.title}>
           <span className="hidden text-sm font-semibold text-muted-foreground lg:block">
-            {i.title}
+            {section.title}
           </span>
 
           <div className="flex flex-col items-center justify-center lg:items-start lg:justify-start lg:gap-2">
-            {i.items.map((item) => {
+            {section.items.map((item) => {
               if (!item.visible.includes(role)) return null;
 
               const Icon = item.icon;
-
-              const isActive = pathname === item.href;
+              const isActive =
+                pathname === item.href ||
+                (item.href !== "/" && pathname.startsWith(`${item.href}/`));
 
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={isActive ? "page" : undefined}
                   className={`flex w-full items-center justify-center gap-4 rounded-md px-3 py-2
                     lg:justify-start
                     ${
