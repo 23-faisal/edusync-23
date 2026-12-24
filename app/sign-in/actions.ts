@@ -10,12 +10,18 @@ import { signInSchema } from "@/lib/auth/validation";
 
 const INVALID_CREDENTIALS_MESSAGE =
   "Invalid email or password. Please try again.";
+const ROLE_DASHBOARD_ROUTER = "/dashboard";
 
 export async function signInAction(
   _prevState: SignInActionState,
   formData: FormData,
 ): Promise<SignInActionState> {
-  const callbackUrl = getSafeCallbackPath(formData.get("callbackUrl"));
+  const requestedPath = getSafeCallbackPath(
+    formData.get("callbackUrl"),
+    ROLE_DASHBOARD_ROUTER,
+  );
+  const redirectTarget =
+    requestedPath === "/" ? ROLE_DASHBOARD_ROUTER : requestedPath;
 
   const parsed = signInSchema.safeParse({
     email: formData.get("email"),
@@ -40,7 +46,7 @@ export async function signInAction(
       email: parsed.data.email,
       password: parsed.data.password,
       redirect: false,
-      redirectTo: callbackUrl,
+      redirectTo: redirectTarget,
     });
 
     if (typeof result === "string") {
@@ -63,5 +69,5 @@ export async function signInAction(
     throw error;
   }
 
-  redirect(callbackUrl);
+  redirect(redirectTarget);
 }

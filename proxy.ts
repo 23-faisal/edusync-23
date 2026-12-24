@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 
 import { auth } from "@/auth";
+import { getDashboardPathForRole } from "@/lib/auth/redirect";
+import { isUserRole } from "@/lib/auth/roles";
 
 const PUBLIC_PATHS = new Set(["/sign-in"]);
 
@@ -12,7 +14,11 @@ export default auth((request) => {
 
   if (isPublicPath) {
     if (isAuthenticated) {
-      return NextResponse.redirect(new URL("/", nextUrl));
+      const role = request.auth?.user?.role;
+      const destination = isUserRole(role)
+        ? getDashboardPathForRole(role)
+        : "/";
+      return NextResponse.redirect(new URL(destination, nextUrl));
     }
 
     return NextResponse.next();

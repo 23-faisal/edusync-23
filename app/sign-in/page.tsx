@@ -22,7 +22,7 @@ type SignInPageProps = {
 
 export default async function SignInPage({ searchParams }: SignInPageProps) {
   const params = await searchParams;
-  const callbackUrl = getSafeCallbackPath(params.callbackUrl);
+  const callbackUrl = getSafeCallbackPath(params.callbackUrl, "");
   const initialError = params.error
     ? "Your sign-in attempt failed. Please check your details and try again."
     : undefined;
