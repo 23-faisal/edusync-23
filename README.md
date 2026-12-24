@@ -17,7 +17,7 @@ Next.js
 React
 TypeScript
 PostgreSQL
-Prisma ORM
+Drazzle ORM
 Auth.js / NextAuth
 Tailwind CSS
 shadcn/ui
