@@ -1,7 +1,15 @@
 import { Megaphone, MessageSquareMore, Search } from "lucide-react";
-import { Input } from "../ui/input";
+import Link from "next/link";
 
-const Navbar = () => {
+import { UserMenu } from "@/components/dashboard/UserMenu";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { auth } from "@/auth";
+
+const Navbar = async () => {
+  const session = await auth();
+  const user = session?.user;
+
   return (
     <div>
       <div className="flex items-center justify-between p-4 ">
@@ -23,13 +31,17 @@ const Navbar = () => {
             </span>
           </div>
 
-          <div className="flex flex-col  ">
-            <span className="text-sm font-semibold leading-3">John Doe</span>
-            <span className="text-xs text-slate-500 text-right">Admin</span>
-          </div>
-          <div className="h-10 w-10 bg-white rounded-full flex items-center justify-center  ">
-            <span className="font-bold text-lg ">J</span>
-          </div>
+          {user ? (
+            <UserMenu
+              name={user.name ?? "User"}
+              email={user.email ?? ""}
+              role={user.role}
+            />
+          ) : (
+            <Button asChild variant="outline" size="sm">
+              <Link href="/sign-in">Sign in</Link>
+            </Button>
+          )}
         </div>
       </div>
     </div>
