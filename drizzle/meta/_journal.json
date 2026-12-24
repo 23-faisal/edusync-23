@@ -43,6 +43,13 @@
       "when": 1798082458177,
       "tag": "0005_loose_morlun",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798082494692,
+      "tag": "0006_true_professor_monster",
+      "breakpoints": true
     }
   ]
 }
