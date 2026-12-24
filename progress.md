@@ -1,0 +1,76 @@
+# EduSync 23 — Development Progress
+
+_Last updated: 2026-12-24_
+
+## Current Project Status
+
+**Phase:** Phase 3 — Shared UI and Layout Foundation in progress.
+
+Completed through **T3.3**:
+
+- Phase 0 — Audit, documentation/config cleanup, dependencies, env validation, test tooling.
+- Phase 1 — PostgreSQL + Drizzle schemas, generated migrations `drizzle/0000`–`0006`, and idempotent seed script.
+- Phase 2 — Auth.js credentials authentication, sign-in/sign-out flows, session helpers, role guards, route protection via Next.js 16 `proxy.ts`, role-aware navigation, role dashboards/redirects, password change, and auth tests.
+- Phase 3 (partial) — Responsive dashboard shell, typography/token alignment, scoped calendar styles, and shadcn/ui primitives with Sonner toaster.
+
+**Next:** T3.4 reusable page header/empty/error/loading/confirmation components, then T3.5 DataTable and T3.6 global error/not-found pages.
+
+## Stack
+
+- Next.js `16.2.7` (App Router), React `19.2.4`, TypeScript strict
+- Tailwind CSS v4, shadcn/ui (`radix-maia` style), Lucide React
+- PostgreSQL + Drizzle ORM + `pg`
+- Auth.js `next-auth@5.0.0-beta.32` (Drizzle adapter, JWT sessions, credentials)
+- Zod, React Hook Form, TanStack Query
+- Vitest + React Testing Library + jsdom
+
+## Repository Snapshot
+
+- Branch: `main`
+- Remote: `origin` → `git@github.com:23-faisal/edusync-23.git` (SSH; pushes working)
+- Package manager: `pnpm`
+- Environment: no committed `.env*`; `.env.example` documents required variables
+- Tests: 15 test files / 46 tests passing
+- Build: production build passing (26 routes, proxy detected)
+
+## Known Blockers / Open Items
+
+- **Live database verification:** no local PostgreSQL server is available (`psql`, `postgres`, `pg_isready`, `docker`, `podman` absent; no passwordless sudo). Migration application (`T1.3`) and seed execution (`T1.10`) are generated/scripted but not verified live.
+- **Live auth flow:** login and password-change UI/actions are implemented and unit-tested, but end-to-end verification against a real database is blocked pending PostgreSQL.
+- **Mock data:** list pages, dashboard charts, and tables still use `lib/data.ts` mock data until later phases replace them.
+
+## Implemented Features
+
+### Database foundation
+
+- `drizzle.config.ts`, `lib/db/index.ts` (server-only PG/Drizzle client), validated `lib/env.ts`.
+- Schemas for auth, academics, people, attendance, examinations, fees, communication, and audit tables (29 tables).
+- Migrations generated in `drizzle/`; idempotent `lib/db/seed.ts` plus `db:seed` script.
+
+### Authentication and authorization
+
+- `auth.ts` Auth.js config: Drizzle adapter, credentials provider with bcrypt verification, 7-day JWT sessions, `id`/`role` claims.
+- `/sign-in` branded page, accessible client form, validated server action, safe callback URL handling, generic error states.
+- Sign-out server action and accessible user dropdown menu.
+- `lib/auth/session.ts`: `requireUser`, `requireRole`, role guard helpers.
+- `proxy.ts` for Next.js 16 request interception with pure decision logic in `lib/auth/proxy.ts`.
+- Role dashboards and redirects: `/admin`, `/teacher`, `/student`, `/parent`, `/dashboard`, and session-aware root redirect.
+- `/profile` read-only profile and `/settings` password-change flow with current-password verification and bcrypt rehash.
+- Unit tests for auth validation, roles, redirects, proxy logic, session guards, and sign-in action.
+
+### Shared UI and layout
+
+- Responsive `DashboardShell` with desktop sidebar, mobile slide-over navigation, backdrop, Escape handling, scroll lock, and independent scrolling.
+- Role-aware navigation from server session with active-route state.
+- Figtree typography via `--font-figtree` mapped into Tailwind font tokens.
+- Scoped `.edu-calendar` styles and deterministic event color classes.
+- shadcn/ui primitives available: `avatar`, `badge`, `button`, `calendar`, `card`, `chart`, `dialog`, `dropdown-menu`, `form`, `input`, `label`, `pagination`, `select`, `separator`, `sheet`, `skeleton`, `sonner`, `table`, `textarea`.
+- Global Sonner `<Toaster />` mounted in root layout.
+
+## Roadmap Status
+
+- Phase 0: complete
+- Phase 1: code complete; live DB apply/seed verification blocked
+- Phase 2: complete in code; live auth verification blocked
+- Phase 3: T3.1–T3.3 complete; T3.4–T3.6 pending
+- Phases 4–13: pending

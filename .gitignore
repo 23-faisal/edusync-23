@@ -44,8 +44,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# local development docs (never commit)
-progress.md
+# local roadmap (never commit)
 tasks.md
 
 # allow committed environment template
