@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
-import { signInSchema } from "@/lib/auth/validation";
+import {
+  changePasswordSchema,
+  signInSchema,
+} from "@/lib/auth/validation";
 
 describe("auth password helpers", () => {
   it("hashes and verifies a password", async () => {
@@ -26,6 +29,44 @@ describe("auth password helpers", () => {
 
     expect(
       signInSchema.safeParse({ email: "not-an-email", password: "x" }).success,
+    ).toBe(false);
+  });
+
+  it("validates password change input", () => {
+    expect(
+      changePasswordSchema.safeParse({
+        currentPassword: "OldPass1",
+        newPassword: "NewPass123",
+        confirmPassword: "NewPass123",
+      }).success,
+    ).toBe(true);
+
+    const mismatch = changePasswordSchema.safeParse({
+      currentPassword: "OldPass1",
+      newPassword: "NewPass123",
+      confirmPassword: "Different123",
+    });
+    expect(mismatch.success).toBe(false);
+    if (!mismatch.success) {
+      expect(mismatch.error.flatten().fieldErrors.confirmPassword).toContain(
+        "Passwords do not match.",
+      );
+    }
+
+    expect(
+      changePasswordSchema.safeParse({
+        currentPassword: "SamePass1",
+        newPassword: "SamePass1",
+        confirmPassword: "SamePass1",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      changePasswordSchema.safeParse({
+        currentPassword: "OldPass1",
+        newPassword: "weak",
+        confirmPassword: "weak",
+      }).success,
     ).toBe(false);
   });
 });

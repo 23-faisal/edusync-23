@@ -3,3 +3,11 @@ export type SignInActionState = {
   message?: string;
   fieldErrors?: Partial<Record<"email" | "password", string>>;
 };
+
+export type ChangePasswordActionState = {
+  status: "idle" | "error" | "success";
+  message?: string;
+  fieldErrors?: Partial<
+    Record<"currentPassword" | "newPassword" | "confirmPassword", string>
+  >;
+};
