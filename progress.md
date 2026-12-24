@@ -6,15 +6,15 @@ _Last updated: 2026-12-24_
 
 **Phase:** Phase 3 — Shared UI and Layout Foundation in progress.
 
-Completed through **T3.5** plus **guest preview mode**:
+Completed through **T3.6** plus **guest preview mode** — Phase 3 is complete:
 
 - Phase 0 — Audit, documentation/config cleanup, dependencies, env validation, test tooling.
 - Phase 1 — PostgreSQL + Drizzle schemas, generated migrations `drizzle/0000`–`0006`, and idempotent seed script.
 - Phase 2 — Auth.js credentials authentication, sign-in/sign-out flows, session helpers, role guards, route protection via Next.js 16 `proxy.ts`, role-aware navigation, role dashboards/redirects, password change, and auth tests.
-- Phase 3 (partial) — Responsive dashboard shell, typography/token alignment, scoped calendar styles, shadcn/ui primitives with Sonner toaster, reusable page-header/empty/error/loading/confirmation components, and generic URL-driven `DataTable` demonstrated on the classes page.
+- Phase 3 (complete) — Responsive dashboard shell, typography/token alignment, scoped calendar styles, shadcn/ui primitives with Sonner toaster, reusable page-header/empty/error/loading/confirmation components, generic URL-driven `DataTable` demonstrated on the classes page, and route/global error boundaries plus a branded 404 page.
 - Guest preview mode — unauthenticated visitors can click **Continue as guest** on `/sign-in` to explore the mock-data UI in a read-only admin preview with a persistent guest cookie, preview banner, exit action, and password changes blocked.
 
-**Next:** T3.6 global error boundary (`app/error.tsx`, `app/global-error.tsx`) and not-found page.
+**Next:** Phase 4 — Academic Management, starting with T4.1 academic sessions CRUD.
 
 ## Stack
 
@@ -31,7 +31,7 @@ Completed through **T3.5** plus **guest preview mode**:
 - Remote: `origin` → `git@github.com:23-faisal/edusync-23.git` (SSH; pushes working)
 - Package manager: `pnpm`
 - Environment: no committed `.env*`; `.env.example` documents required variables
-- Unit tests: 18 test files / 81 tests passing
+- Unit tests: 19 test files / 84 tests passing
 - Build: production build passing (26 routes, proxy detected)
 
 ## Known Blockers / Open Items
@@ -70,11 +70,13 @@ Completed through **T3.5** plus **guest preview mode**:
 - Guest preview mode: `/sign-in` offers **Continue as guest**, sets a 7-day HTTP-only cookie, allows read-only access to protected mock UI as a guest admin, displays a preview banner, blocks password changes for guests, and supports exiting preview mode.
 - Shared UI states: `PageHeader`, `EmptyState`, `ErrorState`, `TableLoadingState`, `PageLoadingState`, and accessible `ConfirmDialog` with pending and error handling.
 - Generic URL-driven `DataTable` with debounced search, filters, sortable columns, pagination, page-size controls, empty/reset states, loading skeleton rows, and server-side mode support. The mock classes page now uses it as a working example.
+- Route-level `app/error.tsx` and root `app/global-error.tsx` boundaries with retry actions and error reference digests, plus a branded `app/not-found.tsx` 404 page.
 
 ## Roadmap Status
 
 - Phase 0: complete
 - Phase 1: code complete; live DB apply/seed verification blocked
 - Phase 2: complete in code; live auth verification blocked
-- Phase 3: T3.1–T3.5 complete; T3.6 pending
-- Phases 4–13: pending
+- Phase 3: complete
+- Phase 4: next up (T4.1 academic sessions CRUD)
+- Phases 5–13: pending
