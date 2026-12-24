@@ -1,10 +1,10 @@
 "use client";
 
-import { LogOut, Settings, UserRound } from "lucide-react";
+import { LogIn, LogOut, Settings, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import { signOutAction } from "@/lib/auth/actions";
+import { exitGuestAction, signOutAction } from "@/lib/auth/actions";
 import {
   getRoleLabel,
   getUserInitials,
@@ -15,9 +15,10 @@ type UserMenuProps = {
   name: string;
   email: string;
   role: UserRole;
+  isGuest?: boolean;
 };
 
-export function UserMenu({ name, email, role }: UserMenuProps) {
+export function UserMenu({ name, email, role, isGuest = false }: UserMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -61,7 +62,9 @@ export function UserMenu({ name, email, role }: UserMenuProps) {
         </span>
         <span className="hidden flex-col sm:flex">
           <span className="text-sm font-semibold leading-4">{name}</span>
-          <span className="text-xs text-slate-500">{getRoleLabel(role)}</span>
+          <span className="text-xs text-slate-500">
+            {isGuest ? "Guest preview" : getRoleLabel(role)}
+          </span>
         </span>
       </button>
 
@@ -85,26 +88,55 @@ export function UserMenu({ name, email, role }: UserMenuProps) {
               <UserRound className="size-4" aria-hidden="true" />
               Profile
             </Link>
-            <Link
-              href="/settings"
-              role="menuitem"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-slate-700 hover:bg-slate-100"
-            >
-              <Settings className="size-4" aria-hidden="true" />
-              Settings
-            </Link>
+            {isGuest ? null : (
+              <Link
+                href="/settings"
+                role="menuitem"
+                onClick={() => setIsOpen(false)}
+                className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-slate-700 hover:bg-slate-100"
+              >
+                <Settings className="size-4" aria-hidden="true" />
+                Settings
+              </Link>
+            )}
           </div>
-          <form action={signOutAction} className="border-t border-slate-100 pt-1">
-            <button
-              type="submit"
-              role="menuitem"
-              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+          {isGuest ? (
+            <div className="border-t border-slate-100 pt-1">
+              <Link
+                href="/sign-in"
+                role="menuitem"
+                onClick={() => setIsOpen(false)}
+                className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-slate-700 hover:bg-slate-100"
+              >
+                <LogIn className="size-4" aria-hidden="true" />
+                Sign in
+              </Link>
+              <form action={exitGuestAction}>
+                <button
+                  type="submit"
+                  role="menuitem"
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+                >
+                  <LogOut className="size-4" aria-hidden="true" />
+                  Exit preview
+                </button>
+              </form>
+            </div>
+          ) : (
+            <form
+              action={signOutAction}
+              className="border-t border-slate-100 pt-1"
             >
-              <LogOut className="size-4" aria-hidden="true" />
-              Sign out
-            </button>
-          </form>
+              <button
+                type="submit"
+                role="menuitem"
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+              >
+                <LogOut className="size-4" aria-hidden="true" />
+                Sign out
+              </button>
+            </form>
+          )}
         </div>
       ) : null}
     </div>

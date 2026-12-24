@@ -15,6 +15,13 @@ export async function changePasswordAction(
 ): Promise<ChangePasswordActionState> {
   const user = await requireUser();
 
+  if (user.isGuest) {
+    return {
+      status: "error",
+      message: "Sign in with a real account to change your password.",
+    };
+  }
+
   const parsed = changePasswordSchema.safeParse({
     currentPassword: formData.get("currentPassword"),
     newPassword: formData.get("newPassword"),

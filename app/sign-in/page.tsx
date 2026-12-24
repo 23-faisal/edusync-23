@@ -9,6 +9,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { continueAsGuestAction } from "@/lib/auth/actions";
 import { getSafeCallbackPath } from "@/lib/auth/redirect";
 
 export const metadata: Metadata = {
@@ -55,11 +57,31 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
               administrator.
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-5">
             <SignInForm
               callbackUrl={callbackUrl}
               initialError={initialError}
             />
+
+            <div className="flex items-center gap-3">
+              <span className="h-px flex-1 bg-slate-200" />
+              <span className="text-xs uppercase tracking-wide text-muted-foreground">
+                or
+              </span>
+              <span className="h-px flex-1 bg-slate-200" />
+            </div>
+
+            <div className="space-y-2">
+              <form action={continueAsGuestAction}>
+                <Button type="submit" variant="outline" className="w-full">
+                  Continue as guest
+                </Button>
+              </form>
+              <p className="text-center text-xs text-muted-foreground">
+                Explore the app with sample data. No account changes are allowed
+                in guest preview mode.
+              </p>
+            </div>
           </CardContent>
         </Card>
       </div>

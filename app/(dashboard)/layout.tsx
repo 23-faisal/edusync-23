@@ -22,6 +22,7 @@ export default async function DashboardLayout({
         name: user.name ?? "User",
         email: user.email ?? "",
         role: user.role,
+        isGuest: user.isGuest ?? false,
       }}
     >
       {children}

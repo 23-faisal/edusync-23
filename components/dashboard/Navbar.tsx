@@ -12,6 +12,7 @@ type NavbarProps = {
     name: string;
     email: string;
     role: UserRole;
+    isGuest?: boolean;
   };
   onOpenMobileMenu: () => void;
   isMobileMenuOpen: boolean;
@@ -67,7 +68,12 @@ const Navbar = ({
         </div>
 
         {user ? (
-          <UserMenu name={user.name} email={user.email} role={user.role} />
+          <UserMenu
+            name={user.name}
+            email={user.email}
+            role={user.role}
+            isGuest={user.isGuest}
+          />
         ) : (
           <Button asChild variant="outline" size="sm">
             <Link href="/sign-in">Sign in</Link>

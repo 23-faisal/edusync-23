@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import Link from "next/link";
+
 import { ChangePasswordForm } from "./change-password-form";
 import {
   Card,
@@ -8,6 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -36,7 +39,19 @@ export default async function SettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <ChangePasswordForm />
+          {user.isGuest ? (
+            <div className="space-y-3 text-sm text-muted-foreground">
+              <p>
+                You are browsing in guest preview mode. Sign in with a real
+                account to change your password.
+              </p>
+              <Button asChild variant="outline">
+                <Link href="/sign-in">Sign in</Link>
+              </Button>
+            </div>
+          ) : (
+            <ChangePasswordForm />
+          )}
         </CardContent>
       </Card>
     </div>

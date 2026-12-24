@@ -45,6 +45,28 @@ describe("proxy redirect logic", () => {
     ).toBeNull();
   });
 
+  it("allows guest preview users through protected routes", () => {
+    expect(
+      getProxyRedirect({
+        pathname: "/lists/students",
+        search: "",
+        isAuthenticated: false,
+        isGuest: true,
+      }),
+    ).toBeNull();
+  });
+
+  it("allows guest preview users to open the sign-in page", () => {
+    expect(
+      getProxyRedirect({
+        pathname: "/sign-in",
+        search: "",
+        isAuthenticated: false,
+        isGuest: true,
+      }),
+    ).toBeNull();
+  });
+
   it("falls back to root when an authenticated session has an invalid role", () => {
     expect(
       getProxyRedirect({

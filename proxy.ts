@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { auth } from "@/auth";
+import { GUEST_COOKIE_NAME } from "@/lib/auth/guest";
 import { getProxyRedirect } from "@/lib/auth/proxy";
 
 export default auth((request) => {
@@ -10,6 +11,7 @@ export default auth((request) => {
     search: nextUrl.search,
     isAuthenticated: Boolean(request.auth?.user?.id),
     role: request.auth?.user?.role,
+    isGuest: request.cookies.get(GUEST_COOKIE_NAME)?.value === "1",
   });
 
   if (redirectPath) {

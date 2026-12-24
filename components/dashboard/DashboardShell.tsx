@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 
 import Navbar from "@/components/dashboard/Navbar";
 import MenuComponent from "@/components/shared/Menu";
+import { exitGuestAction } from "@/lib/auth/actions";
 import { getDashboardPathForRole } from "@/lib/auth/redirect";
 import type { UserRole } from "@/lib/db/schema/auth";
 
@@ -14,6 +15,7 @@ type ShellUser = {
   name: string;
   email: string;
   role: UserRole;
+  isGuest?: boolean;
 };
 
 type DashboardShellProps = {
@@ -126,6 +128,24 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
           onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
           isMobileMenuOpen={isMobileMenuOpen}
         />
+        {user.isGuest ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">
+            <span>
+              Guest preview mode: you are viewing sample data and cannot change
+              school records.
+            </span>
+            <div className="flex items-center gap-3">
+              <Link href="/sign-in" className="font-medium underline">
+                Sign in
+              </Link>
+              <form action={exitGuestAction}>
+                <button type="submit" className="font-medium underline">
+                  Exit preview
+                </button>
+              </form>
+            </div>
+          </div>
+        ) : null}
         <main className="flex-1 overflow-y-auto">{children}</main>
       </div>
     </div>

@@ -6,12 +6,13 @@ _Last updated: 2026-12-24_
 
 **Phase:** Phase 3 — Shared UI and Layout Foundation in progress.
 
-Completed through **T3.3**:
+Completed through **T3.3** plus **guest preview mode**:
 
 - Phase 0 — Audit, documentation/config cleanup, dependencies, env validation, test tooling.
 - Phase 1 — PostgreSQL + Drizzle schemas, generated migrations `drizzle/0000`–`0006`, and idempotent seed script.
 - Phase 2 — Auth.js credentials authentication, sign-in/sign-out flows, session helpers, role guards, route protection via Next.js 16 `proxy.ts`, role-aware navigation, role dashboards/redirects, password change, and auth tests.
 - Phase 3 (partial) — Responsive dashboard shell, typography/token alignment, scoped calendar styles, and shadcn/ui primitives with Sonner toaster.
+- Guest preview mode — unauthenticated visitors can click **Continue as guest** on `/sign-in` to explore the mock-data UI in a read-only admin preview with a persistent guest cookie, preview banner, exit action, and password changes blocked.
 
 **Next:** T3.4 reusable page header/empty/error/loading/confirmation components, then T3.5 DataTable and T3.6 global error/not-found pages.
 
@@ -30,7 +31,7 @@ Completed through **T3.3**:
 - Remote: `origin` → `git@github.com:23-faisal/edusync-23.git` (SSH; pushes working)
 - Package manager: `pnpm`
 - Environment: no committed `.env*`; `.env.example` documents required variables
-- Tests: 15 test files / 46 tests passing
+- Unit tests: 15 test files / 50 tests passing
 - Build: production build passing (26 routes, proxy detected)
 
 ## Known Blockers / Open Items

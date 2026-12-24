@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 import { auth } from "@/auth";
+import { GUEST_COOKIE_NAME } from "@/lib/auth/guest";
 import {
+  getOptionalUser,
   isRoleAllowed,
   requireRole,
   requireUser,
@@ -9,6 +11,14 @@ import {
 
 vi.mock("@/auth", () => ({
   auth: vi.fn(),
+}));
+
+const mockCookieStore = {
+  get: vi.fn(),
+};
+
+vi.mock("next/headers", () => ({
+  cookies: vi.fn(async () => mockCookieStore),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -34,6 +44,7 @@ function sessionFor(role: "admin" | "teacher" | "student" | "parent") {
 describe("auth session helpers", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockCookieStore.get.mockReturnValue(undefined);
   });
 
   it("redirects unauthenticated users to sign-in", async () => {
@@ -71,6 +82,24 @@ describe("auth session helpers", () => {
     await expect(requireRole(["admin", "teacher"])).rejects.toThrow(
       "NEXT_REDIRECT:/student",
     );
+  });
+
+  it("returns a guest preview user when the guest cookie is active", async () => {
+    mockedAuth.mockResolvedValueOnce(null);
+    mockCookieStore.get.mockReturnValueOnce({ value: "1" });
+
+    await expect(requireUser()).resolves.toMatchObject({
+      id: "guest-user",
+      role: "admin",
+      isGuest: true,
+    });
+    expect(mockCookieStore.get).toHaveBeenCalledWith(GUEST_COOKIE_NAME);
+  });
+
+  it("returns null from getOptionalUser when neither session nor guest exists", async () => {
+    mockedAuth.mockResolvedValueOnce(null);
+
+    await expect(getOptionalUser()).resolves.toBeNull();
   });
 
   it("checks single and multiple allowed roles", () => {

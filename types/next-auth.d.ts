@@ -7,11 +7,13 @@ declare module "next-auth" {
     user: {
       id: string;
       role: UserRole;
+      isGuest?: boolean;
     } & DefaultSession["user"];
   }
 
   interface User {
     role: UserRole;
+    isGuest?: boolean;
   }
 }
 

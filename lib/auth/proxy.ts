@@ -8,6 +8,7 @@ type ProxyRedirectInput = {
   search: string;
   isAuthenticated: boolean;
   role?: unknown;
+  isGuest?: boolean;
 };
 
 export function getProxyRedirect({
@@ -15,6 +16,7 @@ export function getProxyRedirect({
   search,
   isAuthenticated,
   role,
+  isGuest = false,
 }: ProxyRedirectInput): string | null {
   if (PUBLIC_PATHS.has(pathname)) {
     if (!isAuthenticated) {
@@ -24,7 +26,7 @@ export function getProxyRedirect({
     return isUserRole(role) ? getDashboardPathForRole(role) : "/";
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated && !isGuest) {
     const params = new URLSearchParams({
       callbackUrl: `${pathname}${search}`,
     });
