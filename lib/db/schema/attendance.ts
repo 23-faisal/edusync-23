@@ -1,0 +1,133 @@
+import { relations } from "drizzle-orm";
+import {
+  date,
+  index,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+import { classes, sections } from "./academics";
+import { users } from "./auth";
+import { students, teachers } from "./people";
+
+export const attendanceStatusEnum = pgEnum("attendance_status", [
+  "present",
+  "absent",
+  "late",
+  "excused",
+]);
+
+export const studentAttendance = pgTable(
+  "student_attendance",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    classId: uuid("class_id").references(() => classes.id, {
+      onDelete: "set null",
+    }),
+    sectionId: uuid("section_id").references(() => sections.id, {
+      onDelete: "set null",
+    }),
+    date: date("date").notNull(),
+    status: attendanceStatusEnum("status").notNull().default("present"),
+    remarks: text("remarks"),
+    recordedById: uuid("recorded_by_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("student_attendance_student_date_unique").on(
+      table.studentId,
+      table.date,
+    ),
+    index("student_attendance_date_idx").on(table.date),
+    index("student_attendance_class_date_idx").on(table.classId, table.date),
+    index("student_attendance_section_date_idx").on(
+      table.sectionId,
+      table.date,
+    ),
+  ],
+);
+
+export const teacherAttendance = pgTable(
+  "teacher_attendance",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    teacherId: uuid("teacher_id")
+      .notNull()
+      .references(() => teachers.id, { onDelete: "cascade" }),
+    date: date("date").notNull(),
+    status: attendanceStatusEnum("status").notNull().default("present"),
+    remarks: text("remarks"),
+    recordedById: uuid("recorded_by_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("teacher_attendance_teacher_date_unique").on(
+      table.teacherId,
+      table.date,
+    ),
+    index("teacher_attendance_date_idx").on(table.date),
+  ],
+);
+
+export const studentAttendanceRelations = relations(
+  studentAttendance,
+  ({ one }) => ({
+    student: one(students, {
+      fields: [studentAttendance.studentId],
+      references: [students.id],
+    }),
+    class: one(classes, {
+      fields: [studentAttendance.classId],
+      references: [classes.id],
+    }),
+    section: one(sections, {
+      fields: [studentAttendance.sectionId],
+      references: [sections.id],
+    }),
+    recordedBy: one(users, {
+      fields: [studentAttendance.recordedById],
+      references: [users.id],
+    }),
+  }),
+);
+
+export const teacherAttendanceRelations = relations(
+  teacherAttendance,
+  ({ one }) => ({
+    teacher: one(teachers, {
+      fields: [teacherAttendance.teacherId],
+      references: [teachers.id],
+    }),
+    recordedBy: one(users, {
+      fields: [teacherAttendance.recordedById],
+      references: [users.id],
+    }),
+  }),
+);
+
+export type AttendanceStatus = (typeof attendanceStatusEnum.enumValues)[number];
+export type StudentAttendance = typeof studentAttendance.$inferSelect;
+export type NewStudentAttendance = typeof studentAttendance.$inferInsert;
+export type TeacherAttendance = typeof teacherAttendance.$inferSelect;
+export type NewTeacherAttendance = typeof teacherAttendance.$inferInsert;
