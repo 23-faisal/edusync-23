@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import "@/app/globals.css";
 import Link from "next/link";
 import Image from "next/image";
 import MenuComponent from "@/components/shared/Menu";
@@ -26,7 +25,7 @@ export default function DashboardLayout({
         >
           <Image
             src={"/images/logo.png"}
-            alt="EduSync One"
+            alt="EduSync 23"
             height={32}
             width={32}
           />
@@ -37,7 +36,7 @@ export default function DashboardLayout({
         <MenuComponent />
       </div>
       {/* RIGHT */}
-      <div className="w-[86%] md:w-[92%] lg:w-[82%] xl:w-[84%] bg=[#F7F8FA] overflow-scroll flex flex-col ">
+      <div className="w-[86%] md:w-[92%] lg:w-[82%] xl:w-[84%] bg-[#F7F8FA] overflow-scroll flex flex-col ">
         <Navbar />
         {children}
       </div>

@@ -8,7 +8,7 @@
   display: none !important;
 }
 
-.rbc-btn-group:second-child {
+.rbc-btn-group:nth-child(2) {
   background-color: white !important;
 }
 
