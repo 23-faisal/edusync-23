@@ -67,6 +67,7 @@ Completed through **T3.3** plus **guest preview mode**:
 - Scoped `.edu-calendar` styles and deterministic event color classes.
 - shadcn/ui primitives available: `avatar`, `badge`, `button`, `calendar`, `card`, `chart`, `dialog`, `dropdown-menu`, `form`, `input`, `label`, `pagination`, `select`, `separator`, `sheet`, `skeleton`, `sonner`, `table`, `textarea`.
 - Global Sonner `<Toaster />` mounted in root layout.
+- Guest preview mode: `/sign-in` offers **Continue as guest**, sets a 7-day HTTP-only cookie, allows read-only access to protected mock UI as a guest admin, displays a preview banner, blocks password changes for guests, and supports exiting preview mode.
 
 ## Roadmap Status
 
