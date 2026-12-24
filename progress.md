@@ -6,15 +6,15 @@ _Last updated: 2026-12-24_
 
 **Phase:** Phase 3 — Shared UI and Layout Foundation in progress.
 
-Completed through **T3.3** plus **guest preview mode**:
+Completed through **T3.4** plus **guest preview mode**:
 
 - Phase 0 — Audit, documentation/config cleanup, dependencies, env validation, test tooling.
 - Phase 1 — PostgreSQL + Drizzle schemas, generated migrations `drizzle/0000`–`0006`, and idempotent seed script.
 - Phase 2 — Auth.js credentials authentication, sign-in/sign-out flows, session helpers, role guards, route protection via Next.js 16 `proxy.ts`, role-aware navigation, role dashboards/redirects, password change, and auth tests.
-- Phase 3 (partial) — Responsive dashboard shell, typography/token alignment, scoped calendar styles, and shadcn/ui primitives with Sonner toaster.
+- Phase 3 (partial) — Responsive dashboard shell, typography/token alignment, scoped calendar styles, shadcn/ui primitives with Sonner toaster, and reusable page-header, empty, error, loading, and confirmation components.
 - Guest preview mode — unauthenticated visitors can click **Continue as guest** on `/sign-in` to explore the mock-data UI in a read-only admin preview with a persistent guest cookie, preview banner, exit action, and password changes blocked.
 
-**Next:** T3.4 reusable page header/empty/error/loading/confirmation components, then T3.5 DataTable and T3.6 global error/not-found pages.
+**Next:** T3.5 generic URL-driven `DataTable` (search, filtering, sorting, pagination), then T3.6 global error boundary and not-found pages.
 
 ## Stack
 
@@ -31,7 +31,7 @@ Completed through **T3.3** plus **guest preview mode**:
 - Remote: `origin` → `git@github.com:23-faisal/edusync-23.git` (SSH; pushes working)
 - Package manager: `pnpm`
 - Environment: no committed `.env*`; `.env.example` documents required variables
-- Unit tests: 15 test files / 50 tests passing
+- Unit tests: 16 test files / 56 tests passing
 - Build: production build passing (26 routes, proxy detected)
 
 ## Known Blockers / Open Items
@@ -68,11 +68,12 @@ Completed through **T3.3** plus **guest preview mode**:
 - shadcn/ui primitives available: `avatar`, `badge`, `button`, `calendar`, `card`, `chart`, `dialog`, `dropdown-menu`, `form`, `input`, `label`, `pagination`, `select`, `separator`, `sheet`, `skeleton`, `sonner`, `table`, `textarea`.
 - Global Sonner `<Toaster />` mounted in root layout.
 - Guest preview mode: `/sign-in` offers **Continue as guest**, sets a 7-day HTTP-only cookie, allows read-only access to protected mock UI as a guest admin, displays a preview banner, blocks password changes for guests, and supports exiting preview mode.
+- Shared UI states: `PageHeader`, `EmptyState`, `ErrorState`, `TableLoadingState`, `PageLoadingState`, and accessible `ConfirmDialog` with pending and error handling.
 
 ## Roadmap Status
 
 - Phase 0: complete
 - Phase 1: code complete; live DB apply/seed verification blocked
 - Phase 2: complete in code; live auth verification blocked
-- Phase 3: T3.1–T3.3 complete; T3.4–T3.6 pending
+- Phase 3: T3.1–T3.4 complete; T3.5–T3.6 pending
 - Phases 4–13: pending
