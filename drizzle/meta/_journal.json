@@ -15,6 +15,13 @@
       "when": 1798082276667,
       "tag": "0001_round_slayback",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798082325711,
+      "tag": "0002_typical_marrow",
+      "breakpoints": true
     }
   ]
 }
