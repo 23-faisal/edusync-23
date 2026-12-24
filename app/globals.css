@@ -4,70 +4,79 @@
 
 @custom-variant dark (&:is(.dark *));
 
-.rbc-btn-group:first-child {
-  display: none !important;
+.edu-calendar .rbc-toolbar {
+  gap: 0.5rem;
+  margin-bottom: 1rem;
 }
 
-.rbc-btn-group:nth-child(2) {
-  background-color: white !important;
+.edu-calendar .rbc-toolbar button {
+  border-color: var(--border);
+  border-radius: 0.5rem;
+  color: var(--foreground);
 }
 
-.rbc-toolbar button:active,
-.rbc-toolbar button.rbc-active {
-  background-color: var(--color-blue-300) !important;
-  color: black !important;
+.edu-calendar .rbc-toolbar button:hover {
+  background-color: var(--muted);
+  color: var(--foreground);
 }
 
-.rbc-day-slot .rbc-event,
-.rbc-day-slot .rbc-background-event {
-  border: none !important;
+.edu-calendar .rbc-toolbar button.rbc-active {
+  background-color: var(--color-blue-300);
+  color: black;
 }
 
-.rbc-event {
-  background-color: var(--color-blue-300) !important;
-  color: black !important;
+.edu-calendar .rbc-day-slot .rbc-event,
+.edu-calendar .rbc-day-slot .rbc-background-event {
+  border: none;
 }
 
-.rbc-event:nth-child(1) {
-  background-color: var(--color-blue-200) !important;
+.edu-calendar .rbc-event {
+  background-color: var(--color-blue-200);
+  color: black;
 }
 
-.rbc-event:nth-child(2) {
-  background-color: var(--color-green-200) !important;
+.edu-calendar .rbc-event.edu-calendar-event--blue {
+  background-color: var(--color-blue-200);
 }
 
-.rbc-event:nth-child(3) {
-  background-color: var(--color-teal-200) !important;
+.edu-calendar .rbc-event.edu-calendar-event--green {
+  background-color: var(--color-green-200);
 }
 
-.rbc-event:nth-child(4) {
-  background-color: var(--color-pink-200) !important;
+.edu-calendar .rbc-event.edu-calendar-event--teal {
+  background-color: var(--color-teal-200);
 }
 
-.rbc-event:nth-child(5) {
-  background-color: var(--color-amber-200) !important;
+.edu-calendar .rbc-event.edu-calendar-event--pink {
+  background-color: var(--color-pink-200);
 }
 
-.rbc-event:nth-child(6) {
-  background-color: var(--color-rose-200) !important;
+.edu-calendar .rbc-event.edu-calendar-event--amber {
+  background-color: var(--color-amber-200);
 }
 
-.rbc-event:nth-child(7) {
-  background-color: var(--color-indigo-200) !important;
+.edu-calendar .rbc-event.edu-calendar-event--rose {
+  background-color: var(--color-rose-200);
 }
 
-.rbc-event:nth-child(8) {
-  background-color: var(--color-purple-200) !important;
+.edu-calendar .rbc-event.edu-calendar-event--indigo {
+  background-color: var(--color-indigo-200);
 }
-.rbc-event:nth-child(9) {
-  background-color: var(--color-cyan-200) !important;
+
+.edu-calendar .rbc-event.edu-calendar-event--purple {
+  background-color: var(--color-purple-200);
+}
+
+.edu-calendar .rbc-event.edu-calendar-event--cyan {
+  background-color: var(--color-cyan-200);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: DM Sans, sans-serif;
-  --font-mono: Space Mono, monospace;
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: Georgia, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -105,8 +114,6 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-  --font-serif: DM Sans, sans-serif;
-  --radius: 1rem;
   --tracking-tighter: calc(var(--tracking-normal) - 0.05em);
   --tracking-tight: calc(var(--tracking-normal) - 0.025em);
   --tracking-wide: calc(var(--tracking-normal) + 0.025em);
@@ -166,9 +173,6 @@
   --sidebar-border: oklch(0 0 0);
   --sidebar-ring: oklch(0.7853 0.1041 274.7134);
   --destructive-foreground: oklch(1 0 0);
-  --font-sans: DM Sans, sans-serif;
-  --font-serif: DM Sans, sans-serif;
-  --font-mono: Space Mono, monospace;
   --shadow-color: #1a1a1a;
   --shadow-opacity: 0.05;
   --shadow-blur: 0px;
@@ -232,9 +236,6 @@
   --sidebar-ring: oklch(0.6801 0.1583 276.9349);
   --destructive-foreground: oklch(0 0 0);
   --radius: 1rem;
-  --font-sans: DM Sans, sans-serif;
-  --font-serif: DM Sans, sans-serif;
-  --font-mono: Space Mono, monospace;
   --shadow-color: #1a1a1a;
   --shadow-opacity: 0.05;
   --shadow-blur: 0px;

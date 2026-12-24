@@ -3,7 +3,11 @@ import { Figtree } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 
-const figtree = Figtree({ subsets: ["latin"], variable: "--font-sans" });
+const figtree = Figtree({
+  subsets: ["latin"],
+  variable: "--font-figtree",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "EduSync 23",
@@ -20,7 +24,7 @@ export default function RootLayout({
     <html
       suppressHydrationWarning
       lang="en"
-      className={cn("h-full antialiased", figtree.className)}
+      className={cn("h-full antialiased", figtree.variable)}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
