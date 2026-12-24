@@ -27,7 +27,13 @@ import type { UserRole } from "@/lib/db/schema/auth";
 
 const ALL_ROLES: UserRole[] = ["admin", "teacher", "student", "parent"];
 
-const MenuComponent = ({ role }: { role: UserRole }) => {
+const MenuComponent = ({
+  role,
+  onNavigate,
+}: {
+  role: UserRole;
+  onNavigate?: () => void;
+}) => {
   const pathname = usePathname();
   const homeHref = getDashboardPathForRole(role);
 
@@ -150,11 +156,11 @@ const MenuComponent = ({ role }: { role: UserRole }) => {
     <div className="flex flex-col gap-6">
       {menuSections.map((section) => (
         <div key={section.title}>
-          <span className="hidden text-sm font-semibold text-muted-foreground lg:block">
+          <span className="mb-2 block px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {section.title}
           </span>
 
-          <div className="flex flex-col items-center justify-center lg:items-start lg:justify-start lg:gap-2">
+          <div className="flex flex-col gap-1">
             {section.items.map((item) => {
               if (!item.visible.includes(role)) return null;
 
@@ -168,17 +174,15 @@ const MenuComponent = ({ role }: { role: UserRole }) => {
                   key={item.href}
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`flex w-full items-center justify-center gap-4 rounded-md px-3 py-2
-                    lg:justify-start
-                    ${
-                      isActive
-                        ? "bg-blue-500 text-primary-foreground"
-                        : "text-muted-foreground hover:bg-slate-200 hover:text-accent-foreground"
-                    }
-                  `}
+                  onClick={onNavigate}
+                  className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 ${
+                    isActive
+                      ? "bg-blue-500 font-medium text-white"
+                      : "text-muted-foreground hover:bg-slate-100 hover:text-slate-900"
+                  }`}
                 >
-                  <Icon size={18} />
-                  <span className="hidden lg:block">{item.label}</span>
+                  <Icon size={18} aria-hidden="true" />
+                  <span>{item.label}</span>
                 </Link>
               );
             })}

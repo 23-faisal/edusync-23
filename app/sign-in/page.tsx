@@ -28,7 +28,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
     : undefined;
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#F7F8FA] px-4 py-10">
+    <main className="flex min-h-screen items-center justify-center bg-muted/40 px-4 py-10">
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center gap-3 text-center">
           <Image
