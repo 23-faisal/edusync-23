@@ -3,6 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import MenuComponent from "@/components/shared/Menu";
 import Navbar from "@/components/dashboard/Navbar";
+import { requireUser } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "EduSync 23",
@@ -10,11 +11,13 @@ export const metadata: Metadata = {
     "EduSync 23 aims to simplify school operations by bringing all academic and administrative activities into one unified platform, improving efficiency, transparency, and communication among administrators, teachers, students, and parents. ",
 };
 
-export default function DashboardLayout({
+export default async function DashboardLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  await requireUser();
+
   return (
     <div className="min-h-screen flex ">
       {/* LEFT */}
