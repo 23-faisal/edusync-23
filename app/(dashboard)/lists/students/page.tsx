@@ -1,40 +1,75 @@
-import { TeacherPagination } from "@/components/shared/Pagination";
-import StudentTable from "@/components/shared/StudentTable";
-import TableSearch from "@/components/shared/TableSearch";
-import { Button } from "@/components/ui/button";
-import { ArrowDownWideNarrow, Funnel, ListFilterPlus } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Settings } from "lucide-react";
 
-const StudentListPage = () => {
-  return (
-    <div className=" rounded-md bg-white p-4 flex-1 m-4 ml-0 ">
-      {/* TOP */}
-      <div className="flex flex-col md:flex-row items-center justify-between ">
-        <div className="py-4 md:py-0 font-semibold ">All Students</div>
-        <div className="flex flex-col md:flex-row  items-center gap-2 w-full md:w-auto">
-          <TableSearch />
-          <div className="flex items-center gap-4">
-            <Button className="bg-amber-300 hover:bg-amber-400">
-              <Funnel />
-            </Button>
-            <Button className="bg-amber-300 hover:bg-amber-400">
-              <ArrowDownWideNarrow />
-            </Button>
-            <Button className="bg-amber-300 hover:bg-amber-400">
-              <ListFilterPlus />
-            </Button>
-          </div>
-        </div>
-      </div>
-      {/* LIST */}
-      <div className="">
-        <StudentTable />
-      </div>
-      {/* BOTTOM */}
-      <div className="">
-        <TeacherPagination />
-      </div>
-    </div>
-  );
+import { PageHeader } from "@/components/shared/PageHeader";
+import { StudentsDirectoryTable } from "@/components/students/StudentsDirectoryTable";
+import { Button } from "@/components/ui/button";
+import {
+  getStudentClassOptions,
+  getStudentSectionOptions,
+  getStudentsWithDetails,
+} from "@/lib/students/queries";
+import { requireUser } from "@/lib/auth/session";
+
+export const metadata: Metadata = {
+  title: "Students | EduSync 23",
+  description:
+    "Browse registered students with their admission numbers, classes, sections, and enrollment status.",
 };
 
-export default StudentListPage;
+export default async function StudentsListPage() {
+  const user = await requireUser();
+  const [students, classes, sections] = await Promise.all([
+    getStudentsWithDetails(),
+    getStudentClassOptions(),
+    getStudentSectionOptions(),
+  ]);
+  const canViewProfiles = user.role === "admin" || user.role === "teacher";
+
+  return (
+    <div className="space-y-6 p-4">
+      <PageHeader
+        title="Students"
+        description="Browse registered students with their admission numbers, classes, sections, and enrollment status."
+        actions={
+          canViewProfiles ? (
+            <Button asChild size="sm">
+              <Link href="/students">
+                <Settings aria-hidden="true" />
+                Manage students
+              </Link>
+            </Button>
+          ) : null
+        }
+      />
+      <StudentsDirectoryTable
+        students={students.map((student) => ({
+          id: student.id,
+          name: student.name,
+          email: student.email,
+          admissionNumber: student.admissionNumber,
+          classId: student.classId,
+          sectionId: student.sectionId,
+          className: student.className,
+          sectionName: student.sectionName,
+          academicSessionName: student.academicSessionName,
+          admissionDate: student.admissionDate,
+          status: student.status,
+        }))}
+        classes={classes.map((item) => ({
+          id: item.id,
+          name: item.name,
+          academicSessionName: item.academicSessionName,
+        }))}
+        sections={sections.map((section) => ({
+          id: section.id,
+          classId: section.classId,
+          name: section.name,
+          className: section.className,
+        }))}
+        canViewProfiles={canViewProfiles}
+      />
+    </div>
+  );
+}

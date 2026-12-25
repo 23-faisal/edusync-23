@@ -4,9 +4,9 @@ _Last updated: 2026-12-25_
 
 ## Current Project Status
 
-**Phase:** Phase 4 — Academic Management complete; next is Phase 5 — Student Management.
+**Phase:** Phase 5 — Student Management complete; next is Phase 6 — Teacher Management.
 
-Completed through **T4.7**:
+Completed through **T5.5**:
 
 - Phase 0 — Audit, documentation/config cleanup, dependencies, env validation, test tooling.
 - Phase 1 — PostgreSQL + Drizzle schemas, generated migrations `drizzle/0000`–`0007`, and idempotent seed script; migrations applied and seed verified live against the configured Neon PostgreSQL database.
@@ -14,8 +14,9 @@ Completed through **T4.7**:
 - Phase 3 (complete) — Responsive dashboard shell, typography/token alignment, scoped calendar styles, shadcn/ui primitives with Sonner toaster, reusable page-header/empty/error/loading/confirmation components, generic URL-driven `DataTable` demonstrated on the classes page, and route/global error boundaries plus a branded 404 page.
 - Guest preview mode — unauthenticated visitors can click **Continue as guest** on `/sign-in` to explore the UI in a read-only admin preview with a persistent guest cookie, preview banner, exit action, and password/academic mutations blocked.
 - Phase 4 (complete) — Database-backed academic management for sessions, classes, sections, subjects, class-teacher and subject-teacher assignments, and a conflict-checked class routine; DB-backed classes/subjects/lessons list pages with loading/error states and navigation links.
+- Phase 5 (complete) — Student registration with auto-generated/validated admission numbers, hashed student accounts, class/section assignment, edit and audited status management (active/inactive/graduated/transferred), profile page with academic summary, and a DB-backed searchable/filterable student directory.
 
-**Next:** Phase 5 — Student Management, starting with T5.1 student registration.
+**Next:** Phase 6 — Teacher Management, starting with T6.1 teacher registration.
 
 ## Stack
 
@@ -32,13 +33,13 @@ Completed through **T4.7**:
 - Remote: `origin` → `git@github.com:23-faisal/edusync-23.git` (SSH; pushes working)
 - Package manager: `pnpm`
 - Environment: no committed `.env*`; `.env.example` documents required variables
-- Unit tests: 21 test files / 103 tests passing
-- Build: production build passing (33 routes, proxy detected)
+- Unit tests: 24 test files / 119 tests passing
+- Build: production build passing (34 routes, proxy detected)
 
 ## Known Blockers / Open Items
 
 - **Live auth/manual browser flow:** login, password-change, and new academic management forms are implemented and unit-tested; end-to-end manual browser verification is still pending.
-- **Mock data:** dashboards and non-academic list pages (students, teachers, parents, attendance, exams, fees, etc.) still use `lib/data.ts` mock data until later phases replace them.
+- **Mock data:** dashboards and non-academic list pages (teachers, parents, attendance, exams, fees, etc.) still use `lib/data.ts` mock data until later phases replace them.
 
 ## Implemented Features
 
@@ -83,6 +84,17 @@ Completed through **T4.7**:
 - `/lists/classes`, `/lists/subjects`, `/lists/lessons`: replaced mock pages with database-backed `DataTable` views using search/filter/sort/pagination, loading skeletons, and route error boundaries; management links for admins.
 - Sidebar navigation adds the Academics section (Sessions, Manage classes, Sections, Manage subjects, Assignments, Class routine) for admins and teachers.
 
+### Student management (Phase 5)
+
+- `/students`: admin/teacher student management page with database-backed `DataTable`; admins can register students and edit profile/admission/class placement details, while teachers/guests have read-only access.
+- Registration creates a `student` user account with bcrypt-hashed password plus a `students` record; admission date drives automatic admission number generation (`ADM-YYYY-NNNN`) when left blank, and manually supplied admission numbers are normalized and checked for uniqueness. Email and admission-number conflicts return field errors.
+- Zod validation in `lib/students/validation.ts` covers names, email format/normalization, password strength and confirmation, admission numbers, valid dates, date-of-birth vs admission-date ordering, and section/class relationship rules.
+- Student edit allows updating name, email, admission number, class/section, dates, phone, and address with unique checks and audit log entries (`student.created`, `student.updated`).
+- `/students/[id]`: profile page with academic summary (current class, section, academic session, class teacher, subject-teacher-assigned subjects, weekly lesson count), personal/admission details, portal account status, and admin-only enrollment status controls.
+- Enrollment status management: active/inactive/graduated/transferred via confirmation dialogs, updates student status and enables/disables the linked user account, records `student.status_changed` audit logs, and returns not-found for invalid/missing student IDs.
+- `/lists/students`: replaced the mock table with a database-backed directory featuring search, class/section/status filters, sorting, pagination, loading skeleton, and route error boundary; profile links are shown to admins/teachers.
+- Sidebar navigation adds a Student Management section with Manage students for admins and teachers.
+
 ## Roadmap Status
 
 - Phase 0: complete
@@ -90,8 +102,9 @@ Completed through **T4.7**:
 - Phase 2: complete in code; manual browser verification pending
 - Phase 3: complete
 - Phase 4: complete (T4.1–T4.7)
-- Phases 5–13: pending
+- Phase 5: complete (T5.1–T5.5)
+- Phases 6–13: pending
 
 ### Completed this pass
 
-- Phase 4 academic management (T4.1–T4.7), schema migration `0007_lean_legion.sql` applied to the configured database, tests added (21 files / 103 tests), typecheck/lint/build passing.
+- Phase 5 student management (T5.1–T5.5): registration, DB-backed directory, profile/academic summary, edit/status management with audit logs, access controls, and tests. Typecheck/lint/tests/build passing.

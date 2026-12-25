@@ -20,6 +20,7 @@ import {
   Presentation,
   School,
   Settings,
+  UserPlus,
   UserRound,
   Users,
   Users2,
@@ -176,6 +177,17 @@ const MenuComponent = ({
           icon: Clock,
           label: "Class routine",
           href: "/academic/routine",
+          visible: ["admin", "teacher"],
+        },
+      ],
+    },
+    {
+      title: "STUDENT MANAGEMENT",
+      items: [
+        {
+          icon: UserPlus,
+          label: "Manage students",
+          href: "/students",
           visible: ["admin", "teacher"],
         },
       ],
