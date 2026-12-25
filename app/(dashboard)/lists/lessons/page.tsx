@@ -1,40 +1,67 @@
-import LessonTable from "@/components/shared/LessonTable";
-import { TeacherPagination } from "@/components/shared/Pagination";
-import TableSearch from "@/components/shared/TableSearch";
-import { Button } from "@/components/ui/button";
-import { ArrowDownWideNarrow, Funnel, ListFilterPlus } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Settings } from "lucide-react";
 
-const LessonsPage = () => {
-  return (
-    <div className=" rounded-md bg-white p-4 flex-1 m-4 ml-0 ">
-      {/* TOP */}
-      <div className="flex flex-col md:flex-row items-center justify-between ">
-        <div className="py-4 md:py-0 font-semibold ">All Lessons</div>
-        <div className="flex flex-col md:flex-row  items-center gap-2 w-full md:w-auto">
-          <TableSearch />
-          <div className="flex items-center gap-4">
-            <Button className="bg-amber-300 hover:bg-amber-400">
-              <Funnel />
-            </Button>
-            <Button className="bg-amber-300 hover:bg-amber-400">
-              <ArrowDownWideNarrow />
-            </Button>
-            <Button className="bg-amber-300 hover:bg-amber-400">
-              <ListFilterPlus />
-            </Button>
-          </div>
-        </div>
-      </div>
-      {/* LIST */}
-      <div className="">
-        <LessonTable />
-      </div>
-      {/* BOTTOM */}
-      <div className="">
-        <TeacherPagination />
-      </div>
-    </div>
-  );
+import { LessonsDataTable } from "@/components/shared/LessonsDataTable";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { Button } from "@/components/ui/button";
+import {
+  getClassesWithDetails,
+  getRoutineEntriesWithDetails,
+} from "@/lib/academic/queries";
+import { requireUser } from "@/lib/auth/session";
+
+export const metadata: Metadata = {
+  title: "Lessons | EduSync 23",
+  description:
+    "Browse scheduled class routine lessons by day, subject, class, teacher, and room.",
 };
 
-export default LessonsPage;
+export default async function LessonsListPage() {
+  const user = await requireUser();
+  const [lessons, classes] = await Promise.all([
+    getRoutineEntriesWithDetails(),
+    getClassesWithDetails(),
+  ]);
+  const canManage = user.role === "admin" && !user.isGuest;
+
+  return (
+    <div className="space-y-6 p-4">
+      <PageHeader
+        title="Lessons"
+        description="Browse scheduled class routine lessons by day, subject, class, teacher, and room."
+        actions={
+          canManage ? (
+            <Button asChild size="sm">
+              <Link href="/academic/routine">
+                <Settings aria-hidden="true" />
+                Manage routine
+              </Link>
+            </Button>
+          ) : null
+        }
+      />
+      <LessonsDataTable
+        lessons={lessons.map((lesson) => ({
+          id: lesson.id,
+          classId: lesson.classId,
+          className: lesson.className,
+          academicSessionName: lesson.academicSessionName,
+          sectionName: lesson.sectionName,
+          subjectName: lesson.subjectName,
+          subjectCode: lesson.subjectCode,
+          teacherName: lesson.teacherName,
+          dayOfWeek: lesson.dayOfWeek,
+          startTime: lesson.startTime,
+          endTime: lesson.endTime,
+          room: lesson.room,
+        }))}
+        classes={classes.map((item) => ({
+          id: item.id,
+          name: item.name,
+          academicSessionName: item.academicSessionName,
+        }))}
+      />
+    </div>
+  );
+}

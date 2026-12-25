@@ -1,20 +1,21 @@
 # EduSync 23 — Development Progress
 
-_Last updated: 2026-12-24_
+_Last updated: 2026-12-25_
 
 ## Current Project Status
 
-**Phase:** Phase 3 — Shared UI and Layout Foundation in progress.
+**Phase:** Phase 4 — Academic Management complete; next is Phase 5 — Student Management.
 
-Completed through **T3.6** plus **guest preview mode** — Phase 3 is complete:
+Completed through **T4.7**:
 
 - Phase 0 — Audit, documentation/config cleanup, dependencies, env validation, test tooling.
-- Phase 1 — PostgreSQL + Drizzle schemas, generated migrations `drizzle/0000`–`0006`, and idempotent seed script.
+- Phase 1 — PostgreSQL + Drizzle schemas, generated migrations `drizzle/0000`–`0007`, and idempotent seed script; migrations applied and seed verified live against the configured Neon PostgreSQL database.
 - Phase 2 — Auth.js credentials authentication, sign-in/sign-out flows, session helpers, role guards, route protection via Next.js 16 `proxy.ts`, role-aware navigation, role dashboards/redirects, password change, and auth tests.
 - Phase 3 (complete) — Responsive dashboard shell, typography/token alignment, scoped calendar styles, shadcn/ui primitives with Sonner toaster, reusable page-header/empty/error/loading/confirmation components, generic URL-driven `DataTable` demonstrated on the classes page, and route/global error boundaries plus a branded 404 page.
-- Guest preview mode — unauthenticated visitors can click **Continue as guest** on `/sign-in` to explore the mock-data UI in a read-only admin preview with a persistent guest cookie, preview banner, exit action, and password changes blocked.
+- Guest preview mode — unauthenticated visitors can click **Continue as guest** on `/sign-in` to explore the UI in a read-only admin preview with a persistent guest cookie, preview banner, exit action, and password/academic mutations blocked.
+- Phase 4 (complete) — Database-backed academic management for sessions, classes, sections, subjects, class-teacher and subject-teacher assignments, and a conflict-checked class routine; DB-backed classes/subjects/lessons list pages with loading/error states and navigation links.
 
-**Next:** Phase 4 — Academic Management, starting with T4.1 academic sessions CRUD.
+**Next:** Phase 5 — Student Management, starting with T5.1 student registration.
 
 ## Stack
 
@@ -31,21 +32,20 @@ Completed through **T3.6** plus **guest preview mode** — Phase 3 is complete:
 - Remote: `origin` → `git@github.com:23-faisal/edusync-23.git` (SSH; pushes working)
 - Package manager: `pnpm`
 - Environment: no committed `.env*`; `.env.example` documents required variables
-- Unit tests: 19 test files / 84 tests passing
-- Build: production build passing (26 routes, proxy detected)
+- Unit tests: 21 test files / 103 tests passing
+- Build: production build passing (33 routes, proxy detected)
 
 ## Known Blockers / Open Items
 
-- **Live database verification:** no local PostgreSQL server is available (`psql`, `postgres`, `pg_isready`, `docker`, `podman` absent; no passwordless sudo). Migration application (`T1.3`) and seed execution (`T1.10`) are generated/scripted but not verified live.
-- **Live auth flow:** login and password-change UI/actions are implemented and unit-tested, but end-to-end verification against a real database is blocked pending PostgreSQL.
-- **Mock data:** list pages, dashboard charts, and tables still use `lib/data.ts` mock data until later phases replace them.
+- **Live auth/manual browser flow:** login, password-change, and new academic management forms are implemented and unit-tested; end-to-end manual browser verification is still pending.
+- **Mock data:** dashboards and non-academic list pages (students, teachers, parents, attendance, exams, fees, etc.) still use `lib/data.ts` mock data until later phases replace them.
 
 ## Implemented Features
 
 ### Database foundation
 
 - `drizzle.config.ts`, `lib/db/index.ts` (server-only PG/Drizzle client), validated `lib/env.ts`.
-- Schemas for auth, academics, people, attendance, examinations, fees, communication, and audit tables (29 tables).
+- Schemas for auth, academics, people, attendance, examinations, fees, communication, routine, class assignments, and audit tables (31 tables).
 - Migrations generated in `drizzle/`; idempotent `lib/db/seed.ts` plus `db:seed` script.
 
 ### Authentication and authorization
@@ -72,15 +72,26 @@ Completed through **T3.6** plus **guest preview mode** — Phase 3 is complete:
 - Generic URL-driven `DataTable` with debounced search, filters, sortable columns, pagination, page-size controls, empty/reset states, loading skeleton rows, and server-side mode support. The mock classes page now uses it as a working example.
 - Route-level `app/error.tsx` and root `app/global-error.tsx` boundaries with retry actions and error reference digests, plus a branded `app/not-found.tsx` 404 page.
 
+### Academic management (Phase 4)
+
+- `/academic/sessions`: server-backed CRUD for academic sessions, one active session at a time, activate/close actions, delete guard for sessions with classes, audit log entries, and admin-only mutations (guests/teachers read-only).
+- `/academic/classes`: CRUD for classes linked to academic sessions with uniqueness checks and audit logs.
+- `/academic/sections`: CRUD for class sections with optional capacity and class linkage.
+- `/academic/subjects`: CRUD for subjects with unique code/name validation, descriptions, active status, and assignment counts.
+- `/academic/assignments`: class-teacher assignments per class+section and subject-teacher assignments per teacher+subject+class+section, with duplicate prevention, removal, and audit logs.
+- `/academic/routine`: weekly class routine management with day/time/subject/teacher/room, conflict prevention for overlapping class-section lessons and teacher schedules, CRUD actions, and audit logs.
+- `/lists/classes`, `/lists/subjects`, `/lists/lessons`: replaced mock pages with database-backed `DataTable` views using search/filter/sort/pagination, loading skeletons, and route error boundaries; management links for admins.
+- Sidebar navigation adds the Academics section (Sessions, Manage classes, Sections, Manage subjects, Assignments, Class routine) for admins and teachers.
+
 ## Roadmap Status
 
 - Phase 0: complete
-- Phase 1: code complete; live DB apply/seed verification blocked
-- Phase 2: complete in code; live auth verification blocked
+- Phase 1: complete (migrations applied and seed verified live)
+- Phase 2: complete in code; manual browser verification pending
 - Phase 3: complete
-- Phase 4: T4.1–T4.4 complete; T4.5–T4.7 pending
+- Phase 4: complete (T4.1–T4.7)
 - Phases 5–13: pending
 
-### In progress this pass
+### Completed this pass
 
-- T4.1–T4.4 academic management: database-backed CRUD for academic sessions (with one-active-session rule and audit logs), classes, sections linked to classes, and subjects with code/status management.
+- Phase 4 academic management (T4.1–T4.7), schema migration `0007_lean_legion.sql` applied to the configured database, tests added (21 files / 103 tests), typecheck/lint/build passing.

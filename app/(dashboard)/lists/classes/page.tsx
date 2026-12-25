@@ -1,22 +1,51 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Settings } from "lucide-react";
 
 import { ClassesDataTable } from "@/components/shared/ClassesDataTable";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { classesData } from "@/lib/data";
+import { Button } from "@/components/ui/button";
+import { getClassesWithDetails } from "@/lib/academic/queries";
+import { requireUser } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Classes | EduSync 23",
-  description: "Browse school classes, grades, capacities, and supervisors.",
+  description:
+    "Browse school classes, academic sessions, sections, capacities, and status.",
 };
 
-export default function ClassesListPage() {
+export default async function ClassesListPage() {
+  const user = await requireUser();
+  const classes = await getClassesWithDetails();
+  const canManage = user.role === "admin" && !user.isGuest;
+
   return (
     <div className="space-y-6 p-4">
       <PageHeader
         title="Classes"
-        description="Browse classes, grades, capacities, and supervisors."
+        description="Browse classes, academic sessions, sections, capacities, and status."
+        actions={
+          canManage ? (
+            <Button asChild size="sm">
+              <Link href="/academic/classes">
+                <Settings aria-hidden="true" />
+                Manage classes
+              </Link>
+            </Button>
+          ) : null
+        }
       />
-      <ClassesDataTable classes={classesData} />
+      <ClassesDataTable
+        classes={classes.map((item) => ({
+          id: item.id,
+          name: item.name,
+          academicSessionName: item.academicSessionName,
+          sessionIsActive: item.sessionIsActive,
+          sectionCount: item.sectionCount,
+          totalCapacity: item.totalCapacity,
+          isActive: item.isActive,
+        }))}
+      />
     </div>
   );
 }

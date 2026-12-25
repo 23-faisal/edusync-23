@@ -8,11 +8,13 @@ import {
 } from "@/components/shared/DataTable";
 
 export type ClassTableRow = {
-  id: number;
+  id: string;
   name: string;
-  capacity: number;
-  grade: number;
-  supervisor: string;
+  academicSessionName: string;
+  sessionIsActive: boolean;
+  sectionCount: number;
+  totalCapacity: number;
+  isActive: boolean;
 };
 
 type ClassesDataTableProps = {
@@ -22,9 +24,11 @@ type ClassesDataTableProps = {
 const PAGE_SIZE_OPTIONS = [5, 10, 20] as const;
 
 export function ClassesDataTable({ classes }: ClassesDataTableProps) {
-  const gradeOptions = Array.from(new Set(classes.map((item) => item.grade)))
-    .sort((a, b) => a - b)
-    .map((grade) => ({ label: `Grade ${grade}`, value: String(grade) }));
+  const sessionOptions = Array.from(
+    new Set(classes.map((item) => item.academicSessionName)),
+  )
+    .sort()
+    .map((sessionName) => ({ label: sessionName, value: sessionName }));
 
   const columns: Array<DataTableColumn<ClassTableRow>> = [
     {
@@ -34,38 +38,65 @@ export function ClassesDataTable({ classes }: ClassesDataTableProps) {
       sortValue: (row) => row.name,
     },
     {
-      id: "grade",
-      header: "Grade",
-      cell: (row) => <Badge variant="secondary">Grade {row.grade}</Badge>,
-      sortValue: (row) => row.grade,
+      id: "session",
+      header: "Academic session",
+      cell: (row) => (
+        <div className="flex items-center gap-2">
+          <span>{row.academicSessionName}</span>
+          {row.sessionIsActive ? (
+            <Badge variant="secondary">Current</Badge>
+          ) : null}
+        </div>
+      ),
+      sortValue: (row) => row.academicSessionName,
+      className: "hidden sm:table-cell",
+      headerClassName: "hidden sm:table-cell",
+    },
+    {
+      id: "sections",
+      header: "Sections",
+      cell: (row) => row.sectionCount,
+      sortValue: (row) => row.sectionCount,
       className: "hidden md:table-cell",
       headerClassName: "hidden md:table-cell",
     },
     {
       id: "capacity",
-      header: "Capacity",
-      cell: (row) => `${row.capacity} students`,
-      sortValue: (row) => row.capacity,
-      className: "hidden sm:table-cell",
-      headerClassName: "hidden sm:table-cell",
-    },
-    {
-      id: "supervisor",
-      header: "Supervisor",
-      cell: (row) => row.supervisor,
-      sortValue: (row) => row.supervisor,
+      header: "Total capacity",
+      cell: (row) => `${row.totalCapacity} students`,
+      sortValue: (row) => row.totalCapacity,
       className: "hidden lg:table-cell",
       headerClassName: "hidden lg:table-cell",
+    },
+    {
+      id: "status",
+      header: "Status",
+      cell: (row) => (
+        <Badge variant={row.isActive ? "default" : "secondary"}>
+          {row.isActive ? "Active" : "Inactive"}
+        </Badge>
+      ),
+      sortValue: (row) => (row.isActive ? 1 : 0),
     },
   ];
 
   const filters: Array<DataTableFilter<ClassTableRow>> = [
     {
-      key: "grade",
-      label: "Grade",
-      allLabel: "All grades",
-      options: gradeOptions,
-      getValue: (row) => String(row.grade),
+      key: "session",
+      label: "Session",
+      allLabel: "All sessions",
+      options: sessionOptions,
+      getValue: (row) => row.academicSessionName,
+    },
+    {
+      key: "status",
+      label: "Status",
+      allLabel: "All statuses",
+      options: [
+        { label: "Active", value: "active" },
+        { label: "Inactive", value: "inactive" },
+      ],
+      getValue: (row) => (row.isActive ? "active" : "inactive"),
     },
   ];
 
@@ -75,12 +106,16 @@ export function ClassesDataTable({ classes }: ClassesDataTableProps) {
       columns={columns}
       data={classes}
       filters={filters}
-      getRowId={(row) => `${row.id}-${row.name}`}
+      getRowId={(row) => row.id}
       getSearchValue={(row) =>
-        [row.name, row.supervisor, `grade ${row.grade}`].join(" ")
+        [
+          row.name,
+          row.academicSessionName,
+          row.isActive ? "active" : "inactive",
+        ].join(" ")
       }
       searchLabel="Search classes"
-      searchPlaceholder="Search classes or supervisors..."
+      searchPlaceholder="Search classes or sessions..."
       pageSizeOptions={PAGE_SIZE_OPTIONS}
       defaultPageSize={5}
     />

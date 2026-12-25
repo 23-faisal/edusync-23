@@ -1,41 +1,49 @@
-import { TeacherPagination } from "@/components/shared/Pagination";
-import SubjectsTable from "@/components/shared/SubjectsTable";
-import TableSearch from "@/components/shared/TableSearch";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Settings } from "lucide-react";
+
+import { PageHeader } from "@/components/shared/PageHeader";
+import { SubjectsDataTable } from "@/components/shared/SubjectsDataTable";
 import { Button } from "@/components/ui/button";
-import { ArrowDownWideNarrow, Funnel, ListFilterPlus } from "lucide-react";
+import { getSubjectsWithDetails } from "@/lib/academic/queries";
+import { requireUser } from "@/lib/auth/session";
 
-
-const SubjectListPage = () => {
-  return (
-    <div className=" rounded-md bg-white p-4 flex-1 m-4 ml-0 ">
-      {/* TOP */}
-      <div className="flex flex-col md:flex-row items-center justify-between ">
-        <div className="py-4 md:py-0 font-semibold ">All Subjects</div>
-        <div className="flex flex-col md:flex-row  items-center gap-2 w-full md:w-auto">
-          <TableSearch />
-          <div className="flex items-center gap-4">
-            <Button className="bg-amber-300 hover:bg-amber-400">
-              <Funnel />
-            </Button>
-            <Button className="bg-amber-300 hover:bg-amber-400">
-              <ArrowDownWideNarrow />
-            </Button>
-            <Button className="bg-amber-300 hover:bg-amber-400">
-              <ListFilterPlus />
-            </Button>
-          </div>
-        </div>
-      </div>
-      {/* LIST */}
-      <div className="">
-        <SubjectsTable />
-      </div>
-      {/* BOTTOM */}
-      <div className="">
-        <TeacherPagination />
-      </div>
-    </div>
-  );
+export const metadata: Metadata = {
+  title: "Subjects | EduSync 23",
+  description: "Browse school subjects, codes, descriptions, and status.",
 };
 
-export default SubjectListPage;
+export default async function SubjectsListPage() {
+  const user = await requireUser();
+  const subjects = await getSubjectsWithDetails();
+  const canManage = user.role === "admin" && !user.isGuest;
+
+  return (
+    <div className="space-y-6 p-4">
+      <PageHeader
+        title="Subjects"
+        description="Browse subjects, codes, descriptions, teacher assignments, and status."
+        actions={
+          canManage ? (
+            <Button asChild size="sm">
+              <Link href="/academic/subjects">
+                <Settings aria-hidden="true" />
+                Manage subjects
+              </Link>
+            </Button>
+          ) : null
+        }
+      />
+      <SubjectsDataTable
+        subjects={subjects.map((subject) => ({
+          id: subject.id,
+          name: subject.name,
+          code: subject.code,
+          description: subject.description,
+          isActive: subject.isActive,
+          assignmentCount: subject.assignmentCount,
+        }))}
+      />
+    </div>
+  );
+}
