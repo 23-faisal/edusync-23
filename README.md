@@ -21,7 +21,7 @@ EduSync 23 is a modern, full-stack, **multi-school** management platform that ce
 | Role | Scope | Responsibilities |
 | --- | --- | --- |
 | **Super Admin** | All schools | Developer/owner role. Full access to every school and module, school lifecycle management, global reporting, override access across the platform, and changes Admin passwords. |
-| **Admin** | Single school | Headteacher/school owner. Full visibility of their school across all modules; manages school users and academics; can create/remove Accounts-role users; changes passwords for school staff accounts; can publish results; finance is read-only. All Admin decisions are recorded in immutable history. |
+| **Admin** | Single school | Headteacher/school owner. Full visibility of their school across all modules; manages school users and academics; can create/remove Accounts-role users; changes passwords for all school accounts (staff, students, parents); can publish results; finance is read-only. All Admin decisions are recorded in immutable history. |
 | **Accounts** | Single school, Accounts section | Manages fee structures, fee categories, payments, refunds/adjustments, receipts, dues, and financial reports. Only Accounts can modify financial inputs/outputs (with Super Admin override). Can view basic student/class information needed for billing but cannot modify academic data. All Accounts decisions are recorded in immutable history. |
 | **Class Teacher** | Single school, assigned class/section | Takes student attendance for their assigned class/section, receives two-consecutive-day or three-days-per-month absence alerts, can contact parents, and can publish results for their assigned class/section. |
 | **Teacher** | Single school | Can access all student and parent records within their school and manage assigned subject marks entry. Cannot publish results unless also the assigned class teacher. |
@@ -41,9 +41,9 @@ EduSync 23 is a modern, full-stack, **multi-school** management platform that ce
 
 - There is no public self-registration. School Admin/Super Admin create and manage accounts within their school/global scope.
 - School users sign in with **School ID + username + password**. The School ID determines the school context; usernames are unique within each school.
-- Super Admin sign-in entry point is still to be finalized: either a dedicated Super Admin tab on the sign-in page (username + password) or a reserved platform School ID.
+- **Super Admin** signs in with the same three fields using a **reserved platform School ID** (default `PLATFORM`, configurable via environment configuration and never usable by a real school) plus their Super Admin username and password.
 - Account passwords are set by Admin/Super Admin. There is no forced first-login password change; users continue using the assigned password.
-- **Password change authority:** Admin changes passwords for school staff accounts (`accounts`, `class_teacher`, `teacher`) within their school. Super Admin changes Admin passwords. Student/parent password-change authority is still to be confirmed.
+- **Password change authority:** Admin changes passwords for all school accounts within their school — school staff (`accounts`, `class_teacher`, `teacher`), plus `student` and `parent` accounts. Super Admin changes Admin passwords. There is no student/parent/staff self-service password change.
 - There is no self-service password change or email-based reset.
 - **Student and parent usernames (format to finalize later):** proposed generated logins are `student_name + date_of_birth + random_number + @school_name` for students and `parent_name + student_name + random_number + @school_name` for parents. Exact normalization, domain format, collision handling, and uniqueness rules will be discussed later.
 - Admin can create and remove Accounts-role users for their school; every Admin and Accounts decision is recorded in append-only history that Admin cannot delete or modify.

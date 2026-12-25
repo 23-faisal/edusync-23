@@ -22,10 +22,10 @@ Completed through **T6.5**:
 Confirmed product decisions for Phase 6.5+:
 
 - Each non-super-admin user belongs to exactly one school. School IDs are globally unique and usernames are unique within each school.
-- School users sign in with **School ID + username + password**; the School ID identifies the school context. Super Admin sign-in entry point (separate tab vs reserved platform School ID) still to finalize.
+- School users sign in with **School ID + username + password**; the School ID identifies the school context. Super Admin signs in with the reserved platform School ID (`SUPER_ADMIN_SCHOOL_ID`, default `PLATFORM`).
 - Initial Super Admin is env-bootstrapped (`SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`); existing data backfills into **EduSync 23 Demo School** (`EDUSYNC23`) with the existing seeded admin as school Admin.
 - Student/parent usernames will be generated (tentative: `student_name+dob+random@school_name` and `parent_name+student_name+random@school_name`); exact format to finalize later.
-- Accounts can read basic student/class info for billing; Admin is read-only for finance but can create/delete `accounts`-role users. No forced first-login password change. Admin changes passwords for school staff accounts (`accounts`, `class_teacher`, `teacher`); Super Admin changes Admin passwords; student/parent password-change authority still to confirm. No self-service password change or email reset.
+- Accounts can read basic student/class info for billing; Admin is read-only for finance but can create/delete `accounts`-role users. No forced first-login password change. Admin changes passwords for all school accounts (staff, students, parents); Super Admin changes Admin passwords. No self-service password change or email reset.
 - **Continue as guest** stays available in production as a read-only preview; in multi-school mode it should be restricted to a designated demo/preview school so private real-school data is not exposed.
 - Every Admin and Accounts decision is recorded in an append-only **History** section that Admin cannot delete or modify.
 - School staff self-mark attendance with Admin/Super Admin correction. Class Teachers take student attendance and receive alerts when a student is absent for 2 consecutive school days OR accumulates 3 absent school days total in the same calendar month (alert once when the monthly threshold is reached); school working days default Mon–Fri, holidays excluded. Parent phone is shown in-app for manual calling and contact logging.
@@ -51,10 +51,8 @@ Confirmed product decisions for Phase 6.5+:
 ## Known Blockers / Open Items
 
 - **Live auth/manual browser flow:** login, password-change, and new academic management forms are implemented and unit-tested; end-to-end manual browser verification is still pending.
-- **Super Admin sign-in entry point:** confirm whether Super Admin uses a separate sign-in tab (username + password) or a reserved platform School ID.
 - **Student/parent username format:** tentative generated-login pattern documented in `tasks.md`; exact normalization, domain/format, collision handling, and uniqueness to finalize before implementing account provisioning.
-- **Student/parent password changes:** confirm whether school Admin can change student and parent passwords (school staff passwords are confirmed as Admin-managed; Admin passwords are Super Admin-managed).
-- **Guest preview scope:** keep guest preview read-only in production; confirm/implement restriction to a designated demo/preview school so real school data is not exposed.
+- **Guest preview scope:** keep guest preview read-only in production; implement restriction to a designated demo/preview school so real school data is not exposed.
 - **Phase 2 self-service password change:** current implementation allows a signed-in user to change their own password; Phase 6.5 will replace this with role-based password management per confirmed requirements.
 - **Mock data:** dashboards and non-academic list pages (parents, attendance, exams, fees, etc.) still use `lib/data.ts` mock data until later phases replace them.
 
