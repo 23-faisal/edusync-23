@@ -2,17 +2,23 @@
 
 import {
   Book,
+  BookOpen,
   Calendar1,
   CalendarCheck,
+  CalendarClock,
   CalendarRange,
+  ClipboardList,
   ClipboardPen,
+  Clock,
   Dices,
   GraduationCap,
   Home,
+  Layers,
   Megaphone,
   MessageSquareMore,
   NotebookPen,
   Presentation,
+  School,
   Settings,
   UserRound,
   Users,
@@ -134,6 +140,47 @@ const MenuComponent = ({
       ],
     },
     {
+      title: "ACADEMICS",
+      items: [
+        {
+          icon: CalendarClock,
+          label: "Sessions",
+          href: "/academic/sessions",
+          visible: ["admin", "teacher"],
+        },
+        {
+          icon: School,
+          label: "Manage classes",
+          href: "/academic/classes",
+          visible: ["admin", "teacher"],
+        },
+        {
+          icon: Layers,
+          label: "Sections",
+          href: "/academic/sections",
+          visible: ["admin", "teacher"],
+        },
+        {
+          icon: BookOpen,
+          label: "Manage subjects",
+          href: "/academic/subjects",
+          visible: ["admin", "teacher"],
+        },
+        {
+          icon: ClipboardList,
+          label: "Assignments",
+          href: "/academic/assignments",
+          visible: ["admin", "teacher"],
+        },
+        {
+          icon: Clock,
+          label: "Class routine",
+          href: "/academic/routine",
+          visible: ["admin", "teacher"],
+        },
+      ],
+    },
+    {
       title: "OTHER",
       items: [
         {
@@ -154,7 +201,13 @@ const MenuComponent = ({
 
   return (
     <div className="flex flex-col gap-6">
-      {menuSections.map((section) => (
+      {menuSections
+        .map((section) => ({
+          ...section,
+          items: section.items.filter((item) => item.visible.includes(role)),
+        }))
+        .filter((section) => section.items.length > 0)
+        .map((section) => (
         <div key={section.title}>
           <span className="mb-2 block px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {section.title}
@@ -162,8 +215,6 @@ const MenuComponent = ({
 
           <div className="flex flex-col gap-1">
             {section.items.map((item) => {
-              if (!item.visible.includes(role)) return null;
-
               const Icon = item.icon;
               const isActive =
                 pathname === item.href ||
