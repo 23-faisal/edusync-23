@@ -17,7 +17,7 @@ Completed through **T6.5**:
 - Phase 5 (complete) — Student registration with auto-generated/validated admission numbers, hashed student accounts, class/section assignment, edit and audited status management (active/inactive/graduated/transferred), profile page with academic summary, and a DB-backed searchable/filterable student directory.
 - Phase 6 (complete) — Teacher registration with auto-generated/validated employee IDs, hashed teacher accounts, edit and audited status management (active/inactive/on leave), profile page with class and subject assignments, and a DB-backed searchable/filterable teacher directory.
 
-**Next:** Phase 6.5 — Multi-School and Role Foundation (retrofit), starting with T6.5.1 multi-school schema and school-scoped backfill. The product direction is now a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
+**Next:** Phase 6.5 — Multi-School and Role Foundation (retrofit), starting with T6.5.1 multi-school schema and school-scoped backfill. The product direction is now a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts. Confirmed decisions: each non-super-admin user belongs to exactly one school; Accounts can read basic student/class info for billing; Class Teachers take their class's attendance and receive alerts when a student is absent for 2 days, with parent-contact logging.
 
 ## Stack
 

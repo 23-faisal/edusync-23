@@ -11,7 +11,7 @@ EduSync 23 is a modern, full-stack, **multi-school** management platform that ce
 - One deployment can serve multiple schools with strict school-level data isolation.
 - Every school-owned record (academics, people, attendance, exams, results, fees, transactions, receipts, notices, and audit logs) is scoped to a school.
 - `super_admin` (developer/owner) can access and manage everything across every school.
-- Non-super-admin users are restricted to their own school and role permissions.
+- Except for `super_admin`, each user belongs to exactly one school and can only access data within that school and role permissions.
 - Uniqueness rules (admission numbers, employee IDs, class/section names, fee codes, receipt numbers, etc.) are enforced within the appropriate school scope.
 
 ### Roles
@@ -20,9 +20,9 @@ EduSync 23 is a modern, full-stack, **multi-school** management platform that ce
 | --- | --- | --- |
 | **Super Admin** | All schools | Developer/owner role. Full access to every school and module, school lifecycle management, global reporting, and override access across the platform. |
 | **Admin** | Single school | Headteacher/school owner. Full visibility of their school across all modules; manages school users and academics; can publish results; finance is read-only. |
-| **Accounts** | Single school, Accounts section | Manages fee structures, fee categories, payments, refunds/adjustments, receipts, dues, and financial reports. Only Accounts can modify financial inputs/outputs (with Super Admin override). |
-| **Class Teacher** | Single school, assigned class/section | Teacher access plus the ability to publish results for their assigned class/section. |
-| **Teacher** | Single school | Can access all student and parent records within their school; manages assigned-class attendance and subject marks entry. Cannot publish results unless also the assigned class teacher. |
+| **Accounts** | Single school, Accounts section | Manages fee structures, fee categories, payments, refunds/adjustments, receipts, dues, and financial reports. Only Accounts can modify financial inputs/outputs (with Super Admin override). Can view basic student/class information needed for billing but cannot modify academic data. |
+| **Class Teacher** | Single school, assigned class/section | Takes student attendance for their assigned class/section, receives two-day absence alerts, can contact parents, and can publish results for their assigned class/section. |
+| **Teacher** | Single school | Can access all student and parent records within their school and manage assigned subject marks entry. Cannot publish results unless also the assigned class teacher. |
 | **Student** | Own account only | Views own profile, attendance, published results, fees, payments, dues, and receipts. |
 | **Parent** | Own account and linked children | Views own profile and linked children's attendance, published results, fees, payments, dues, and receipts. |
 
@@ -34,6 +34,15 @@ EduSync 23 is a modern, full-stack, **multi-school** management platform that ce
 - Parents can access only their own information and their linked children's information.
 - Teachers can view student and parent records within their school.
 - All access is additionally restricted by school scope and role.
+
+### Attendance and absence alerts
+
+- Attendance is tracked for everyone in the school: students and teachers/staff.
+- The assigned **Class Teacher** takes student attendance for their class/section; Admin and Super Admin have override access.
+- Teachers and staff have their own school-scoped attendance records.
+- If a student is absent for **2 days**, the assigned class teacher receives a notification.
+- From the absence alert/attendance view, the class teacher can contact the student's parent and log the contact attempt.
+- Students and parents can view attendance for themselves/linked children only.
 
 ### Finance and receipts
 
@@ -63,7 +72,7 @@ EduSync 23 is a modern, full-stack, **multi-school** management platform that ce
 - Student Management with admission numbers, profiles, class/section assignment, and status
 - Teacher Management with employee IDs, qualifications, status, class roles, and subject assignments
 - Parent Management and Parent/Student Portals with strict child scoping
-- Attendance Tracking with class/teacher permissions and school scoping
+- Attendance Tracking for students and teachers/staff with class-teacher marking, school scoping, two-day absence alerts, and parent-contact logging
 - Exam & Result Management with marks entry, result calculation, and draft/publish workflow
 - Accounts & Fee Management with admission, monthly, cultural, and other fees
 - Immutable financial transactions and downloadable receipts
