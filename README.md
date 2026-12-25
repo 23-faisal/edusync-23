@@ -37,11 +37,11 @@ EduSync 23 is a modern, full-stack, **multi-school** management platform that ce
 
 ### Attendance and absence alerts
 
-- Attendance is tracked for everyone in the school: students and teachers/staff.
+- Attendance is tracked for everyone in the school: students and all school staff (admin, accounts, class teachers, teachers).
 - The assigned **Class Teacher** takes student attendance for their class/section; Admin and Super Admin have override access.
-- Teachers and staff have their own school-scoped attendance records.
-- If a student is absent for **2 days**, the assigned class teacher receives a notification.
-- From the absence alert/attendance view, the class teacher can contact the student's parent and log the contact attempt.
+- All school staff have school-scoped attendance records.
+- If a student is absent for **2 consecutive school days**, the assigned class teacher receives a notification.
+- The parent's phone number is stored in the app and visible to authorized staff. From the absence alert/attendance view, the class teacher can call the parent manually and log the contact attempt/note. Automated SMS/email is not required.
 - Students and parents can view attendance for themselves/linked children only.
 
 ### Finance and receipts
@@ -72,7 +72,7 @@ EduSync 23 is a modern, full-stack, **multi-school** management platform that ce
 - Student Management with admission numbers, profiles, class/section assignment, and status
 - Teacher Management with employee IDs, qualifications, status, class roles, and subject assignments
 - Parent Management and Parent/Student Portals with strict child scoping
-- Attendance Tracking for students and teachers/staff with class-teacher marking, school scoping, two-day absence alerts, and parent-contact logging
+- Attendance Tracking for students and all school staff with class-teacher marking, school scoping, two-consecutive-day absence alerts, and manual parent-contact logging
 - Exam & Result Management with marks entry, result calculation, and draft/publish workflow
 - Accounts & Fee Management with admission, monthly, cultural, and other fees
 - Immutable financial transactions and downloadable receipts
