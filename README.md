@@ -35,12 +35,21 @@ EduSync 23 is a modern, full-stack, **multi-school** management platform that ce
 - Teachers can view student and parent records within their school.
 - All access is additionally restricted by school scope and role.
 
+### Accounts and login
+
+- The school provides a unique email address for every student and parent account; email and password are the login credentials.
+- School Admin/Super Admin create and manage accounts, including setting initial passwords and resetting them; there is no public self-registration.
+- The provided email acts as the login identifier and does not need to be an active inbox unless email-based password reset or notifications are enabled later.
+
 ### Attendance and absence alerts
 
 - Attendance is tracked for everyone in the school: students and all school staff (admin, accounts, class teachers, teachers).
 - The assigned **Class Teacher** takes student attendance for their class/section; Admin and Super Admin have override access.
-- All school staff have school-scoped attendance records.
-- If a student is absent for **2 consecutive school days**, the assigned class teacher receives a notification.
+- All school staff have school-scoped attendance records and can self-mark/check in; Admin and Super Admin can correct or mark on their behalf.
+- Schools configure working days (default Mon–Fri) and holidays; absence counts only expected/marked school days.
+- The assigned class teacher receives a notification when a student is:
+  - absent for **2 consecutive school days**, or
+  - absent **3 times in the same calendar month** (3 absence days)
 - The parent's phone number is stored in the app and visible to authorized staff. From the absence alert/attendance view, the class teacher can call the parent manually and log the contact attempt/note. Automated SMS/email is not required.
 - Students and parents can view attendance for themselves/linked children only.
 
@@ -68,6 +77,7 @@ EduSync 23 is a modern, full-stack, **multi-school** management platform that ce
 
 - Multi-School Management with school switcher and school-scoped data isolation
 - Role-Based Access Control for Super Admin, Admin, Accounts, Class Teacher, Teacher, Student, and Parent
+- School-managed email/password accounts with admin password resets
 - Academic Management (sessions, classes, sections, subjects, assignments, routines)
 - Student Management with admission numbers, profiles, class/section assignment, and status
 - Teacher Management with employee IDs, qualifications, status, class roles, and subject assignments
