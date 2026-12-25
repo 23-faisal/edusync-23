@@ -2,20 +2,74 @@
 
 **One Platform. Every School Operation.**
 
-EduSync 23 is a modern, full-stack school management platform that centralizes educational administration in a single, intuitive system. It helps schools efficiently manage students, teachers, attendance, examinations, fees, schedules, and communication while providing a seamless experience across devices.
+EduSync 23 is a modern, full-stack, **multi-school** management platform that centralizes educational administration across multiple schools in one deployment. It isolates each school's data while giving school staff, students, and parents role-specific access to academics, attendance, examinations, fees, schedules, and communication.
+
+## Product Requirements
+
+### Multi-school
+
+- One deployment can serve multiple schools with strict school-level data isolation.
+- Every school-owned record (academics, people, attendance, exams, results, fees, transactions, receipts, notices, and audit logs) is scoped to a school.
+- `super_admin` (developer/owner) can access and manage everything across every school.
+- Non-super-admin users are restricted to their own school and role permissions.
+- Uniqueness rules (admission numbers, employee IDs, class/section names, fee codes, receipt numbers, etc.) are enforced within the appropriate school scope.
+
+### Roles
+
+| Role | Scope | Responsibilities |
+| --- | --- | --- |
+| **Super Admin** | All schools | Developer/owner role. Full access to every school and module, school lifecycle management, global reporting, and override access across the platform. |
+| **Admin** | Single school | Headteacher/school owner. Full visibility of their school across all modules; manages school users and academics; can publish results; finance is read-only. |
+| **Accounts** | Single school, Accounts section | Manages fee structures, fee categories, payments, refunds/adjustments, receipts, dues, and financial reports. Only Accounts can modify financial inputs/outputs (with Super Admin override). |
+| **Class Teacher** | Single school, assigned class/section | Teacher access plus the ability to publish results for their assigned class/section. |
+| **Teacher** | Single school | Can access all student and parent records within their school; manages assigned-class attendance and subject marks entry. Cannot publish results unless also the assigned class teacher. |
+| **Student** | Own account only | Views own profile, attendance, published results, fees, payments, dues, and receipts. |
+| **Parent** | Own account and linked children | Views own profile and linked children's attendance, published results, fees, payments, dues, and receipts. |
+
+### Family and access rules
+
+- A parent may have multiple children.
+- Each child/student can belong to only one parent/guardian account.
+- Students can access only their own information.
+- Parents can access only their own information and their linked children's information.
+- Teachers can view student and parent records within their school.
+- All access is additionally restricted by school scope and role.
+
+### Finance and receipts
+
+- Fee categories include **admission fee**, **monthly fee**, **cultural fee**, and **other fee**.
+- Only **Accounts** can create or modify money-related records (with **Super Admin** global override); **Admin** can view financial data but cannot mutate it.
+- Every payment/transaction is stored in an immutable ledger. Corrections use new refund/reversal/adjustment transactions with audit trails rather than editing or deleting history.
+- Every financial transaction stores a generated receipt with a unique receipt number and immutable snapshot data.
+- Receipts can be downloaded at any time by authorized users:
+  - Student: own receipts
+  - Parent: linked children's receipts
+  - Admin/Accounts: receipts within their school
+  - Super Admin: receipts across all schools
+- Students and parents can view fee details, dues, payment history, and receipts for themselves/linked children only.
+
+### Results
+
+- Results have draft and published states.
+- Only the assigned **Class Teacher** (for their class/section) and **Admin** (within their school) can publish results, with **Super Admin** override.
+- Teachers can enter marks but cannot publish results unless they are the assigned class teacher.
+- Students and parents see only published results for themselves/linked children.
 
 ## Features
 
-- Student Management
-- Teacher Management
-- Parent Management and Portal
-- Attendance Tracking
-- Exam & Result Management
-- Fee Management
-- Class Scheduling & Routines
-- Notice & Announcement System
-- Role-Based Access Control (Admin, Teacher, Student, Parent)
-- Dashboard & Analytics
+- Multi-School Management with school switcher and school-scoped data isolation
+- Role-Based Access Control for Super Admin, Admin, Accounts, Class Teacher, Teacher, Student, and Parent
+- Academic Management (sessions, classes, sections, subjects, assignments, routines)
+- Student Management with admission numbers, profiles, class/section assignment, and status
+- Teacher Management with employee IDs, qualifications, status, class roles, and subject assignments
+- Parent Management and Parent/Student Portals with strict child scoping
+- Attendance Tracking with class/teacher permissions and school scoping
+- Exam & Result Management with marks entry, result calculation, and draft/publish workflow
+- Accounts & Fee Management with admission, monthly, cultural, and other fees
+- Immutable financial transactions and downloadable receipts
+- Notice & Announcement System with school/role targeting
+- Dashboards & Analytics per role, including global Super Admin overview
+- Audit Logs for sensitive actions, status changes, results publication, and financial transactions
 - Responsive Design
 
 ## Tech Stack
@@ -29,7 +83,7 @@ EduSync 23 is a modern, full-stack school management platform that centralizes e
 
 ## Vision
 
-EduSync 23 aims to simplify school operations by bringing all academic and administrative activities into one unified platform, improving efficiency, transparency, and communication among administrators, teachers, students, and parents.
+EduSync 23 aims to simplify school operations by bringing all academic, financial, and administrative activities for multiple schools into one unified platform, improving efficiency, transparency, and communication among super administrators, school administrators, accounts teams, teachers, students, and parents.
 
 ## Tagline Ideas
 

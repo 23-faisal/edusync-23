@@ -4,7 +4,7 @@ _Last updated: 2026-12-25_
 
 ## Current Project Status
 
-**Phase:** Phase 6 — Teacher Management complete; next is Phase 7 — Parent Management and Portal.
+**Phase:** Phase 6 — Teacher Management complete; next is Phase 6.5 — Multi-School and Role Foundation (retrofit) before Phase 7.
 
 Completed through **T6.5**:
 
@@ -17,7 +17,7 @@ Completed through **T6.5**:
 - Phase 5 (complete) — Student registration with auto-generated/validated admission numbers, hashed student accounts, class/section assignment, edit and audited status management (active/inactive/graduated/transferred), profile page with academic summary, and a DB-backed searchable/filterable student directory.
 - Phase 6 (complete) — Teacher registration with auto-generated/validated employee IDs, hashed teacher accounts, edit and audited status management (active/inactive/on leave), profile page with class and subject assignments, and a DB-backed searchable/filterable teacher directory.
 
-**Next:** Phase 7 — Parent Management and Portal, starting with T7.1 parent profile creation and account linkage.
+**Next:** Phase 6.5 — Multi-School and Role Foundation (retrofit), starting with T6.5.1 multi-school schema and school-scoped backfill. The product direction is now a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
 
 ## Stack
 
