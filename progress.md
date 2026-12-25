@@ -4,9 +4,9 @@ _Last updated: 2026-12-25_
 
 ## Current Project Status
 
-**Phase:** Phase 5 — Student Management complete; next is Phase 6 — Teacher Management.
+**Phase:** Phase 6 — Teacher Management complete; next is Phase 7 — Parent Management and Portal.
 
-Completed through **T5.5**:
+Completed through **T6.5**:
 
 - Phase 0 — Audit, documentation/config cleanup, dependencies, env validation, test tooling.
 - Phase 1 — PostgreSQL + Drizzle schemas, generated migrations `drizzle/0000`–`0007`, and idempotent seed script; migrations applied and seed verified live against the configured Neon PostgreSQL database.
@@ -15,8 +15,9 @@ Completed through **T5.5**:
 - Guest preview mode — unauthenticated visitors can click **Continue as guest** on `/sign-in` to explore the UI in a read-only admin preview with a persistent guest cookie, preview banner, exit action, and password/academic mutations blocked.
 - Phase 4 (complete) — Database-backed academic management for sessions, classes, sections, subjects, class-teacher and subject-teacher assignments, and a conflict-checked class routine; DB-backed classes/subjects/lessons list pages with loading/error states and navigation links.
 - Phase 5 (complete) — Student registration with auto-generated/validated admission numbers, hashed student accounts, class/section assignment, edit and audited status management (active/inactive/graduated/transferred), profile page with academic summary, and a DB-backed searchable/filterable student directory.
+- Phase 6 (complete) — Teacher registration with auto-generated/validated employee IDs, hashed teacher accounts, edit and audited status management (active/inactive/on leave), profile page with class and subject assignments, and a DB-backed searchable/filterable teacher directory.
 
-**Next:** Phase 6 — Teacher Management, starting with T6.1 teacher registration.
+**Next:** Phase 7 — Parent Management and Portal, starting with T7.1 parent profile creation and account linkage.
 
 ## Stack
 
@@ -33,13 +34,13 @@ Completed through **T5.5**:
 - Remote: `origin` → `git@github.com:23-faisal/edusync-23.git` (SSH; pushes working)
 - Package manager: `pnpm`
 - Environment: no committed `.env*`; `.env.example` documents required variables
-- Unit tests: 24 test files / 119 tests passing
-- Build: production build passing (34 routes, proxy detected)
+- Unit tests: 27 test files / 135 tests passing
+- Build: production build passing (35 routes, proxy detected)
 
 ## Known Blockers / Open Items
 
 - **Live auth/manual browser flow:** login, password-change, and new academic management forms are implemented and unit-tested; end-to-end manual browser verification is still pending.
-- **Mock data:** dashboards and non-academic list pages (teachers, parents, attendance, exams, fees, etc.) still use `lib/data.ts` mock data until later phases replace them.
+- **Mock data:** dashboards and non-academic list pages (parents, attendance, exams, fees, etc.) still use `lib/data.ts` mock data until later phases replace them.
 
 ## Implemented Features
 
@@ -95,6 +96,17 @@ Completed through **T5.5**:
 - `/lists/students`: replaced the mock table with a database-backed directory featuring search, class/section/status filters, sorting, pagination, loading skeleton, and route error boundary; profile links are shown to admins/teachers.
 - Sidebar navigation adds a Student Management section with Manage students for admins and teachers.
 
+### Teacher management (Phase 6)
+
+- `/teachers`: admin/teacher teacher management page with database-backed `DataTable`; admins can register and edit teachers, while teachers/guests have read-only access.
+- Registration creates a `teacher` user account with bcrypt-hashed password plus a `teachers` record; joining date drives automatic employee ID generation (`TCH-YYYY-NNNN`) when left blank, and manually supplied employee IDs are normalized and checked for uniqueness. Email and employee-ID conflicts return field errors.
+- Zod validation in `lib/teachers/validation.ts` covers names, email format/normalization, password strength and confirmation, employee IDs, joining dates, and optional phone, address, and qualification details.
+- Teacher edit allows updating name, email, employee ID, joining date, qualification, phone, and address with unique checks and audit log entries (`teacher.created`, `teacher.updated`).
+- `/teachers/[id]`: profile page with employment and contact details, portal account status, and class-teacher and subject-teacher assignments grouped by current class, section, and academic session.
+- Employment status management: active/inactive/on_leave via confirmation dialogs, updates the teacher status and enables/disables the linked user account, records `teacher.status_changed` audit logs, and returns not-found for invalid/missing teacher IDs.
+- `/lists/teacher`: replaced the mock teacher table with a database-backed directory featuring search, status/class-role/subject-role filters, subject badges, sorting, pagination, loading skeleton, and route error boundary; profile and management links are shown to admins/teachers.
+- Sidebar navigation adds a Teacher Management section with Manage teachers for admins and teachers.
+
 ## Roadmap Status
 
 - Phase 0: complete
@@ -103,8 +115,9 @@ Completed through **T5.5**:
 - Phase 3: complete
 - Phase 4: complete (T4.1–T4.7)
 - Phase 5: complete (T5.1–T5.5)
-- Phases 6–13: pending
+- Phase 6: complete (T6.1–T6.5)
+- Phases 7–13: pending
 
 ### Completed this pass
 
-- Phase 5 student management (T5.1–T5.5): registration, DB-backed directory, profile/academic summary, edit/status management with audit logs, access controls, and tests. Typecheck/lint/tests/build passing.
+- Phase 6 teacher management (T6.1–T6.5): registration, DB-backed directory, profile with class/subject assignments, edit/status management with audit logs, access controls, and tests. Typecheck/lint/tests/build passing.

@@ -1,40 +1,55 @@
-import { TeacherPagination } from "@/components/shared/Pagination";
-import TableSearch from "@/components/shared/TableSearch";
-import { TeacherListTable } from "@/components/shared/TeacherTable";
-import { Button } from "@/components/ui/button";
-import { ArrowDownWideNarrow, Funnel, ListFilterPlus } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Settings } from "lucide-react";
 
-const TeachersList = () => {
-  return (
-    <div className=" rounded-md bg-white p-4 flex-1 m-4 ml-0 ">
-      {/* TOP */}
-      <div className="flex flex-col md:flex-row items-center justify-between ">
-        <div className="py-4 md:py-0 font-semibold ">All Teachers</div>
-        <div className="flex flex-col md:flex-row  items-center gap-2 w-full md:w-auto">
-          <TableSearch />
-          <div className="flex items-center gap-4">
-            <Button className="bg-amber-300 hover:bg-amber-400">
-              <Funnel />
-            </Button>
-            <Button className="bg-amber-300 hover:bg-amber-400">
-              <ArrowDownWideNarrow />
-            </Button>
-            <Button className="bg-amber-300 hover:bg-amber-400">
-              <ListFilterPlus />
-            </Button>
-          </div>
-        </div>
-      </div>
-      {/* LIST */}
-      <div className="">
-        <TeacherListTable />
-      </div>
-      {/* BOTTOM */}
-      <div className="">
-        <TeacherPagination />
-      </div>
-    </div>
-  );
+import { PageHeader } from "@/components/shared/PageHeader";
+import { TeachersDirectoryTable } from "@/components/teachers/TeachersDirectoryTable";
+import { Button } from "@/components/ui/button";
+import { requireUser } from "@/lib/auth/session";
+import { getTeachersWithDetails } from "@/lib/teachers/queries";
+
+export const metadata: Metadata = {
+  title: "Teachers | EduSync 23",
+  description:
+    "Browse registered teachers with their employee IDs, subjects, qualifications, and employment status.",
 };
 
-export default TeachersList;
+export default async function TeachersListPage() {
+  const user = await requireUser();
+  const teachers = await getTeachersWithDetails();
+  const canViewProfiles = user.role === "admin" || user.role === "teacher";
+
+  return (
+    <div className="space-y-6 p-4">
+      <PageHeader
+        title="Teachers"
+        description="Browse registered teachers with their employee IDs, subjects, qualifications, and employment status."
+        actions={
+          canViewProfiles ? (
+            <Button asChild size="sm">
+              <Link href="/teachers">
+                <Settings aria-hidden="true" />
+                Manage teachers
+              </Link>
+            </Button>
+          ) : null
+        }
+      />
+      <TeachersDirectoryTable
+        teachers={teachers.map((teacher) => ({
+          id: teacher.id,
+          name: teacher.name,
+          email: teacher.email,
+          employeeId: teacher.employeeId,
+          qualification: teacher.qualification,
+          joiningDate: teacher.joiningDate,
+          status: teacher.status,
+          subjects: teacher.subjects,
+          classAssignmentCount: teacher.classAssignmentCount,
+          subjectAssignmentCount: teacher.subjectAssignmentCount,
+        }))}
+        canViewProfiles={canViewProfiles}
+      />
+    </div>
+  );
+}

@@ -193,6 +193,17 @@ const MenuComponent = ({
       ],
     },
     {
+      title: "TEACHER MANAGEMENT",
+      items: [
+        {
+          icon: GraduationCap,
+          label: "Manage teachers",
+          href: "/teachers",
+          visible: ["admin", "teacher"],
+        },
+      ],
+    },
+    {
       title: "OTHER",
       items: [
         {
