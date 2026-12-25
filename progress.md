@@ -78,9 +78,9 @@ Completed through **T3.6** plus **guest preview mode** — Phase 3 is complete:
 - Phase 1: code complete; live DB apply/seed verification blocked
 - Phase 2: complete in code; live auth verification blocked
 - Phase 3: complete
-- Phase 4: T4.1 complete; T4.2–T4.7 pending
+- Phase 4: T4.1–T4.4 complete; T4.5–T4.7 pending
 - Phases 5–13: pending
 
 ### In progress this pass
 
-- T4.1 academic sessions management: database-backed list, create/edit dialogs, activate/close/delete actions with one-active-session rule and audit log entries.
+- T4.1–T4.4 academic management: database-backed CRUD for academic sessions (with one-active-session rule and audit logs), classes, sections linked to classes, and subjects with code/status management.

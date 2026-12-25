@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { academicSessionSchema } from "@/lib/academic/validation";
+import {
+  academicSessionSchema,
+  classSchema,
+  sectionSchema,
+  subjectSchema,
+} from "@/lib/academic/validation";
 import {
   actionError,
   actionSuccess,
@@ -72,6 +77,73 @@ describe("academic session validation", () => {
       const errors = getFieldErrors(result.error);
       expect(errors.startDate).toBeTruthy();
       expect(errors.name).toBeTruthy();
+    }
+  });
+});
+
+describe("class, section, and subject validation", () => {
+  it("validates classes with a session and status", () => {
+    expect(
+      classSchema.safeParse({
+        name: "Grade 6",
+        academicSessionId: "11111111-1111-4111-8111-111111111111",
+        isActive: true,
+      }).success,
+    ).toBe(true);
+    expect(
+      classSchema.safeParse({
+        name: "",
+        academicSessionId: "not-a-uuid",
+        isActive: false,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("validates section capacity and class link", () => {
+    expect(
+      sectionSchema.safeParse({
+        classId: "11111111-1111-4111-8111-111111111111",
+        name: "A",
+        capacity: 40,
+      }).success,
+    ).toBe(true);
+    expect(
+      sectionSchema.safeParse({
+        classId: "11111111-1111-4111-8111-111111111111",
+        name: "A",
+        capacity: null,
+      }).success,
+    ).toBe(true);
+    expect(
+      sectionSchema.safeParse({
+        classId: "bad",
+        name: "",
+        capacity: 0,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("validates subject codes, descriptions, and status", () => {
+    expect(
+      subjectSchema.safeParse({
+        name: "Mathematics",
+        code: "MATH-101",
+        description: null,
+        isActive: true,
+      }).success,
+    ).toBe(true);
+    const invalid = subjectSchema.safeParse({
+      name: "M",
+      code: "math 101",
+      description: "x".repeat(501),
+      isActive: true,
+    });
+    expect(invalid.success).toBe(false);
+    if (!invalid.success) {
+      const errors = getFieldErrors(invalid.error);
+      expect(errors.name).toBeTruthy();
+      expect(errors.code).toBeTruthy();
+      expect(errors.description).toBeTruthy();
     }
   });
 });
