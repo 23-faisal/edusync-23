@@ -17,7 +17,16 @@ Completed through **T6.5**:
 - Phase 5 (complete) — Student registration with auto-generated/validated admission numbers, hashed student accounts, class/section assignment, edit and audited status management (active/inactive/graduated/transferred), profile page with academic summary, and a DB-backed searchable/filterable student directory.
 - Phase 6 (complete) — Teacher registration with auto-generated/validated employee IDs, hashed teacher accounts, edit and audited status management (active/inactive/on leave), profile page with class and subject assignments, and a DB-backed searchable/filterable teacher directory.
 
-**Next:** Phase 6.5 — Multi-School and Role Foundation (retrofit), starting with T6.5.1 multi-school schema and school-scoped backfill. The product direction is now a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts. Confirmed decisions: each non-super-admin user belongs to exactly one school; Accounts can read basic student/class info for billing; school staff self-mark attendance with Admin/Super Admin correction; Class Teachers take their class's student attendance and receive alerts when a student is absent for 2 consecutive school days or 3 days in the same calendar month (school working-days setting defaults to Mon–Fri and excludes holidays), then call the parent manually using the phone number shown in the app and log the contact attempt; school provides email addresses for student/parent logins.
+**Next:** Phase 6.5 — Multi-School and Role Foundation (retrofit), starting with T6.5.1 multi-school schema and school-scoped backfill. The product direction is now a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
+
+Confirmed product decisions for Phase 6.5+:
+
+- Each non-super-admin user belongs to exactly one school; user login identifiers are globally unique across all schools.
+- Initial Super Admin is env-bootstrapped (`SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`); existing data backfills into **EduSync 23 Demo School** (`EDUSYNC23`) with the existing seeded admin as school Admin.
+- Student/parent usernames will be generated (tentative: `student_name+dob+random@school_name` and `parent_name+student_name+random@school_name`); exact format to finalize later.
+- Accounts can read basic student/class info for billing; Admin is read-only for finance but can create/delete `accounts`-role users. No forced first-login password change; only Admin/Super Admin can change passwords (no self-service password change or email reset).
+- Every Admin and Accounts decision is recorded in an append-only **History** section that Admin cannot delete or modify.
+- School staff self-mark attendance with Admin/Super Admin correction. Class Teachers take student attendance and receive alerts when a student is absent for 2 consecutive school days OR accumulates 3 absent school days total in the same calendar month (alert once when the monthly threshold is reached); school working days default Mon–Fri, holidays excluded. Parent phone is shown in-app for manual calling and contact logging.
 
 ## Stack
 
@@ -40,6 +49,8 @@ Completed through **T6.5**:
 ## Known Blockers / Open Items
 
 - **Live auth/manual browser flow:** login, password-change, and new academic management forms are implemented and unit-tested; end-to-end manual browser verification is still pending.
+- **Student/parent username format:** tentative generated-login pattern documented in `tasks.md`; exact normalization, domain/format, collision handling, and uniqueness to finalize before implementing account provisioning.
+- **Phase 2 self-service password change:** current implementation allows a signed-in user to change their own password; Phase 6.5 will restrict password changes to Admin/Super Admin per confirmed product requirements.
 - **Mock data:** dashboards and non-academic list pages (parents, attendance, exams, fees, etc.) still use `lib/data.ts` mock data until later phases replace them.
 
 ## Implemented Features

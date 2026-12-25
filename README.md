@@ -12,16 +12,17 @@ EduSync 23 is a modern, full-stack, **multi-school** management platform that ce
 - Every school-owned record (academics, people, attendance, exams, results, fees, transactions, receipts, notices, and audit logs) is scoped to a school.
 - `super_admin` (developer/owner) can access and manage everything across every school.
 - Except for `super_admin`, each user belongs to exactly one school and can only access data within that school and role permissions.
-- Uniqueness rules (admission numbers, employee IDs, class/section names, fee codes, receipt numbers, etc.) are enforced within the appropriate school scope.
+- Uniqueness rules (admission numbers, employee IDs, class/section names, fee codes, receipt numbers, etc.) are enforced within the appropriate school scope. User login identifiers are globally unique across all schools.
+- The initial Super Admin is provisioned through environment configuration, never hardcoded in the repository; the existing seeded admin becomes Admin of the initial school.
 
 ### Roles
 
 | Role | Scope | Responsibilities |
 | --- | --- | --- |
 | **Super Admin** | All schools | Developer/owner role. Full access to every school and module, school lifecycle management, global reporting, and override access across the platform. |
-| **Admin** | Single school | Headteacher/school owner. Full visibility of their school across all modules; manages school users and academics; can publish results; finance is read-only. |
-| **Accounts** | Single school, Accounts section | Manages fee structures, fee categories, payments, refunds/adjustments, receipts, dues, and financial reports. Only Accounts can modify financial inputs/outputs (with Super Admin override). Can view basic student/class information needed for billing but cannot modify academic data. |
-| **Class Teacher** | Single school, assigned class/section | Takes student attendance for their assigned class/section, receives two-day absence alerts, can contact parents, and can publish results for their assigned class/section. |
+| **Admin** | Single school | Headteacher/school owner. Full visibility of their school across all modules; manages school users and academics; can create/remove Accounts-role users; can publish results; finance is read-only. All Admin decisions are recorded in immutable history. |
+| **Accounts** | Single school, Accounts section | Manages fee structures, fee categories, payments, refunds/adjustments, receipts, dues, and financial reports. Only Accounts can modify financial inputs/outputs (with Super Admin override). Can view basic student/class information needed for billing but cannot modify academic data. All Accounts decisions are recorded in immutable history. |
+| **Class Teacher** | Single school, assigned class/section | Takes student attendance for their assigned class/section, receives two-consecutive-day or three-days-per-month absence alerts, can contact parents, and can publish results for their assigned class/section. |
 | **Teacher** | Single school | Can access all student and parent records within their school and manage assigned subject marks entry. Cannot publish results unless also the assigned class teacher. |
 | **Student** | Own account only | Views own profile, attendance, published results, fees, payments, dues, and receipts. |
 | **Parent** | Own account and linked children | Views own profile and linked children's attendance, published results, fees, payments, dues, and receipts. |
@@ -35,11 +36,13 @@ EduSync 23 is a modern, full-stack, **multi-school** management platform that ce
 - Teachers can view student and parent records within their school.
 - All access is additionally restricted by school scope and role.
 
-### Accounts and login
+### Accounts, usernames, and passwords
 
-- The school provides a unique email address for every student and parent account; email and password are the login credentials.
-- School Admin/Super Admin create and manage accounts, including setting initial passwords and resetting them; there is no public self-registration.
-- The provided email acts as the login identifier and does not need to be an active inbox unless email-based password reset or notifications are enabled later.
+- There is no public self-registration. School Admin/Super Admin create and manage accounts within their school/global scope.
+- Account passwords are set by Admin/Super Admin. There is no forced first-login password change; users continue using the assigned password. Only Admin/Super Admin can change passwords; there is no self-service password change or email-based reset.
+- User login identifiers (email/username) must be globally unique across all schools because login uses them directly.
+- **Student and parent usernames (format to finalize later):** proposed generated logins are `student_name + date_of_birth + random_number + @school_name` for students and `parent_name + student_name + random_number + @school_name` for parents. Exact normalization, domain format, collision handling, and uniqueness rules will be discussed later.
+- Admin can create and remove Accounts-role users for their school; every Admin and Accounts decision is recorded in append-only history that Admin cannot delete or modify.
 
 ### Attendance and absence alerts
 
@@ -49,7 +52,7 @@ EduSync 23 is a modern, full-stack, **multi-school** management platform that ce
 - Schools configure working days (default Mon–Fri) and holidays; absence counts only expected/marked school days.
 - The assigned class teacher receives a notification when a student is:
   - absent for **2 consecutive school days**, or
-  - absent **3 times in the same calendar month** (3 absence days)
+  - absent for **3 school days total in the same calendar month** (the class teacher is notified once when the monthly threshold is reached)
 - The parent's phone number is stored in the app and visible to authorized staff. From the absence alert/attendance view, the class teacher can call the parent manually and log the contact attempt/note. Automated SMS/email is not required.
 - Students and parents can view attendance for themselves/linked children only.
 
@@ -57,6 +60,8 @@ EduSync 23 is a modern, full-stack, **multi-school** management platform that ce
 
 - Fee categories include **admission fee**, **monthly fee**, **cultural fee**, and **other fee**.
 - Only **Accounts** can create or modify money-related records (with **Super Admin** global override); **Admin** can view financial data but cannot mutate it.
+- Admin can still create and remove Accounts-role users; those account-management decisions are recorded in immutable history.
+- Every decision made by Admin and Accounts is recorded in an append-only **History** section; Admin cannot delete or modify history entries. Super Admin can review history across schools.
 - Every payment/transaction is stored in an immutable ledger. Corrections use new refund/reversal/adjustment transactions with audit trails rather than editing or deleting history.
 - Every financial transaction stores a generated receipt with a unique receipt number and immutable snapshot data.
 - Receipts can be downloaded at any time by authorized users:
@@ -77,12 +82,13 @@ EduSync 23 is a modern, full-stack, **multi-school** management platform that ce
 
 - Multi-School Management with school switcher and school-scoped data isolation
 - Role-Based Access Control for Super Admin, Admin, Accounts, Class Teacher, Teacher, Student, and Parent
-- School-managed email/password accounts with admin password resets
+- School-managed accounts with generated login usernames, Admin/Super Admin-set passwords, and Admin/Super Admin-only password changes
+- Append-only History for all Admin and Accounts decisions, which Admin cannot delete
 - Academic Management (sessions, classes, sections, subjects, assignments, routines)
 - Student Management with admission numbers, profiles, class/section assignment, and status
 - Teacher Management with employee IDs, qualifications, status, class roles, and subject assignments
 - Parent Management and Parent/Student Portals with strict child scoping
-- Attendance Tracking for students and all school staff with class-teacher marking, school scoping, two-consecutive-day absence alerts, and manual parent-contact logging
+- Attendance Tracking for students and all school staff with class-teacher marking, school scoping, two-consecutive-day or three-days-per-month absence alerts, and manual parent-contact logging
 - Exam & Result Management with marks entry, result calculation, and draft/publish workflow
 - Accounts & Fee Management with admission, monthly, cultural, and other fees
 - Immutable financial transactions and downloadable receipts
