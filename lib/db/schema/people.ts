@@ -173,12 +173,44 @@ export const teacherAssignments = pgTable(
   ],
 );
 
+export const classAssignments = pgTable(
+  "class_assignments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    teacherId: uuid("teacher_id")
+      .notNull()
+      .references(() => teachers.id, { onDelete: "cascade" }),
+    classId: uuid("class_id")
+      .notNull()
+      .references(() => classes.id, { onDelete: "cascade" }),
+    sectionId: uuid("section_id")
+      .notNull()
+      .references(() => sections.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("class_assignments_section_unique").on(
+      table.classId,
+      table.sectionId,
+    ),
+    index("class_assignments_teacher_id_idx").on(table.teacherId),
+    index("class_assignments_class_id_idx").on(table.classId),
+    index("class_assignments_section_id_idx").on(table.sectionId),
+  ],
+);
+
 export const teachersRelations = relations(teachers, ({ one, many }) => ({
   user: one(users, {
     fields: [teachers.userId],
     references: [users.id],
   }),
   assignments: many(teacherAssignments),
+  classAssignments: many(classAssignments),
 }));
 
 export const studentsRelations = relations(students, ({ one, many }) => ({
@@ -241,6 +273,24 @@ export const teacherAssignmentsRelations = relations(
   }),
 );
 
+export const classAssignmentsRelations = relations(
+  classAssignments,
+  ({ one }) => ({
+    teacher: one(teachers, {
+      fields: [classAssignments.teacherId],
+      references: [teachers.id],
+    }),
+    class: one(classes, {
+      fields: [classAssignments.classId],
+      references: [classes.id],
+    }),
+    section: one(sections, {
+      fields: [classAssignments.sectionId],
+      references: [sections.id],
+    }),
+  }),
+);
+
 export type StudentStatus = (typeof studentStatusEnum.enumValues)[number];
 export type TeacherStatus = (typeof teacherStatusEnum.enumValues)[number];
 export type ParentRelationship =
@@ -255,3 +305,5 @@ export type StudentParent = typeof studentParents.$inferSelect;
 export type NewStudentParent = typeof studentParents.$inferInsert;
 export type TeacherAssignment = typeof teacherAssignments.$inferSelect;
 export type NewTeacherAssignment = typeof teacherAssignments.$inferInsert;
+export type ClassAssignment = typeof classAssignments.$inferSelect;
+export type NewClassAssignment = typeof classAssignments.$inferInsert;

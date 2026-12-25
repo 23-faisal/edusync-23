@@ -93,3 +93,51 @@ export const subjectSchema = z.object({
 });
 
 export type SubjectInput = z.infer<typeof subjectSchema>;
+
+export const classAssignmentSchema = z.object({
+  teacherId: z.uuid("Select a valid teacher."),
+  classId: z.uuid("Select a valid class."),
+  sectionId: z.uuid("Select a valid section."),
+});
+
+export type ClassAssignmentInput = z.infer<typeof classAssignmentSchema>;
+
+export const teacherAssignmentSchema = classAssignmentSchema.extend({
+  subjectId: z.uuid("Select a valid subject."),
+});
+
+export type TeacherAssignmentInput = z.infer<typeof teacherAssignmentSchema>;
+
+export const weekDayValues = [
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
+] as const;
+
+export const routineEntrySchema = z
+  .object({
+    classId: z.uuid("Select a valid class."),
+    sectionId: z.uuid("Select a valid section."),
+    subjectId: z.uuid("Select a valid subject."),
+    teacherId: z.uuid("Select a valid teacher.").nullable(),
+    dayOfWeek: z.enum(weekDayValues, {
+      error: "Select a valid day of the week.",
+    }),
+    startTime: isoTimeSchema,
+    endTime: isoTimeSchema,
+    room: z
+      .string()
+      .trim()
+      .max(60, "Room must be at most 60 characters.")
+      .nullable(),
+  })
+  .refine((data) => data.endTime > data.startTime, {
+    path: ["endTime"],
+    message: "End time must be after the start time.",
+  });
+
+export type RoutineEntryInput = z.infer<typeof routineEntrySchema>;

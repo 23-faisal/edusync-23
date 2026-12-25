@@ -5,10 +5,14 @@ import { asc, desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   academicSessions,
+  classAssignments,
   classes,
+  classRoutines,
   sections,
   subjects,
   teacherAssignments,
+  teachers,
+  users,
 } from "@/lib/db/schema";
 
 export type AcademicSessionRow = typeof academicSessions.$inferSelect;
@@ -159,4 +163,180 @@ export async function getSubjectsWithDetails(): Promise<SubjectWithDetails[]> {
     isActive: subject.isActive,
     assignmentCount: assignmentCounts.get(subject.id) ?? 0,
   }));
+}
+
+export type TeacherOption = {
+  id: string;
+  name: string;
+  email: string;
+  employeeId: string;
+  status: string;
+};
+
+export async function getTeacherOptions(): Promise<TeacherOption[]> {
+  return db
+    .select({
+      id: teachers.id,
+      name: users.name,
+      email: users.email,
+      employeeId: teachers.employeeId,
+      status: teachers.status,
+    })
+    .from(teachers)
+    .innerJoin(users, eq(teachers.userId, users.id))
+    .orderBy(asc(users.name));
+}
+
+export type ClassAssignmentWithDetails = {
+  id: string;
+  teacherId: string;
+  teacherName: string;
+  teacherEmail: string;
+  classId: string;
+  className: string;
+  academicSessionName: string;
+  sectionId: string;
+  sectionName: string;
+};
+
+export async function getClassAssignmentsWithDetails(): Promise<
+  ClassAssignmentWithDetails[]
+> {
+  return db
+    .select({
+      id: classAssignments.id,
+      teacherId: classAssignments.teacherId,
+      teacherName: users.name,
+      teacherEmail: users.email,
+      classId: classAssignments.classId,
+      className: classes.name,
+      academicSessionName: academicSessions.name,
+      sectionId: classAssignments.sectionId,
+      sectionName: sections.name,
+    })
+    .from(classAssignments)
+    .innerJoin(teachers, eq(classAssignments.teacherId, teachers.id))
+    .innerJoin(users, eq(teachers.userId, users.id))
+    .innerJoin(classes, eq(classAssignments.classId, classes.id))
+    .innerJoin(
+      academicSessions,
+      eq(classes.academicSessionId, academicSessions.id),
+    )
+    .innerJoin(sections, eq(classAssignments.sectionId, sections.id))
+    .orderBy(
+      desc(academicSessions.isActive),
+      desc(academicSessions.startDate),
+      asc(classes.name),
+      asc(sections.name),
+    );
+}
+
+export type TeacherAssignmentWithDetails = {
+  id: string;
+  teacherId: string;
+  teacherName: string;
+  teacherEmail: string;
+  subjectId: string;
+  subjectName: string;
+  subjectCode: string;
+  classId: string;
+  className: string;
+  academicSessionName: string;
+  sectionId: string;
+  sectionName: string;
+};
+
+export async function getTeacherAssignmentsWithDetails(): Promise<
+  TeacherAssignmentWithDetails[]
+> {
+  return db
+    .select({
+      id: teacherAssignments.id,
+      teacherId: teacherAssignments.teacherId,
+      teacherName: users.name,
+      teacherEmail: users.email,
+      subjectId: teacherAssignments.subjectId,
+      subjectName: subjects.name,
+      subjectCode: subjects.code,
+      classId: teacherAssignments.classId,
+      className: classes.name,
+      academicSessionName: academicSessions.name,
+      sectionId: teacherAssignments.sectionId,
+      sectionName: sections.name,
+    })
+    .from(teacherAssignments)
+    .innerJoin(teachers, eq(teacherAssignments.teacherId, teachers.id))
+    .innerJoin(users, eq(teachers.userId, users.id))
+    .innerJoin(subjects, eq(teacherAssignments.subjectId, subjects.id))
+    .innerJoin(classes, eq(teacherAssignments.classId, classes.id))
+    .innerJoin(
+      academicSessions,
+      eq(classes.academicSessionId, academicSessions.id),
+    )
+    .innerJoin(sections, eq(teacherAssignments.sectionId, sections.id))
+    .orderBy(
+      desc(academicSessions.isActive),
+      desc(academicSessions.startDate),
+      asc(classes.name),
+      asc(sections.name),
+      asc(subjects.name),
+    );
+}
+
+export type RoutineEntryWithDetails = {
+  id: string;
+  classId: string;
+  className: string;
+  academicSessionName: string;
+  sectionId: string;
+  sectionName: string;
+  subjectId: string;
+  subjectName: string;
+  subjectCode: string;
+  teacherId: string | null;
+  teacherName: string | null;
+  dayOfWeek: string;
+  startTime: string;
+  endTime: string;
+  room: string | null;
+};
+
+export async function getRoutineEntriesWithDetails(): Promise<
+  RoutineEntryWithDetails[]
+> {
+  return db
+    .select({
+      id: classRoutines.id,
+      classId: classRoutines.classId,
+      className: classes.name,
+      academicSessionName: academicSessions.name,
+      sectionId: classRoutines.sectionId,
+      sectionName: sections.name,
+      subjectId: classRoutines.subjectId,
+      subjectName: subjects.name,
+      subjectCode: subjects.code,
+      teacherId: classRoutines.teacherId,
+      teacherName: users.name,
+      dayOfWeek: classRoutines.dayOfWeek,
+      startTime: classRoutines.startTime,
+      endTime: classRoutines.endTime,
+      room: classRoutines.room,
+    })
+    .from(classRoutines)
+    .innerJoin(classes, eq(classRoutines.classId, classes.id))
+    .innerJoin(
+      academicSessions,
+      eq(classes.academicSessionId, academicSessions.id),
+    )
+    .innerJoin(sections, eq(classRoutines.sectionId, sections.id))
+    .innerJoin(subjects, eq(classRoutines.subjectId, subjects.id))
+    .leftJoin(teachers, eq(classRoutines.teacherId, teachers.id))
+    .leftJoin(users, eq(teachers.userId, users.id))
+    .orderBy(
+      desc(academicSessions.isActive),
+      asc(classes.name),
+      asc(sections.name),
+      asc(classRoutines.dayOfWeek),
+      asc(classRoutines.startTime),
+    );
 }

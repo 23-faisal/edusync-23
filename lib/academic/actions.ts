@@ -1,6 +1,6 @@
 "use server";
 
-import { and, count, eq, ne, or } from "drizzle-orm";
+import { and, count, eq, gt, lt, ne, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import {
@@ -24,17 +24,25 @@ import type {
 } from "@/lib/academic/action-state";
 import {
   academicSessionSchema,
+  classAssignmentSchema,
   classSchema,
+  routineEntrySchema,
   sectionSchema,
   subjectSchema,
+  teacherAssignmentSchema,
 } from "@/lib/academic/validation";
 import { db } from "@/lib/db";
 import {
   academicSessions,
   auditLogs,
+  classAssignments,
   classes,
+  classRoutines,
   sections,
   subjects,
+  teacherAssignments,
+  teachers,
+  type WeekDay,
 } from "@/lib/db/schema";
 import { z } from "zod";
 
@@ -1176,5 +1184,767 @@ export async function deleteSubjectAction(
   } catch (error) {
     console.error("Failed to delete subject:", error);
     return actionError("Unable to delete the subject. Please try again.");
+  }
+}
+
+const classAssignmentIdSchema = z.uuid("Invalid class assignment.");
+const teacherAssignmentIdSchema = z.uuid("Invalid teacher assignment.");
+const routineIdSchema = z.uuid("Invalid routine entry.");
+
+function revalidateAssignmentPaths() {
+  revalidatePath("/academic/assignments");
+  revalidatePath("/academic/routine");
+}
+
+function revalidateRoutinePaths() {
+  revalidatePath("/academic/routine");
+  revalidatePath("/academic/assignments");
+  revalidatePath("/lists/lessons");
+}
+
+async function validateClassSection(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  classId: string,
+  sectionId: string,
+): Promise<Partial<Record<string, string>> | null> {
+  const [section] = await tx
+    .select({ id: sections.id, classId: sections.classId })
+    .from(sections)
+    .where(eq(sections.id, sectionId))
+    .limit(1);
+
+  if (!section || section.classId !== classId) {
+    return {
+      sectionId: "Select a section that belongs to the selected class.",
+    };
+  }
+
+  return null;
+}
+
+export async function createClassAssignmentAction(
+  _previousState: AcademicFormState,
+  formData: FormData,
+): Promise<AcademicFormState> {
+  const actor = await requireAcademicManager();
+
+  if (!actor) {
+    return formErrorState(GUEST_READ_ONLY_MESSAGE);
+  }
+
+  const parsed = classAssignmentSchema.safeParse({
+    teacherId: getFormString(formData, "teacherId"),
+    classId: getFormString(formData, "classId"),
+    sectionId: getFormString(formData, "sectionId"),
+  });
+
+  if (!parsed.success) {
+    return validationErrorState(parsed.error);
+  }
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const [teacher] = await tx
+        .select({ id: teachers.id })
+        .from(teachers)
+        .where(eq(teachers.id, parsed.data.teacherId))
+        .limit(1);
+
+      if (!teacher) {
+        return formErrorState("Select a valid teacher.", {
+          teacherId: "The selected teacher no longer exists.",
+        });
+      }
+
+      const sectionError = await validateClassSection(
+        tx,
+        parsed.data.classId,
+        parsed.data.sectionId,
+      );
+
+      if (sectionError) {
+        return formErrorState(
+          "Select a valid class and section.",
+          sectionError,
+        );
+      }
+
+      const [existing] = await tx
+        .select({ id: classAssignments.id })
+        .from(classAssignments)
+        .where(
+          and(
+            eq(classAssignments.classId, parsed.data.classId),
+            eq(classAssignments.sectionId, parsed.data.sectionId),
+          ),
+        )
+        .limit(1);
+
+      if (existing) {
+        return formErrorState(
+          "This class and section already has a class teacher.",
+          {
+            sectionId:
+              "Remove the existing class teacher assignment before adding another.",
+          },
+        );
+      }
+
+      const [created] = await tx
+        .insert(classAssignments)
+        .values(parsed.data)
+        .returning();
+
+      await tx.insert(auditLogs).values({
+        actorId: actor.id,
+        action: "class_assignment.created",
+        entityType: "class_assignment",
+        entityId: created.id,
+        metadata: {
+          teacherId: created.teacherId,
+          classId: created.classId,
+          sectionId: created.sectionId,
+        },
+      });
+
+      return formSuccessState("Class teacher assigned.");
+    });
+
+    if (result.status === "success") {
+      revalidateAssignmentPaths();
+    }
+
+    return result;
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      return formErrorState(
+        "This class and section already has a class teacher.",
+        { sectionId: "Remove the existing class teacher assignment first." },
+      );
+    }
+
+    console.error("Failed to create class assignment:", error);
+    return formErrorState(
+      "Unable to assign the class teacher. Please try again.",
+    );
+  }
+}
+
+export async function deleteClassAssignmentAction(
+  id: string,
+): Promise<AcademicActionResult> {
+  const actor = await requireAcademicManager();
+
+  if (!actor) {
+    return actionError(GUEST_READ_ONLY_MESSAGE);
+  }
+
+  const parsedId = classAssignmentIdSchema.safeParse(id);
+
+  if (!parsedId.success) {
+    return actionError("Invalid class assignment.");
+  }
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(classAssignments)
+        .where(eq(classAssignments.id, parsedId.data))
+        .limit(1);
+
+      if (!existing) {
+        return actionError("The class teacher assignment no longer exists.");
+      }
+
+      await tx
+        .delete(classAssignments)
+        .where(eq(classAssignments.id, existing.id));
+
+      await tx.insert(auditLogs).values({
+        actorId: actor.id,
+        action: "class_assignment.deleted",
+        entityType: "class_assignment",
+        entityId: existing.id,
+        metadata: {
+          teacherId: existing.teacherId,
+          classId: existing.classId,
+          sectionId: existing.sectionId,
+        },
+      });
+
+      return actionSuccess("Class teacher assignment removed.");
+    });
+
+    if (result.status === "success") {
+      revalidateAssignmentPaths();
+    }
+
+    return result;
+  } catch (error) {
+    console.error("Failed to delete class assignment:", error);
+    return actionError(
+      "Unable to remove the class teacher assignment. Please try again.",
+    );
+  }
+}
+
+export async function createTeacherAssignmentAction(
+  _previousState: AcademicFormState,
+  formData: FormData,
+): Promise<AcademicFormState> {
+  const actor = await requireAcademicManager();
+
+  if (!actor) {
+    return formErrorState(GUEST_READ_ONLY_MESSAGE);
+  }
+
+  const parsed = teacherAssignmentSchema.safeParse({
+    teacherId: getFormString(formData, "teacherId"),
+    subjectId: getFormString(formData, "subjectId"),
+    classId: getFormString(formData, "classId"),
+    sectionId: getFormString(formData, "sectionId"),
+  });
+
+  if (!parsed.success) {
+    return validationErrorState(parsed.error);
+  }
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const [teacher] = await tx
+        .select({ id: teachers.id })
+        .from(teachers)
+        .where(eq(teachers.id, parsed.data.teacherId))
+        .limit(1);
+
+      if (!teacher) {
+        return formErrorState("Select a valid teacher.", {
+          teacherId: "The selected teacher no longer exists.",
+        });
+      }
+
+      const [subject] = await tx
+        .select({ id: subjects.id })
+        .from(subjects)
+        .where(eq(subjects.id, parsed.data.subjectId))
+        .limit(1);
+
+      if (!subject) {
+        return formErrorState("Select a valid subject.", {
+          subjectId: "The selected subject no longer exists.",
+        });
+      }
+
+      const sectionError = await validateClassSection(
+        tx,
+        parsed.data.classId,
+        parsed.data.sectionId,
+      );
+
+      if (sectionError) {
+        return formErrorState(
+          "Select a valid class and section.",
+          sectionError,
+        );
+      }
+
+      const [existing] = await tx
+        .select({ id: teacherAssignments.id })
+        .from(teacherAssignments)
+        .where(
+          and(
+            eq(teacherAssignments.teacherId, parsed.data.teacherId),
+            eq(teacherAssignments.subjectId, parsed.data.subjectId),
+            eq(teacherAssignments.classId, parsed.data.classId),
+            eq(teacherAssignments.sectionId, parsed.data.sectionId),
+          ),
+        )
+        .limit(1);
+
+      if (existing) {
+        return formErrorState(
+          "This teacher is already assigned to that subject for this class and section.",
+          { subjectId: "This subject assignment already exists." },
+        );
+      }
+
+      const [created] = await tx
+        .insert(teacherAssignments)
+        .values(parsed.data)
+        .returning();
+
+      await tx.insert(auditLogs).values({
+        actorId: actor.id,
+        action: "teacher_assignment.created",
+        entityType: "teacher_assignment",
+        entityId: created.id,
+        metadata: {
+          teacherId: created.teacherId,
+          subjectId: created.subjectId,
+          classId: created.classId,
+          sectionId: created.sectionId,
+        },
+      });
+
+      return formSuccessState("Subject teacher assigned.");
+    });
+
+    if (result.status === "success") {
+      revalidateAssignmentPaths();
+    }
+
+    return result;
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      return formErrorState(
+        "This teacher is already assigned to that subject for this class and section.",
+        { subjectId: "This subject assignment already exists." },
+      );
+    }
+
+    console.error("Failed to create teacher assignment:", error);
+    return formErrorState(
+      "Unable to assign the subject teacher. Please try again.",
+    );
+  }
+}
+
+export async function deleteTeacherAssignmentAction(
+  id: string,
+): Promise<AcademicActionResult> {
+  const actor = await requireAcademicManager();
+
+  if (!actor) {
+    return actionError(GUEST_READ_ONLY_MESSAGE);
+  }
+
+  const parsedId = teacherAssignmentIdSchema.safeParse(id);
+
+  if (!parsedId.success) {
+    return actionError("Invalid teacher assignment.");
+  }
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(teacherAssignments)
+        .where(eq(teacherAssignments.id, parsedId.data))
+        .limit(1);
+
+      if (!existing) {
+        return actionError("The subject teacher assignment no longer exists.");
+      }
+
+      await tx
+        .delete(teacherAssignments)
+        .where(eq(teacherAssignments.id, existing.id));
+
+      await tx.insert(auditLogs).values({
+        actorId: actor.id,
+        action: "teacher_assignment.deleted",
+        entityType: "teacher_assignment",
+        entityId: existing.id,
+        metadata: {
+          teacherId: existing.teacherId,
+          subjectId: existing.subjectId,
+          classId: existing.classId,
+          sectionId: existing.sectionId,
+        },
+      });
+
+      return actionSuccess("Subject teacher assignment removed.");
+    });
+
+    if (result.status === "success") {
+      revalidateAssignmentPaths();
+    }
+
+    return result;
+  } catch (error) {
+    console.error("Failed to delete teacher assignment:", error);
+    return actionError(
+      "Unable to remove the subject teacher assignment. Please try again.",
+    );
+  }
+}
+
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+async function findRoutineConflict(
+  tx: Transaction,
+  data: {
+    classId: string;
+    sectionId: string;
+    teacherId: string | null;
+    dayOfWeek: WeekDay;
+    startTime: string;
+    endTime: string;
+  },
+  excludeId?: string,
+) {
+  const classConflictConditions = [
+    eq(classRoutines.classId, data.classId),
+    eq(classRoutines.sectionId, data.sectionId),
+    eq(classRoutines.dayOfWeek, data.dayOfWeek),
+    lt(classRoutines.startTime, data.endTime),
+    gt(classRoutines.endTime, data.startTime),
+  ];
+
+  if (excludeId) {
+    classConflictConditions.push(ne(classRoutines.id, excludeId));
+  }
+
+  const [classConflict] = await tx
+    .select({ id: classRoutines.id })
+    .from(classRoutines)
+    .where(and(...classConflictConditions))
+    .limit(1);
+
+  if (classConflict) {
+    return {
+      field: "startTime" as const,
+      message: "This class and section already has a lesson during this time.",
+    };
+  }
+
+  if (data.teacherId) {
+    const teacherConflictConditions = [
+      eq(classRoutines.teacherId, data.teacherId),
+      eq(classRoutines.dayOfWeek, data.dayOfWeek),
+      lt(classRoutines.startTime, data.endTime),
+      gt(classRoutines.endTime, data.startTime),
+    ];
+
+    if (excludeId) {
+      teacherConflictConditions.push(ne(classRoutines.id, excludeId));
+    }
+
+    const [teacherConflict] = await tx
+      .select({ id: classRoutines.id })
+      .from(classRoutines)
+      .where(and(...teacherConflictConditions))
+      .limit(1);
+
+    if (teacherConflict) {
+      return {
+        field: "teacherId" as const,
+        message: "This teacher is already scheduled for another lesson at this time.",
+      };
+    }
+  }
+
+  return null;
+}
+
+async function validateRoutineReferences(
+  tx: Transaction,
+  data: {
+    classId: string;
+    sectionId: string;
+    subjectId: string;
+    teacherId: string | null;
+  },
+): Promise<Partial<Record<string, string>> | null> {
+  const [schoolClass] = await tx
+    .select({ id: classes.id })
+    .from(classes)
+    .where(eq(classes.id, data.classId))
+    .limit(1);
+
+  if (!schoolClass) {
+    return { classId: "The selected class no longer exists." };
+  }
+
+  const sectionError = await validateClassSection(tx, data.classId, data.sectionId);
+
+  if (sectionError) {
+    return sectionError;
+  }
+
+  const [subject] = await tx
+    .select({ id: subjects.id })
+    .from(subjects)
+    .where(eq(subjects.id, data.subjectId))
+    .limit(1);
+
+  if (!subject) {
+    return { subjectId: "The selected subject no longer exists." };
+  }
+
+  if (data.teacherId) {
+    const [teacher] = await tx
+      .select({ id: teachers.id })
+      .from(teachers)
+      .where(eq(teachers.id, data.teacherId))
+      .limit(1);
+
+    if (!teacher) {
+      return { teacherId: "The selected teacher no longer exists." };
+    }
+  }
+
+  return null;
+}
+
+function parseRoutineFormData(formData: FormData) {
+  return {
+    classId: getFormString(formData, "classId"),
+    sectionId: getFormString(formData, "sectionId"),
+    subjectId: getFormString(formData, "subjectId"),
+    teacherId: getOptionalFormString(formData, "teacherId"),
+    dayOfWeek: getFormString(formData, "dayOfWeek"),
+    startTime: getFormString(formData, "startTime"),
+    endTime: getFormString(formData, "endTime"),
+    room: getOptionalFormString(formData, "room"),
+  };
+}
+
+export async function createRoutineEntryAction(
+  _previousState: AcademicFormState,
+  formData: FormData,
+): Promise<AcademicFormState> {
+  const actor = await requireAcademicManager();
+
+  if (!actor) {
+    return formErrorState(GUEST_READ_ONLY_MESSAGE);
+  }
+
+  const parsed = routineEntrySchema.safeParse(parseRoutineFormData(formData));
+
+  if (!parsed.success) {
+    return validationErrorState(parsed.error);
+  }
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const referenceError = await validateRoutineReferences(tx, parsed.data);
+
+      if (referenceError) {
+        return formErrorState(
+          "Select valid class, section, subject, and teacher options.",
+          referenceError,
+        );
+      }
+
+      const conflict = await findRoutineConflict(tx, parsed.data);
+
+      if (conflict) {
+        return formErrorState(conflict.message, {
+          [conflict.field]: conflict.message,
+        });
+      }
+
+      const [created] = await tx
+        .insert(classRoutines)
+        .values(parsed.data)
+        .returning();
+
+      await tx.insert(auditLogs).values({
+        actorId: actor.id,
+        action: "class_routine.created",
+        entityType: "class_routine",
+        entityId: created.id,
+        metadata: {
+          classId: created.classId,
+          sectionId: created.sectionId,
+          subjectId: created.subjectId,
+          teacherId: created.teacherId,
+          dayOfWeek: created.dayOfWeek,
+          startTime: created.startTime,
+          endTime: created.endTime,
+          room: created.room,
+        },
+      });
+
+      return formSuccessState("Routine lesson added.");
+    });
+
+    if (result.status === "success") {
+      revalidateRoutinePaths();
+    }
+
+    return result;
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      return formErrorState(
+        "This class and section already has a lesson starting at that time.",
+        { startTime: "A lesson already starts at this time." },
+      );
+    }
+
+    console.error("Failed to create routine entry:", error);
+    return formErrorState("Unable to add the routine lesson. Please try again.");
+  }
+}
+
+export async function updateRoutineEntryAction(
+  _previousState: AcademicFormState,
+  formData: FormData,
+): Promise<AcademicFormState> {
+  const actor = await requireAcademicManager();
+
+  if (!actor) {
+    return formErrorState(GUEST_READ_ONLY_MESSAGE);
+  }
+
+  const parsedId = routineIdSchema.safeParse(getFormString(formData, "id"));
+
+  if (!parsedId.success) {
+    return formErrorState("The selected routine entry is invalid.");
+  }
+
+  const parsed = routineEntrySchema.safeParse(parseRoutineFormData(formData));
+
+  if (!parsed.success) {
+    return validationErrorState(parsed.error);
+  }
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(classRoutines)
+        .where(eq(classRoutines.id, parsedId.data))
+        .limit(1);
+
+      if (!existing) {
+        return formErrorState("The routine lesson no longer exists.");
+      }
+
+      const referenceError = await validateRoutineReferences(tx, parsed.data);
+
+      if (referenceError) {
+        return formErrorState(
+          "Select valid class, section, subject, and teacher options.",
+          referenceError,
+        );
+      }
+
+      const conflict = await findRoutineConflict(
+        tx,
+        parsed.data,
+        parsedId.data,
+      );
+
+      if (conflict) {
+        return formErrorState(conflict.message, {
+          [conflict.field]: conflict.message,
+        });
+      }
+
+      await tx
+        .update(classRoutines)
+        .set({
+          ...parsed.data,
+          updatedAt: new Date(),
+        })
+        .where(eq(classRoutines.id, parsedId.data));
+
+      await tx.insert(auditLogs).values({
+        actorId: actor.id,
+        action: "class_routine.updated",
+        entityType: "class_routine",
+        entityId: parsedId.data,
+        metadata: {
+          previous: {
+            classId: existing.classId,
+            sectionId: existing.sectionId,
+            subjectId: existing.subjectId,
+            teacherId: existing.teacherId,
+            dayOfWeek: existing.dayOfWeek,
+            startTime: existing.startTime,
+            endTime: existing.endTime,
+            room: existing.room,
+          },
+          current: parsed.data,
+        },
+      });
+
+      return formSuccessState("Routine lesson updated.");
+    });
+
+    if (result.status === "success") {
+      revalidateRoutinePaths();
+    }
+
+    return result;
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      return formErrorState(
+        "This class and section already has a lesson starting at that time.",
+        { startTime: "A lesson already starts at this time." },
+      );
+    }
+
+    console.error("Failed to update routine entry:", error);
+    return formErrorState(
+      "Unable to update the routine lesson. Please try again.",
+    );
+  }
+}
+
+export async function deleteRoutineEntryAction(
+  id: string,
+): Promise<AcademicActionResult> {
+  const actor = await requireAcademicManager();
+
+  if (!actor) {
+    return actionError(GUEST_READ_ONLY_MESSAGE);
+  }
+
+  const parsedId = routineIdSchema.safeParse(id);
+
+  if (!parsedId.success) {
+    return actionError("Invalid routine entry.");
+  }
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(classRoutines)
+        .where(eq(classRoutines.id, parsedId.data))
+        .limit(1);
+
+      if (!existing) {
+        return actionError("The routine lesson no longer exists.");
+      }
+
+      await tx
+        .delete(classRoutines)
+        .where(eq(classRoutines.id, existing.id));
+
+      await tx.insert(auditLogs).values({
+        actorId: actor.id,
+        action: "class_routine.deleted",
+        entityType: "class_routine",
+        entityId: existing.id,
+        metadata: {
+          classId: existing.classId,
+          sectionId: existing.sectionId,
+          subjectId: existing.subjectId,
+          teacherId: existing.teacherId,
+          dayOfWeek: existing.dayOfWeek,
+          startTime: existing.startTime,
+          endTime: existing.endTime,
+          room: existing.room,
+        },
+      });
+
+      return actionSuccess("Routine lesson removed.");
+    });
+
+    if (result.status === "success") {
+      revalidateRoutinePaths();
+    }
+
+    return result;
+  } catch (error) {
+    console.error("Failed to delete routine entry:", error);
+    return actionError(
+      "Unable to remove the routine lesson. Please try again.",
+    );
   }
 }
