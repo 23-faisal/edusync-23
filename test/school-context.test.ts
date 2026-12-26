@@ -4,6 +4,7 @@ import {
   getOptionalSchoolContext,
   requireSchoolActionContext,
   requireSchoolContext,
+  requireSchoolRoleContext,
 } from "@/lib/schools/context";
 import { ACTIVE_SCHOOL_COOKIE_NAME } from "@/lib/schools/constants";
 import { SCHOOL_ACCESS_ERROR_CODES } from "@/lib/schools/access";
@@ -17,6 +18,10 @@ const mockCookieStore = vi.hoisted(() => ({
 
 vi.mock("@/lib/auth/session", () => ({
   getOptionalUser: mockedGetOptionalUser,
+  isRoleAllowed: (
+    role: string,
+    allowed: string | readonly string[],
+  ) => role === allowed || (Array.isArray(allowed) && allowed.includes(role)),
   requireUser: mockedRequireUser,
 }));
 
@@ -65,6 +70,15 @@ const superAdmin = {
   username: "super",
   role: "super_admin" as const,
   schoolId: null,
+};
+const guestUser = {
+  id: "guest-user",
+  name: "Guest User",
+  email: "guest@edusync23.local",
+  username: "guest",
+  role: "admin" as const,
+  schoolId: null,
+  isGuest: true,
 };
 
 function mockSchoolLookup(result: unknown[]) {
@@ -200,4 +214,69 @@ describe("school context helpers", () => {
     const context = await requireSchoolActionContext();
     expect(context.schoolId).toBe(SCHOOL_A);
   });
+  it("scopes guest preview to the designated preview school", async () => {
+    mockedRequireUser.mockResolvedValueOnce(guestUser);
+    mockSchoolLookup([schoolA]);
+
+    const context = await requireSchoolContext({
+      requestedSchoolId: SCHOOL_B,
+    });
+
+    expect(context.schoolId).toBe(SCHOOL_A);
+    expect(context.school).toBe(schoolA);
+    expect(context.isGuest).toBe(true);
+    expect(context.isSuperAdmin).toBe(false);
+    expect(mockCookieStore.get).not.toHaveBeenCalledWith(
+      ACTIVE_SCHOOL_COOKIE_NAME,
+    );
+  });
+
+  it("resolves optional and action context for guest preview", async () => {
+    mockedGetOptionalUser.mockResolvedValueOnce(guestUser);
+    mockSchoolLookup([schoolA]);
+
+    const optionalContext = await getOptionalSchoolContext();
+    expect(optionalContext?.schoolId).toBe(SCHOOL_A);
+    expect(optionalContext?.isGuest).toBe(true);
+
+    mockedGetOptionalUser.mockResolvedValueOnce(guestUser);
+    mockSchoolLookup([schoolA]);
+
+    const actionContext = await requireSchoolActionContext();
+    expect(actionContext.schoolId).toBe(SCHOOL_A);
+    expect(actionContext.isGuest).toBe(true);
+  });
+
+  it("denies guest preview when the designated preview school is unavailable", async () => {
+    mockedRequireUser.mockResolvedValueOnce(guestUser);
+    mockSchoolLookup([]);
+
+    await expect(requireSchoolContext()).rejects.toThrow(
+      "NEXT_REDIRECT:/access-denied",
+    );
+
+    mockedGetOptionalUser.mockResolvedValueOnce(guestUser);
+    mockSchoolLookup([]);
+
+    await expect(requireSchoolActionContext()).rejects.toMatchObject({
+      code: SCHOOL_ACCESS_ERROR_CODES.SCHOOL_NOT_FOUND,
+    });
+  });
+
+  it("requires both an active school and an allowed role for page contexts", async () => {
+    mockedRequireUser.mockResolvedValueOnce(adminA);
+    mockSchoolLookup([schoolA]);
+
+    await expect(
+      requireSchoolRoleContext(["student", "parent"]),
+    ).rejects.toThrow("NEXT_REDIRECT:/admin");
+
+    mockedRequireUser.mockResolvedValueOnce(guestUser);
+    mockSchoolLookup([schoolA]);
+
+    const context = await requireSchoolRoleContext(["admin"]);
+    expect(context.isGuest).toBe(true);
+    expect(context.schoolId).toBe(SCHOOL_A);
+  });
+
 });

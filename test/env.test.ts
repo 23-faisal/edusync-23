@@ -17,6 +17,26 @@ describe("parseEnv", () => {
     expect(env.SUPER_ADMIN_SCHOOL_ID).toBe("PLATFORM");
     expect(env.SUPER_ADMIN_EMAIL).toBeUndefined();
     expect(env.SUPER_ADMIN_PASSWORD).toBeUndefined();
+    expect(env.GUEST_PREVIEW_SCHOOL_CODE).toBe("EDUSYNC23");
+  });
+
+  it("normalizes the designated guest preview school code", () => {
+    const env = parseEnv({
+      ...validEnv,
+      GUEST_PREVIEW_SCHOOL_CODE: " demo-school ",
+    });
+
+    expect(env.GUEST_PREVIEW_SCHOOL_CODE).toBe("DEMO-SCHOOL");
+  });
+
+  it("rejects a guest preview school code that matches the platform School ID", () => {
+    expect(() =>
+      parseEnv({
+        ...validEnv,
+        SUPER_ADMIN_SCHOOL_ID: "PLATFORM",
+        GUEST_PREVIEW_SCHOOL_CODE: "platform",
+      }),
+    ).toThrow(/GUEST_PREVIEW_SCHOOL_CODE/);
   });
 
   it("normalizes optional super admin bootstrap variables", () => {

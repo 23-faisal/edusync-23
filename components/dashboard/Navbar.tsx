@@ -4,10 +4,22 @@ import { UserMenu } from "@/components/dashboard/UserMenu";
 import { ActiveSchoolSwitcher } from "@/components/schools/ActiveSchoolSwitcher";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Menu, Megaphone, MessageSquareMore, Search } from "lucide-react";
+import {
+  Menu,
+  Megaphone,
+  MessageSquareMore,
+  Search,
+  School,
+} from "lucide-react";
 
 import type { UserRole } from "@/lib/db/schema/auth";
 import type { SchoolSwitcherData } from "@/lib/schools/types";
+
+type ActiveSchoolSummary = {
+  id: string;
+  code: string;
+  name: string;
+};
 
 type NavbarProps = {
   user: {
@@ -17,6 +29,7 @@ type NavbarProps = {
     isGuest?: boolean;
   };
   schoolSwitcher?: SchoolSwitcherData | null;
+  activeSchool?: ActiveSchoolSummary | null;
   onOpenMobileMenu: () => void;
   isMobileMenuOpen: boolean;
 };
@@ -24,6 +37,7 @@ type NavbarProps = {
 const Navbar = ({
   user,
   schoolSwitcher = null,
+  activeSchool = null,
   onOpenMobileMenu,
   isMobileMenuOpen,
 }: NavbarProps) => {
@@ -57,7 +71,18 @@ const Navbar = ({
       </div>
 
       <div className="flex items-center gap-4 sm:gap-6">
-        {schoolSwitcher ? <ActiveSchoolSwitcher {...schoolSwitcher} /> : null}
+        {schoolSwitcher ? (
+          <ActiveSchoolSwitcher {...schoolSwitcher} />
+        ) : activeSchool ? (
+          <div
+            className="hidden items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600 sm:flex"
+            title={`${activeSchool.name} (${activeSchool.code})`}
+          >
+            <School className="size-3.5" aria-hidden="true" />
+            <span className="font-mono font-medium">{activeSchool.code}</span>
+            <span className="max-w-32 truncate">{activeSchool.name}</span>
+          </div>
+        ) : null}
         <MessageSquareMore
           className="size-5 text-slate-600"
           aria-hidden="true"

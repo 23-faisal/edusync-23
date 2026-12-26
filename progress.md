@@ -4,9 +4,9 @@ _Last updated: 2026-12-26_
 
 ## Current Project Status
 
-**Phase:** Phase 6.5 — Multi-School and Role Foundation (retrofit) in progress; T6.5.1–T6.5.3 complete, next is T6.5.4 Super Admin school management.
+**Phase:** Phase 6.5 — Multi-School and Role Foundation (retrofit) in progress; T6.5.1–T6.5.5 complete, next is T6.5.6 centralized permission matrix.
 
-Completed through **T6.5.3**:
+Completed through **T6.5.5**:
 
 - Phase 0 — Audit, documentation/config cleanup, dependencies, env validation, test tooling.
 - Phase 1 — PostgreSQL + Drizzle schemas, generated migrations `drizzle/0000`–`0008`, and idempotent seed script; migrations applied and seed verified live against the configured Neon PostgreSQL database.
@@ -105,6 +105,18 @@ Confirmed product decisions for Phase 6.5+:
 - Shared `components/shared/FormDialog.tsx` extracted from the academic dialog wrapper and reused by school management dialogs; `AuditLogTable` and status/action helpers provide the history and display UI.
 - Tests: validation, guard authorization, action validation/authorization, duplicate and uniqueness handling, status transitions, Administrator-only password reset, school-scoped audit logging, and invalid-ID query guards; read-only live queries verified against the configured Neon database.
 
+### School-scoped module retrofit and guest preview (T6.5.5)
+
+- `lib/env.ts` / `.env.example`: added validated `GUEST_PREVIEW_SCHOOL_CODE` (normalized uppercase, defaults to the demo school `EDUSYNC23`, must differ from the platform School ID).
+- `lib/schools/context.ts`: guests resolve exclusively to the designated active preview school regardless of cookies/requested IDs; added `isGuest`, `ScopedActor`, `toScopedActor`, and `requireSchoolRoleContext` for page-level role + active-school guards.
+- `lib/academic/access.ts`, `lib/students/access.ts`, `lib/teachers/access.ts`: managers now allow `admin` or `super_admin` in the active school, return `null` for read-only guest mutations, and expose shared view/directory role lists.
+- `lib/academic/actions.ts`: every session/class/section/subject/assignment/routine mutation and audit log is scoped to the active school with school-local uniqueness/conflict checks and cross-school target validation.
+- `lib/academic/queries.ts`, `lib/students/queries.ts`, `lib/teachers/queries.ts`: all reads and related joins filter by school, with invalid-ID guards preserved; every page caller passes the active `schoolId`.
+- `lib/students/actions.ts` and `lib/teachers/actions.ts`: creation/update/status flows scope email, admission/employee ID, auto-number generation, referenced class/section checks, user/student/teacher rows, and audit logs to the active school.
+- Pages: academic, student, teacher, and database-backed list pages use `requireSchoolRoleContext`, allow `super_admin` management within the active school, and keep teachers/guests read-only; remaining mock/placeholder list and role dashboards require school context for all seven roles.
+- Dashboard/navigation: `/admin` now renders real school-scoped summary counts, role dashboards identify the active school, the top bar shows the active school for every signed-in/guest role, guest banner names the preview school, and the sidebar directory visibility matches all seven roles.
+- Tests: added guest-preview env/context coverage, role-access matrix checks, and school-scoping mutation tests; updated query tests for school IDs. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (37 files / 213 tests), and production `pnpm build`.
+
 ### Shared UI and layout
 
 - Responsive `DashboardShell` with desktop sidebar, mobile slide-over navigation, backdrop, Escape handling, scroll lock, and independent scrolling.
@@ -160,7 +172,7 @@ Confirmed product decisions for Phase 6.5+:
 - Phase 4: complete (T4.1–T4.7)
 - Phase 5: complete (T5.1–T5.5)
 - Phase 6: complete (T6.1–T6.5)
-- Phase 6.5: in progress (T6.5.1–T6.5.4 complete; T6.5.5–T6.5.8 pending)
+- Phase 6.5: in progress (T6.5.1–T6.5.5 complete; T6.5.6–T6.5.8 pending)
 - Phases 7–13: pending
 
 ### Completed this pass
@@ -169,3 +181,4 @@ Confirmed product decisions for Phase 6.5+:
 - T6.5.2 role expansion and School ID + username authentication: expanded the role enum and migration `0009` (applied live), updated credentials provider and session/JWT claims, added normalized School ID/username validation and reserved platform School ID handling, env-driven Super Admin bootstrap (documented in `.env.example`), role labels/dashboards/navigation for all seven roles, class-teacher read access on existing staff pages, updated student/teacher account creation to populate usernames, and updated/expanded auth/env tests (146 tests passing, 37-route production build).
 - T6.5.3 school context and tenant isolation foundation: added `users_school_membership_check` constraint and migration `0010` (applied live), `lib/schools/access.ts` and `lib/schools/scope.ts` helpers for cross-school denial/scoped queries/inserts, `lib/schools/context.ts` active-school context for pages/actions, Super Admin active-school cookie switcher in the dashboard top bar, `/access-denied` page, and expanded tests (31 files / 167 tests, 38-route production build).
 - T6.5.4 Super Admin school management: added school validation/guards/management queries and transactional actions for create/edit/suspend/reactivate school, onboard Administrator/Accounts users with per-school unique usernames/emails and hashed passwords, Administrator-only password changes, cross-school overview, school detail, and global/per-school audit history pages plus Super Admin navigation; verified with 35 test files / 197 tests, typecheck, lint, production build (new `/super-admin/schools`, `/super-admin/schools/[id]`, `/super-admin/history` routes), and read-only live database queries.
+- T6.5.5 school-scoped module retrofit and guest preview: scoped academic/student/teacher queries, actions, and audit logs by active school, added school+role page guards and `super_admin` management support, wired real school-scoped admin dashboard summaries and active-school navigation/guest preview messaging, and pushed guest preview resolution to the designated `GUEST_PREVIEW_SCHOOL_CODE` school; verified with 37 test files / 213 tests, typecheck, lint, and production build.

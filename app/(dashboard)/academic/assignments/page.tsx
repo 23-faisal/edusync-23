@@ -4,6 +4,7 @@ import { AcademicAssignmentsManager } from "@/components/academic/AcademicAssign
 import { ReadOnlyNotice } from "@/components/academic/FormHelpers";
 import { PageHeader } from "@/components/shared/PageHeader";
 import {
+  ACADEMIC_VIEW_ROLES,
   canManageAcademics,
   READ_ONLY_NOTICE,
 } from "@/lib/academic/access";
@@ -15,7 +16,7 @@ import {
   getTeacherAssignmentsWithDetails,
   getTeacherOptions,
 } from "@/lib/academic/queries";
-import { requireRole } from "@/lib/auth/session";
+import { requireSchoolRoleContext } from "@/lib/schools/context";
 
 export const metadata: Metadata = {
   title: "Assignments | EduSync 23",
@@ -24,7 +25,9 @@ export const metadata: Metadata = {
 };
 
 export default async function AcademicAssignmentsPage() {
-  const user = await requireRole(["admin", "class_teacher", "teacher"]);
+  const { user, schoolId } = await requireSchoolRoleContext(
+    ACADEMIC_VIEW_ROLES,
+  );
   const canManage = canManageAcademics(user);
   const [
     classAssignments,
@@ -34,12 +37,12 @@ export default async function AcademicAssignmentsPage() {
     sections,
     subjects,
   ] = await Promise.all([
-    getClassAssignmentsWithDetails(),
-    getTeacherAssignmentsWithDetails(),
-    getTeacherOptions(),
-    getClassesWithDetails(),
-    getSectionsWithDetails(),
-    getSubjectsWithDetails(),
+    getClassAssignmentsWithDetails(schoolId),
+    getTeacherAssignmentsWithDetails(schoolId),
+    getTeacherOptions(schoolId),
+    getClassesWithDetails(schoolId),
+    getSectionsWithDetails(schoolId),
+    getSubjectsWithDetails(schoolId),
   ]);
 
   return (

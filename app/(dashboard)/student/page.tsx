@@ -1,13 +1,13 @@
 import { PagePlaceholder } from "@/components/shared/PagePlaceholder";
-import { requireRole } from "@/lib/auth/session";
+import { requireSchoolRoleContext } from "@/lib/schools/context";
 
 export default async function StudentDashboardPage() {
-  const user = await requireRole("student");
+  const { user, school } = await requireSchoolRoleContext("student");
 
   return (
     <PagePlaceholder
-      title="Student Dashboard"
-      description={`Welcome, ${user.name ?? "Student"}. Your attendance, results, fees, and notices will appear here.`}
+      title={`${school.name} Student Dashboard`}
+      description={`Welcome, ${user.name ?? "Student"}. Your attendance, results, fees, and notices for ${school.code} will appear here.`}
     />
   );
 }

@@ -9,13 +9,17 @@ import {
   getStudentById,
 } from "@/lib/students/queries";
 
+const SCHOOL_ID = "00000000-0000-4000-8000-000000000001";
+
 describe("student queries", () => {
   it("returns null for an invalid student id without querying", async () => {
-    await expect(getStudentById("not-a-uuid")).resolves.toBeNull();
+    await expect(getStudentById(SCHOOL_ID, "not-a-uuid")).resolves.toBeNull();
   });
 
   it("returns an empty academic summary for unassigned students", async () => {
-    await expect(getStudentAcademicSummary(null, null)).resolves.toEqual({
+    await expect(
+      getStudentAcademicSummary(SCHOOL_ID, null, null),
+    ).resolves.toEqual({
       classTeacher: null,
       subjects: [],
       lessonCount: 0,

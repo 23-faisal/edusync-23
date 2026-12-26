@@ -1,3 +1,5 @@
+import { USER_ROLES } from "@/lib/auth/roles";
+import { requireSchoolRoleContext } from "@/lib/schools/context";
 import AnnouncementsTable from "@/components/shared/AnnouncementsTable";
 import { TeacherPagination } from "@/components/shared/Pagination";
 import TableSearch from "@/components/shared/TableSearch";
@@ -5,7 +7,9 @@ import { Button } from "@/components/ui/button";
 import { ArrowDownWideNarrow, Funnel, ListFilterPlus } from "lucide-react";
 import React from "react";
 
-const AnnouncementsPage = () => {
+const AnnouncementsPage = async () => {
+  await requireSchoolRoleContext(USER_ROLES);
+
   return (
     <div className=" rounded-md bg-white p-4 flex-1 m-4 ml-0 ">
       {/* TOP */}

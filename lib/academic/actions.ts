@@ -54,7 +54,7 @@ function revalidateSessionPaths() {
   revalidatePath("/lists/classes");
 }
 
-async function getAcademicSession(id: string) {
+async function getAcademicSession(schoolId: string, id: string) {
   const parsed = idSchema.safeParse(id);
 
   if (!parsed.success) {
@@ -64,7 +64,12 @@ async function getAcademicSession(id: string) {
   const [session] = await db
     .select()
     .from(academicSessions)
-    .where(eq(academicSessions.id, parsed.data))
+    .where(
+      and(
+        eq(academicSessions.id, parsed.data),
+        eq(academicSessions.schoolId, schoolId),
+      ),
+    )
     .limit(1);
 
   return session ?? null;
@@ -79,6 +84,8 @@ export async function createAcademicSessionAction(
   if (!actor) {
     return formErrorState(GUEST_READ_ONLY_MESSAGE);
   }
+
+  const { schoolId } = actor;
 
   const parsed = academicSessionSchema.safeParse({
     name: getFormString(formData, "name"),
@@ -95,6 +102,7 @@ export async function createAcademicSessionAction(
       const [created] = await tx
         .insert(academicSessions)
         .values({
+          schoolId,
           name: parsed.data.name,
           startDate: parsed.data.startDate,
           endDate: parsed.data.endDate,
@@ -103,6 +111,7 @@ export async function createAcademicSessionAction(
         .returning();
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "academic_session.created",
         entityType: "academic_session",
@@ -141,6 +150,8 @@ export async function updateAcademicSessionAction(
     return formErrorState(GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsedId = idSchema.safeParse(getFormString(formData, "id"));
 
   if (!parsedId.success) {
@@ -158,7 +169,7 @@ export async function updateAcademicSessionAction(
   }
 
   try {
-    const existing = await getAcademicSession(parsedId.data);
+    const existing = await getAcademicSession(schoolId, parsedId.data);
 
     if (!existing) {
       return formErrorState("The academic session no longer exists.");
@@ -173,9 +184,15 @@ export async function updateAcademicSessionAction(
           endDate: parsed.data.endDate,
           updatedAt: new Date(),
         })
-        .where(eq(academicSessions.id, parsedId.data));
+        .where(
+          and(
+            eq(academicSessions.id, parsedId.data),
+            eq(academicSessions.schoolId, schoolId),
+          ),
+        );
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "academic_session.updated",
         entityType: "academic_session",
@@ -219,6 +236,8 @@ export async function activateAcademicSessionAction(
     return actionError(GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsedId = idSchema.safeParse(id);
 
   if (!parsedId.success) {
@@ -230,7 +249,12 @@ export async function activateAcademicSessionAction(
       const [target] = await tx
         .select()
         .from(academicSessions)
-        .where(eq(academicSessions.id, parsedId.data))
+        .where(
+          and(
+            eq(academicSessions.id, parsedId.data),
+            eq(academicSessions.schoolId, schoolId),
+          ),
+        )
         .limit(1);
 
       if (!target) {
@@ -244,13 +268,19 @@ export async function activateAcademicSessionAction(
       const previouslyActive = await tx
         .select({ id: academicSessions.id, name: academicSessions.name })
         .from(academicSessions)
-        .where(eq(academicSessions.isActive, true));
+        .where(
+          and(
+            eq(academicSessions.schoolId, schoolId),
+            eq(academicSessions.isActive, true),
+          ),
+        );
 
       await tx
         .update(academicSessions)
         .set({ isActive: false, updatedAt: new Date() })
         .where(
           and(
+            eq(academicSessions.schoolId, schoolId),
             eq(academicSessions.isActive, true),
             ne(academicSessions.id, parsedId.data),
           ),
@@ -259,9 +289,15 @@ export async function activateAcademicSessionAction(
       await tx
         .update(academicSessions)
         .set({ isActive: true, updatedAt: new Date() })
-        .where(eq(academicSessions.id, parsedId.data));
+        .where(
+          and(
+            eq(academicSessions.id, parsedId.data),
+            eq(academicSessions.schoolId, schoolId),
+          ),
+        );
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "academic_session.activated",
         entityType: "academic_session",
@@ -299,6 +335,8 @@ export async function closeAcademicSessionAction(
     return actionError(GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsedId = idSchema.safeParse(id);
 
   if (!parsedId.success) {
@@ -310,7 +348,12 @@ export async function closeAcademicSessionAction(
       const [target] = await tx
         .select()
         .from(academicSessions)
-        .where(eq(academicSessions.id, parsedId.data))
+        .where(
+          and(
+            eq(academicSessions.id, parsedId.data),
+            eq(academicSessions.schoolId, schoolId),
+          ),
+        )
         .limit(1);
 
       if (!target) {
@@ -324,9 +367,15 @@ export async function closeAcademicSessionAction(
       await tx
         .update(academicSessions)
         .set({ isActive: false, updatedAt: new Date() })
-        .where(eq(academicSessions.id, target.id));
+        .where(
+          and(
+            eq(academicSessions.id, target.id),
+            eq(academicSessions.schoolId, schoolId),
+          ),
+        );
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "academic_session.closed",
         entityType: "academic_session",
@@ -361,6 +410,8 @@ export async function deleteAcademicSessionAction(
     return actionError(GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsedId = idSchema.safeParse(id);
 
   if (!parsedId.success) {
@@ -372,7 +423,12 @@ export async function deleteAcademicSessionAction(
       const [target] = await tx
         .select()
         .from(academicSessions)
-        .where(eq(academicSessions.id, parsedId.data))
+        .where(
+          and(
+            eq(academicSessions.id, parsedId.data),
+            eq(academicSessions.schoolId, schoolId),
+          ),
+        )
         .limit(1);
 
       if (!target) {
@@ -386,7 +442,12 @@ export async function deleteAcademicSessionAction(
       const [classCount] = await tx
         .select({ value: count() })
         .from(classes)
-        .where(eq(classes.academicSessionId, target.id));
+        .where(
+          and(
+            eq(classes.academicSessionId, target.id),
+            eq(classes.schoolId, schoolId),
+          ),
+        );
 
       if (Number(classCount?.value ?? 0) > 0) {
         return actionError(
@@ -396,9 +457,15 @@ export async function deleteAcademicSessionAction(
 
       await tx
         .delete(academicSessions)
-        .where(eq(academicSessions.id, target.id));
+        .where(
+          and(
+            eq(academicSessions.id, target.id),
+            eq(academicSessions.schoolId, schoolId),
+          ),
+        );
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "academic_session.deleted",
         entityType: "academic_session",
@@ -445,6 +512,8 @@ export async function createClassAction(
     return formErrorState(GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsed = classSchema.safeParse({
     name: getFormString(formData, "name"),
     academicSessionId: getFormString(formData, "academicSessionId"),
@@ -460,7 +529,12 @@ export async function createClassAction(
       const [session] = await tx
         .select({ id: academicSessions.id })
         .from(academicSessions)
-        .where(eq(academicSessions.id, parsed.data.academicSessionId))
+        .where(
+          and(
+            eq(academicSessions.id, parsed.data.academicSessionId),
+            eq(academicSessions.schoolId, schoolId),
+          ),
+        )
         .limit(1);
 
       if (!session) {
@@ -472,6 +546,7 @@ export async function createClassAction(
       const [created] = await tx
         .insert(classes)
         .values({
+          schoolId,
           name: parsed.data.name,
           academicSessionId: parsed.data.academicSessionId,
           isActive: parsed.data.isActive,
@@ -479,6 +554,7 @@ export async function createClassAction(
         .returning();
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "class.created",
         entityType: "class",
@@ -521,6 +597,8 @@ export async function updateClassAction(
     return formErrorState(GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsedId = classIdSchema.safeParse(getFormString(formData, "id"));
 
   if (!parsedId.success) {
@@ -542,7 +620,12 @@ export async function updateClassAction(
       const [existing] = await tx
         .select()
         .from(classes)
-        .where(eq(classes.id, parsedId.data))
+        .where(
+          and(
+            eq(classes.id, parsedId.data),
+            eq(classes.schoolId, schoolId),
+          ),
+        )
         .limit(1);
 
       if (!existing) {
@@ -552,7 +635,12 @@ export async function updateClassAction(
       const [session] = await tx
         .select({ id: academicSessions.id })
         .from(academicSessions)
-        .where(eq(academicSessions.id, parsed.data.academicSessionId))
+        .where(
+          and(
+            eq(academicSessions.id, parsed.data.academicSessionId),
+            eq(academicSessions.schoolId, schoolId),
+          ),
+        )
         .limit(1);
 
       if (!session) {
@@ -569,9 +657,15 @@ export async function updateClassAction(
           isActive: parsed.data.isActive,
           updatedAt: new Date(),
         })
-        .where(eq(classes.id, parsedId.data));
+        .where(
+          and(
+            eq(classes.id, parsedId.data),
+            eq(classes.schoolId, schoolId),
+          ),
+        );
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "class.updated",
         entityType: "class",
@@ -620,6 +714,8 @@ export async function deleteClassAction(
     return actionError(GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsedId = classIdSchema.safeParse(id);
 
   if (!parsedId.success) {
@@ -631,16 +727,29 @@ export async function deleteClassAction(
       const [existing] = await tx
         .select()
         .from(classes)
-        .where(eq(classes.id, parsedId.data))
+        .where(
+          and(
+            eq(classes.id, parsedId.data),
+            eq(classes.schoolId, schoolId),
+          ),
+        )
         .limit(1);
 
       if (!existing) {
         return actionError("The class no longer exists.");
       }
 
-      await tx.delete(classes).where(eq(classes.id, existing.id));
+      await tx
+        .delete(classes)
+        .where(
+          and(
+            eq(classes.id, existing.id),
+            eq(classes.schoolId, schoolId),
+          ),
+        );
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "class.deleted",
         entityType: "class",
@@ -696,6 +805,8 @@ export async function createSectionAction(
     return formErrorState(GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsed = sectionSchema.safeParse({
     classId: getFormString(formData, "classId"),
     name: getFormString(formData, "name"),
@@ -711,7 +822,12 @@ export async function createSectionAction(
       const [schoolClass] = await tx
         .select({ id: classes.id })
         .from(classes)
-        .where(eq(classes.id, parsed.data.classId))
+        .where(
+          and(
+            eq(classes.id, parsed.data.classId),
+            eq(classes.schoolId, schoolId),
+          ),
+        )
         .limit(1);
 
       if (!schoolClass) {
@@ -723,6 +839,7 @@ export async function createSectionAction(
       const [created] = await tx
         .insert(sections)
         .values({
+          schoolId,
           classId: parsed.data.classId,
           name: parsed.data.name,
           capacity: parsed.data.capacity,
@@ -730,6 +847,7 @@ export async function createSectionAction(
         .returning();
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "section.created",
         entityType: "section",
@@ -772,6 +890,8 @@ export async function updateSectionAction(
     return formErrorState(GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsedId = sectionIdSchema.safeParse(getFormString(formData, "id"));
 
   if (!parsedId.success) {
@@ -793,7 +913,12 @@ export async function updateSectionAction(
       const [existing] = await tx
         .select()
         .from(sections)
-        .where(eq(sections.id, parsedId.data))
+        .where(
+          and(
+            eq(sections.id, parsedId.data),
+            eq(sections.schoolId, schoolId),
+          ),
+        )
         .limit(1);
 
       if (!existing) {
@@ -803,7 +928,12 @@ export async function updateSectionAction(
       const [schoolClass] = await tx
         .select({ id: classes.id })
         .from(classes)
-        .where(eq(classes.id, parsed.data.classId))
+        .where(
+          and(
+            eq(classes.id, parsed.data.classId),
+            eq(classes.schoolId, schoolId),
+          ),
+        )
         .limit(1);
 
       if (!schoolClass) {
@@ -820,9 +950,15 @@ export async function updateSectionAction(
           capacity: parsed.data.capacity,
           updatedAt: new Date(),
         })
-        .where(eq(sections.id, parsedId.data));
+        .where(
+          and(
+            eq(sections.id, parsedId.data),
+            eq(sections.schoolId, schoolId),
+          ),
+        );
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "section.updated",
         entityType: "section",
@@ -871,6 +1007,8 @@ export async function deleteSectionAction(
     return actionError(GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsedId = sectionIdSchema.safeParse(id);
 
   if (!parsedId.success) {
@@ -882,16 +1020,29 @@ export async function deleteSectionAction(
       const [existing] = await tx
         .select()
         .from(sections)
-        .where(eq(sections.id, parsedId.data))
+        .where(
+          and(
+            eq(sections.id, parsedId.data),
+            eq(sections.schoolId, schoolId),
+          ),
+        )
         .limit(1);
 
       if (!existing) {
         return actionError("The section no longer exists.");
       }
 
-      await tx.delete(sections).where(eq(sections.id, existing.id));
+      await tx
+        .delete(sections)
+        .where(
+          and(
+            eq(sections.id, existing.id),
+            eq(sections.schoolId, schoolId),
+          ),
+        );
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "section.deleted",
         entityType: "section",
@@ -937,6 +1088,8 @@ export async function createSubjectAction(
     return formErrorState(GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsed = subjectSchema.safeParse({
     name: getFormString(formData, "name"),
     code: getFormString(formData, "code").trim().toUpperCase(),
@@ -954,9 +1107,12 @@ export async function createSubjectAction(
         .select({ name: subjects.name, code: subjects.code })
         .from(subjects)
         .where(
-          or(
-            eq(subjects.name, parsed.data.name),
-            eq(subjects.code, parsed.data.code),
+          and(
+            eq(subjects.schoolId, schoolId),
+            or(
+              eq(subjects.name, parsed.data.name),
+              eq(subjects.code, parsed.data.code),
+            ),
           ),
         )
         .limit(1);
@@ -975,6 +1131,7 @@ export async function createSubjectAction(
       const [created] = await tx
         .insert(subjects)
         .values({
+          schoolId,
           name: parsed.data.name,
           code: parsed.data.code,
           description: parsed.data.description,
@@ -983,6 +1140,7 @@ export async function createSubjectAction(
         .returning();
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "subject.created",
         entityType: "subject",
@@ -1025,6 +1183,8 @@ export async function updateSubjectAction(
     return formErrorState(GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsedId = subjectIdSchema.safeParse(getFormString(formData, "id"));
 
   if (!parsedId.success) {
@@ -1047,7 +1207,12 @@ export async function updateSubjectAction(
       const [existing] = await tx
         .select()
         .from(subjects)
-        .where(eq(subjects.id, parsedId.data))
+        .where(
+          and(
+            eq(subjects.id, parsedId.data),
+            eq(subjects.schoolId, schoolId),
+          ),
+        )
         .limit(1);
 
       if (!existing) {
@@ -1059,6 +1224,7 @@ export async function updateSubjectAction(
         .from(subjects)
         .where(
           and(
+            eq(subjects.schoolId, schoolId),
             ne(subjects.id, parsedId.data),
             or(
               eq(subjects.name, parsed.data.name),
@@ -1088,9 +1254,15 @@ export async function updateSubjectAction(
           isActive: parsed.data.isActive,
           updatedAt: new Date(),
         })
-        .where(eq(subjects.id, parsedId.data));
+        .where(
+          and(
+            eq(subjects.id, parsedId.data),
+            eq(subjects.schoolId, schoolId),
+          ),
+        );
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "subject.updated",
         entityType: "subject",
@@ -1140,6 +1312,8 @@ export async function deleteSubjectAction(
     return actionError(GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsedId = subjectIdSchema.safeParse(id);
 
   if (!parsedId.success) {
@@ -1151,16 +1325,29 @@ export async function deleteSubjectAction(
       const [existing] = await tx
         .select()
         .from(subjects)
-        .where(eq(subjects.id, parsedId.data))
+        .where(
+          and(
+            eq(subjects.id, parsedId.data),
+            eq(subjects.schoolId, schoolId),
+          ),
+        )
         .limit(1);
 
       if (!existing) {
         return actionError("The subject no longer exists.");
       }
 
-      await tx.delete(subjects).where(eq(subjects.id, existing.id));
+      await tx
+        .delete(subjects)
+        .where(
+          and(
+            eq(subjects.id, existing.id),
+            eq(subjects.schoolId, schoolId),
+          ),
+        );
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "subject.deleted",
         entityType: "subject",
@@ -1204,13 +1391,19 @@ function revalidateRoutinePaths() {
 
 async function validateClassSection(
   tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  schoolId: string,
   classId: string,
   sectionId: string,
 ): Promise<Partial<Record<string, string>> | null> {
   const [section] = await tx
     .select({ id: sections.id, classId: sections.classId })
     .from(sections)
-    .where(eq(sections.id, sectionId))
+    .where(
+      and(
+        eq(sections.id, sectionId),
+        eq(sections.schoolId, schoolId),
+      ),
+    )
     .limit(1);
 
   if (!section || section.classId !== classId) {
@@ -1232,6 +1425,8 @@ export async function createClassAssignmentAction(
     return formErrorState(GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsed = classAssignmentSchema.safeParse({
     teacherId: getFormString(formData, "teacherId"),
     classId: getFormString(formData, "classId"),
@@ -1247,7 +1442,12 @@ export async function createClassAssignmentAction(
       const [teacher] = await tx
         .select({ id: teachers.id })
         .from(teachers)
-        .where(eq(teachers.id, parsed.data.teacherId))
+        .where(
+          and(
+            eq(teachers.id, parsed.data.teacherId),
+            eq(teachers.schoolId, schoolId),
+          ),
+        )
         .limit(1);
 
       if (!teacher) {
@@ -1258,6 +1458,7 @@ export async function createClassAssignmentAction(
 
       const sectionError = await validateClassSection(
         tx,
+        schoolId,
         parsed.data.classId,
         parsed.data.sectionId,
       );
@@ -1274,6 +1475,7 @@ export async function createClassAssignmentAction(
         .from(classAssignments)
         .where(
           and(
+            eq(classAssignments.schoolId, schoolId),
             eq(classAssignments.classId, parsed.data.classId),
             eq(classAssignments.sectionId, parsed.data.sectionId),
           ),
@@ -1292,10 +1494,11 @@ export async function createClassAssignmentAction(
 
       const [created] = await tx
         .insert(classAssignments)
-        .values(parsed.data)
+        .values({ ...parsed.data, schoolId })
         .returning();
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "class_assignment.created",
         entityType: "class_assignment",
@@ -1339,6 +1542,8 @@ export async function deleteClassAssignmentAction(
     return actionError(GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsedId = classAssignmentIdSchema.safeParse(id);
 
   if (!parsedId.success) {
@@ -1350,7 +1555,12 @@ export async function deleteClassAssignmentAction(
       const [existing] = await tx
         .select()
         .from(classAssignments)
-        .where(eq(classAssignments.id, parsedId.data))
+        .where(
+          and(
+            eq(classAssignments.id, parsedId.data),
+            eq(classAssignments.schoolId, schoolId),
+          ),
+        )
         .limit(1);
 
       if (!existing) {
@@ -1359,9 +1569,15 @@ export async function deleteClassAssignmentAction(
 
       await tx
         .delete(classAssignments)
-        .where(eq(classAssignments.id, existing.id));
+        .where(
+          and(
+            eq(classAssignments.id, existing.id),
+            eq(classAssignments.schoolId, schoolId),
+          ),
+        );
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "class_assignment.deleted",
         entityType: "class_assignment",
@@ -1399,6 +1615,8 @@ export async function createTeacherAssignmentAction(
     return formErrorState(GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsed = teacherAssignmentSchema.safeParse({
     teacherId: getFormString(formData, "teacherId"),
     subjectId: getFormString(formData, "subjectId"),
@@ -1415,7 +1633,12 @@ export async function createTeacherAssignmentAction(
       const [teacher] = await tx
         .select({ id: teachers.id })
         .from(teachers)
-        .where(eq(teachers.id, parsed.data.teacherId))
+        .where(
+          and(
+            eq(teachers.id, parsed.data.teacherId),
+            eq(teachers.schoolId, schoolId),
+          ),
+        )
         .limit(1);
 
       if (!teacher) {
@@ -1427,7 +1650,12 @@ export async function createTeacherAssignmentAction(
       const [subject] = await tx
         .select({ id: subjects.id })
         .from(subjects)
-        .where(eq(subjects.id, parsed.data.subjectId))
+        .where(
+          and(
+            eq(subjects.id, parsed.data.subjectId),
+            eq(subjects.schoolId, schoolId),
+          ),
+        )
         .limit(1);
 
       if (!subject) {
@@ -1438,6 +1666,7 @@ export async function createTeacherAssignmentAction(
 
       const sectionError = await validateClassSection(
         tx,
+        schoolId,
         parsed.data.classId,
         parsed.data.sectionId,
       );
@@ -1454,6 +1683,7 @@ export async function createTeacherAssignmentAction(
         .from(teacherAssignments)
         .where(
           and(
+            eq(teacherAssignments.schoolId, schoolId),
             eq(teacherAssignments.teacherId, parsed.data.teacherId),
             eq(teacherAssignments.subjectId, parsed.data.subjectId),
             eq(teacherAssignments.classId, parsed.data.classId),
@@ -1471,10 +1701,11 @@ export async function createTeacherAssignmentAction(
 
       const [created] = await tx
         .insert(teacherAssignments)
-        .values(parsed.data)
+        .values({ ...parsed.data, schoolId })
         .returning();
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "teacher_assignment.created",
         entityType: "teacher_assignment",
@@ -1519,6 +1750,8 @@ export async function deleteTeacherAssignmentAction(
     return actionError(GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsedId = teacherAssignmentIdSchema.safeParse(id);
 
   if (!parsedId.success) {
@@ -1530,7 +1763,12 @@ export async function deleteTeacherAssignmentAction(
       const [existing] = await tx
         .select()
         .from(teacherAssignments)
-        .where(eq(teacherAssignments.id, parsedId.data))
+        .where(
+          and(
+            eq(teacherAssignments.id, parsedId.data),
+            eq(teacherAssignments.schoolId, schoolId),
+          ),
+        )
         .limit(1);
 
       if (!existing) {
@@ -1539,9 +1777,15 @@ export async function deleteTeacherAssignmentAction(
 
       await tx
         .delete(teacherAssignments)
-        .where(eq(teacherAssignments.id, existing.id));
+        .where(
+          and(
+            eq(teacherAssignments.id, existing.id),
+            eq(teacherAssignments.schoolId, schoolId),
+          ),
+        );
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "teacher_assignment.deleted",
         entityType: "teacher_assignment",
@@ -1574,6 +1818,7 @@ type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 async function findRoutineConflict(
   tx: Transaction,
+  schoolId: string,
   data: {
     classId: string;
     sectionId: string;
@@ -1585,6 +1830,7 @@ async function findRoutineConflict(
   excludeId?: string,
 ) {
   const classConflictConditions = [
+    eq(classRoutines.schoolId, schoolId),
     eq(classRoutines.classId, data.classId),
     eq(classRoutines.sectionId, data.sectionId),
     eq(classRoutines.dayOfWeek, data.dayOfWeek),
@@ -1611,6 +1857,7 @@ async function findRoutineConflict(
 
   if (data.teacherId) {
     const teacherConflictConditions = [
+      eq(classRoutines.schoolId, schoolId),
       eq(classRoutines.teacherId, data.teacherId),
       eq(classRoutines.dayOfWeek, data.dayOfWeek),
       lt(classRoutines.startTime, data.endTime),
@@ -1640,6 +1887,7 @@ async function findRoutineConflict(
 
 async function validateRoutineReferences(
   tx: Transaction,
+  schoolId: string,
   data: {
     classId: string;
     sectionId: string;
@@ -1650,14 +1898,24 @@ async function validateRoutineReferences(
   const [schoolClass] = await tx
     .select({ id: classes.id })
     .from(classes)
-    .where(eq(classes.id, data.classId))
+    .where(
+      and(
+        eq(classes.id, data.classId),
+        eq(classes.schoolId, schoolId),
+      ),
+    )
     .limit(1);
 
   if (!schoolClass) {
     return { classId: "The selected class no longer exists." };
   }
 
-  const sectionError = await validateClassSection(tx, data.classId, data.sectionId);
+  const sectionError = await validateClassSection(
+    tx,
+    schoolId,
+    data.classId,
+    data.sectionId,
+  );
 
   if (sectionError) {
     return sectionError;
@@ -1666,7 +1924,12 @@ async function validateRoutineReferences(
   const [subject] = await tx
     .select({ id: subjects.id })
     .from(subjects)
-    .where(eq(subjects.id, data.subjectId))
+    .where(
+      and(
+        eq(subjects.id, data.subjectId),
+        eq(subjects.schoolId, schoolId),
+      ),
+    )
     .limit(1);
 
   if (!subject) {
@@ -1677,7 +1940,12 @@ async function validateRoutineReferences(
     const [teacher] = await tx
       .select({ id: teachers.id })
       .from(teachers)
-      .where(eq(teachers.id, data.teacherId))
+      .where(
+        and(
+          eq(teachers.id, data.teacherId),
+          eq(teachers.schoolId, schoolId),
+        ),
+      )
       .limit(1);
 
     if (!teacher) {
@@ -1711,6 +1979,8 @@ export async function createRoutineEntryAction(
     return formErrorState(GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsed = routineEntrySchema.safeParse(parseRoutineFormData(formData));
 
   if (!parsed.success) {
@@ -1719,7 +1989,11 @@ export async function createRoutineEntryAction(
 
   try {
     const result = await db.transaction(async (tx) => {
-      const referenceError = await validateRoutineReferences(tx, parsed.data);
+      const referenceError = await validateRoutineReferences(
+        tx,
+        schoolId,
+        parsed.data,
+      );
 
       if (referenceError) {
         return formErrorState(
@@ -1728,7 +2002,7 @@ export async function createRoutineEntryAction(
         );
       }
 
-      const conflict = await findRoutineConflict(tx, parsed.data);
+      const conflict = await findRoutineConflict(tx, schoolId, parsed.data);
 
       if (conflict) {
         return formErrorState(conflict.message, {
@@ -1738,10 +2012,11 @@ export async function createRoutineEntryAction(
 
       const [created] = await tx
         .insert(classRoutines)
-        .values(parsed.data)
+        .values({ ...parsed.data, schoolId })
         .returning();
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "class_routine.created",
         entityType: "class_routine",
@@ -1789,6 +2064,8 @@ export async function updateRoutineEntryAction(
     return formErrorState(GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsedId = routineIdSchema.safeParse(getFormString(formData, "id"));
 
   if (!parsedId.success) {
@@ -1806,14 +2083,23 @@ export async function updateRoutineEntryAction(
       const [existing] = await tx
         .select()
         .from(classRoutines)
-        .where(eq(classRoutines.id, parsedId.data))
+        .where(
+          and(
+            eq(classRoutines.id, parsedId.data),
+            eq(classRoutines.schoolId, schoolId),
+          ),
+        )
         .limit(1);
 
       if (!existing) {
         return formErrorState("The routine lesson no longer exists.");
       }
 
-      const referenceError = await validateRoutineReferences(tx, parsed.data);
+      const referenceError = await validateRoutineReferences(
+        tx,
+        schoolId,
+        parsed.data,
+      );
 
       if (referenceError) {
         return formErrorState(
@@ -1824,6 +2110,7 @@ export async function updateRoutineEntryAction(
 
       const conflict = await findRoutineConflict(
         tx,
+        schoolId,
         parsed.data,
         parsedId.data,
       );
@@ -1840,9 +2127,15 @@ export async function updateRoutineEntryAction(
           ...parsed.data,
           updatedAt: new Date(),
         })
-        .where(eq(classRoutines.id, parsedId.data));
+        .where(
+          and(
+            eq(classRoutines.id, parsedId.data),
+            eq(classRoutines.schoolId, schoolId),
+          ),
+        );
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "class_routine.updated",
         entityType: "class_routine",
@@ -1894,6 +2187,8 @@ export async function deleteRoutineEntryAction(
     return actionError(GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsedId = routineIdSchema.safeParse(id);
 
   if (!parsedId.success) {
@@ -1905,7 +2200,12 @@ export async function deleteRoutineEntryAction(
       const [existing] = await tx
         .select()
         .from(classRoutines)
-        .where(eq(classRoutines.id, parsedId.data))
+        .where(
+          and(
+            eq(classRoutines.id, parsedId.data),
+            eq(classRoutines.schoolId, schoolId),
+          ),
+        )
         .limit(1);
 
       if (!existing) {
@@ -1914,9 +2214,15 @@ export async function deleteRoutineEntryAction(
 
       await tx
         .delete(classRoutines)
-        .where(eq(classRoutines.id, existing.id));
+        .where(
+          and(
+            eq(classRoutines.id, existing.id),
+            eq(classRoutines.schoolId, schoolId),
+          ),
+        );
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "class_routine.deleted",
         entityType: "class_routine",

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { requireUser } from "@/lib/auth/session";
+import { getOptionalSchoolContext } from "@/lib/schools/context";
 import { getSuperAdminSchoolSwitcherData } from "@/lib/schools/queries";
 
 export const metadata: Metadata = {
@@ -16,10 +17,19 @@ export default async function DashboardLayout({
   children: React.ReactNode;
 }>) {
   const user = await requireUser();
-  const schoolSwitcher =
+  const [schoolSwitcher, context] = await Promise.all([
     user.role === "super_admin"
-      ? await getSuperAdminSchoolSwitcherData()
-      : null;
+      ? getSuperAdminSchoolSwitcherData()
+      : Promise.resolve(null),
+    getOptionalSchoolContext(),
+  ]);
+  const activeSchool = context
+    ? {
+        id: context.school.id,
+        code: context.school.code,
+        name: context.school.name,
+      }
+    : null;
 
   return (
     <DashboardShell
@@ -30,6 +40,7 @@ export default async function DashboardLayout({
         isGuest: user.isGuest ?? false,
       }}
       schoolSwitcher={schoolSwitcher}
+      activeSchool={activeSchool}
     >
       {children}
     </DashboardShell>

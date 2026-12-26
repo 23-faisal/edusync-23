@@ -5,8 +5,12 @@ import { Settings } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SubjectsDataTable } from "@/components/shared/SubjectsDataTable";
 import { Button } from "@/components/ui/button";
+import {
+  ACADEMIC_VIEW_ROLES,
+  canManageAcademics,
+} from "@/lib/academic/access";
 import { getSubjectsWithDetails } from "@/lib/academic/queries";
-import { requireUser } from "@/lib/auth/session";
+import { requireSchoolRoleContext } from "@/lib/schools/context";
 
 export const metadata: Metadata = {
   title: "Subjects | EduSync 23",
@@ -14,9 +18,11 @@ export const metadata: Metadata = {
 };
 
 export default async function SubjectsListPage() {
-  const user = await requireUser();
-  const subjects = await getSubjectsWithDetails();
-  const canManage = user.role === "admin" && !user.isGuest;
+  const { user, schoolId } = await requireSchoolRoleContext(
+    ACADEMIC_VIEW_ROLES,
+  );
+  const subjects = await getSubjectsWithDetails(schoolId);
+  const canManage = canManageAcademics(user);
 
   return (
     <div className="space-y-6 p-4">

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/lib/db";
@@ -16,7 +16,7 @@ import {
 } from "@/lib/db/schema";
 import type { TeacherStatus } from "@/lib/teachers/validation";
 
-function selectTeacherRows() {
+function selectTeacherRows(schoolId: string) {
   return db
     .select({
       id: teachers.id,
@@ -34,7 +34,10 @@ function selectTeacherRows() {
       updatedAt: teachers.updatedAt,
     })
     .from(teachers)
-    .innerJoin(users, eq(teachers.userId, users.id));
+    .innerJoin(
+      users,
+      and(eq(teachers.userId, users.id), eq(users.schoolId, schoolId)),
+    );
 }
 
 export type TeacherSubjectSummary = {
@@ -76,14 +79,17 @@ function dedupeSubjects(
   );
 }
 
-export async function getTeachersWithDetails(): Promise<
-  TeacherWithDetails[]
-> {
+export async function getTeachersWithDetails(
+  schoolId: string,
+): Promise<TeacherWithDetails[]> {
   const [teacherRows, classRows, subjectRows] = await Promise.all([
-    selectTeacherRows().orderBy(asc(users.name)),
+    selectTeacherRows(schoolId)
+      .where(eq(teachers.schoolId, schoolId))
+      .orderBy(asc(users.name)),
     db
       .select({ teacherId: classAssignments.teacherId })
-      .from(classAssignments),
+      .from(classAssignments)
+      .where(eq(classAssignments.schoolId, schoolId)),
     db
       .select({
         teacherId: teacherAssignments.teacherId,
@@ -92,7 +98,14 @@ export async function getTeachersWithDetails(): Promise<
         code: subjects.code,
       })
       .from(teacherAssignments)
-      .innerJoin(subjects, eq(teacherAssignments.subjectId, subjects.id)),
+      .innerJoin(
+        subjects,
+        and(
+          eq(teacherAssignments.subjectId, subjects.id),
+          eq(subjects.schoolId, schoolId),
+        ),
+      )
+      .where(eq(teacherAssignments.schoolId, schoolId)),
   ]);
 
   const classCounts = new Map<string, number>();
@@ -129,6 +142,7 @@ export async function getTeachersWithDetails(): Promise<
 }
 
 export async function getTeacherById(
+  schoolId: string,
   id: string,
 ): Promise<TeacherWithDetails | null> {
   const parsed = z.uuid().safeParse(id);
@@ -137,8 +151,13 @@ export async function getTeacherById(
     return null;
   }
 
-  const [teacher] = await selectTeacherRows()
-    .where(eq(teachers.id, parsed.data))
+  const [teacher] = await selectTeacherRows(schoolId)
+    .where(
+      and(
+        eq(teachers.id, parsed.data),
+        eq(teachers.schoolId, schoolId),
+      ),
+    )
     .limit(1);
 
   if (!teacher) {
@@ -149,7 +168,12 @@ export async function getTeacherById(
     db
       .select({ id: classAssignments.id })
       .from(classAssignments)
-      .where(eq(classAssignments.teacherId, teacher.id)),
+      .where(
+        and(
+          eq(classAssignments.teacherId, teacher.id),
+          eq(classAssignments.schoolId, schoolId),
+        ),
+      ),
     db
       .select({
         id: subjects.id,
@@ -157,8 +181,19 @@ export async function getTeacherById(
         code: subjects.code,
       })
       .from(teacherAssignments)
-      .innerJoin(subjects, eq(teacherAssignments.subjectId, subjects.id))
-      .where(eq(teacherAssignments.teacherId, teacher.id)),
+      .innerJoin(
+        subjects,
+        and(
+          eq(teacherAssignments.subjectId, subjects.id),
+          eq(subjects.schoolId, schoolId),
+        ),
+      )
+      .where(
+        and(
+          eq(teacherAssignments.teacherId, teacher.id),
+          eq(teacherAssignments.schoolId, schoolId),
+        ),
+      ),
   ]);
 
   return {
@@ -201,6 +236,7 @@ const EMPTY_TEACHER_ASSIGNMENTS: TeacherAssignmentsSummary = {
 };
 
 export async function getTeacherAssignments(
+  schoolId: string,
   teacherId: string,
 ): Promise<TeacherAssignmentsSummary> {
   const parsed = z.uuid().safeParse(teacherId);
@@ -223,13 +259,33 @@ export async function getTeacherAssignments(
         sectionName: sections.name,
       })
       .from(classAssignments)
-      .innerJoin(classes, eq(classAssignments.classId, classes.id))
+      .innerJoin(
+        classes,
+        and(
+          eq(classAssignments.classId, classes.id),
+          eq(classes.schoolId, schoolId),
+        ),
+      )
       .innerJoin(
         academicSessions,
-        eq(classes.academicSessionId, academicSessions.id),
+        and(
+          eq(classes.academicSessionId, academicSessions.id),
+          eq(academicSessions.schoolId, schoolId),
+        ),
       )
-      .innerJoin(sections, eq(classAssignments.sectionId, sections.id))
-      .where(eq(classAssignments.teacherId, parsed.data))
+      .innerJoin(
+        sections,
+        and(
+          eq(classAssignments.sectionId, sections.id),
+          eq(sections.schoolId, schoolId),
+        ),
+      )
+      .where(
+        and(
+          eq(classAssignments.teacherId, parsed.data),
+          eq(classAssignments.schoolId, schoolId),
+        ),
+      )
       .orderBy(
         desc(academicSessions.isActive),
         desc(academicSessions.startDate),
@@ -249,14 +305,40 @@ export async function getTeacherAssignments(
         sectionName: sections.name,
       })
       .from(teacherAssignments)
-      .innerJoin(subjects, eq(teacherAssignments.subjectId, subjects.id))
-      .innerJoin(classes, eq(teacherAssignments.classId, classes.id))
+      .innerJoin(
+        subjects,
+        and(
+          eq(teacherAssignments.subjectId, subjects.id),
+          eq(subjects.schoolId, schoolId),
+        ),
+      )
+      .innerJoin(
+        classes,
+        and(
+          eq(teacherAssignments.classId, classes.id),
+          eq(classes.schoolId, schoolId),
+        ),
+      )
       .innerJoin(
         academicSessions,
-        eq(classes.academicSessionId, academicSessions.id),
+        and(
+          eq(classes.academicSessionId, academicSessions.id),
+          eq(academicSessions.schoolId, schoolId),
+        ),
       )
-      .innerJoin(sections, eq(teacherAssignments.sectionId, sections.id))
-      .where(eq(teacherAssignments.teacherId, parsed.data))
+      .innerJoin(
+        sections,
+        and(
+          eq(teacherAssignments.sectionId, sections.id),
+          eq(sections.schoolId, schoolId),
+        ),
+      )
+      .where(
+        and(
+          eq(teacherAssignments.teacherId, parsed.data),
+          eq(teacherAssignments.schoolId, schoolId),
+        ),
+      )
       .orderBy(
         desc(academicSessions.isActive),
         desc(academicSessions.startDate),

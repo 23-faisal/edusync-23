@@ -6,10 +6,14 @@ import { LessonsDataTable } from "@/components/shared/LessonsDataTable";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 import {
+  ACADEMIC_VIEW_ROLES,
+  canManageAcademics,
+} from "@/lib/academic/access";
+import {
   getClassesWithDetails,
   getRoutineEntriesWithDetails,
 } from "@/lib/academic/queries";
-import { requireUser } from "@/lib/auth/session";
+import { requireSchoolRoleContext } from "@/lib/schools/context";
 
 export const metadata: Metadata = {
   title: "Lessons | EduSync 23",
@@ -18,12 +22,14 @@ export const metadata: Metadata = {
 };
 
 export default async function LessonsListPage() {
-  const user = await requireUser();
+  const { user, schoolId } = await requireSchoolRoleContext(
+    ACADEMIC_VIEW_ROLES,
+  );
   const [lessons, classes] = await Promise.all([
-    getRoutineEntriesWithDetails(),
-    getClassesWithDetails(),
+    getRoutineEntriesWithDetails(schoolId),
+    getClassesWithDetails(schoolId),
   ]);
-  const canManage = user.role === "admin" && !user.isGuest;
+  const canManage = canManageAcademics(user);
 
   return (
     <div className="space-y-6 p-4">

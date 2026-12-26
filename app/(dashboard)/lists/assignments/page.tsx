@@ -1,10 +1,14 @@
+import { USER_ROLES } from "@/lib/auth/roles";
+import { requireSchoolRoleContext } from "@/lib/schools/context";
 import AssignmentTable from "@/components/shared/AssignmentTable";
 import { TeacherPagination } from "@/components/shared/Pagination";
 import TableSearch from "@/components/shared/TableSearch";
 import { Button } from "@/components/ui/button";
 import { ArrowDownWideNarrow, Funnel, ListFilterPlus } from "lucide-react";
 
-const AssignmentsPage = () => {
+const AssignmentsPage = async () => {
+  await requireSchoolRoleContext(USER_ROLES);
+
   return (
     <div className=" rounded-md bg-white p-4 flex-1 m-4 ml-0 ">
       {/* TOP */}

@@ -10,7 +10,11 @@ import {
   getStudentSectionOptions,
   getStudentsWithDetails,
 } from "@/lib/students/queries";
-import { requireUser } from "@/lib/auth/session";
+import {
+  STUDENT_DIRECTORY_ROLES,
+  STUDENT_VIEW_ROLES,
+} from "@/lib/students/access";
+import { requireSchoolRoleContext } from "@/lib/schools/context";
 
 export const metadata: Metadata = {
   title: "Students | EduSync 23",
@@ -19,13 +23,15 @@ export const metadata: Metadata = {
 };
 
 export default async function StudentsListPage() {
-  const user = await requireUser();
+  const { user, schoolId } = await requireSchoolRoleContext(
+    STUDENT_DIRECTORY_ROLES,
+  );
   const [students, classes, sections] = await Promise.all([
-    getStudentsWithDetails(),
-    getStudentClassOptions(),
-    getStudentSectionOptions(),
+    getStudentsWithDetails(schoolId),
+    getStudentClassOptions(schoolId),
+    getStudentSectionOptions(schoolId),
   ]);
-  const canViewProfiles = user.role === "admin" || user.role === "class_teacher" || user.role === "teacher";
+  const canViewProfiles = STUDENT_VIEW_ROLES.includes(user.role);
 
   return (
     <div className="space-y-6 p-4">

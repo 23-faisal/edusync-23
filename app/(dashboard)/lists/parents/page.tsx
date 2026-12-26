@@ -2,9 +2,19 @@ import { TeacherPagination } from "@/components/shared/Pagination";
 import ParentsTable from "@/components/shared/ParentsTable";
 import TableSearch from "@/components/shared/TableSearch";
 import { Button } from "@/components/ui/button";
+import { requireSchoolRoleContext } from "@/lib/schools/context";
 import { ArrowDownWideNarrow, Funnel, ListFilterPlus } from "lucide-react";
 
-const ParentsListPage = () => {
+const PARENT_DIRECTORY_ROLES = [
+  "admin",
+  "super_admin",
+  "class_teacher",
+  "teacher",
+] as const;
+
+const ParentsListPage = async () => {
+  await requireSchoolRoleContext(PARENT_DIRECTORY_ROLES);
+
   return (
     <div className=" rounded-md bg-white p-4 flex-1 m-4 ml-0 ">
       {/* TOP */}

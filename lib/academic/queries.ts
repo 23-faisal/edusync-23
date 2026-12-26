@@ -1,6 +1,7 @@
 import "server-only";
 
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
+import { z } from "zod";
 
 import { db } from "@/lib/db";
 import {
@@ -17,18 +18,39 @@ import {
 
 export type AcademicSessionRow = typeof academicSessions.$inferSelect;
 
-export async function getAcademicSessions(): Promise<AcademicSessionRow[]> {
+export async function getAcademicSessions(
+  schoolId: string,
+): Promise<AcademicSessionRow[]> {
   return db
     .select()
     .from(academicSessions)
-    .orderBy(desc(academicSessions.isActive), desc(academicSessions.startDate), asc(academicSessions.name));
+    .where(eq(academicSessions.schoolId, schoolId))
+    .orderBy(
+      desc(academicSessions.isActive),
+      desc(academicSessions.startDate),
+      asc(academicSessions.name),
+    );
 }
 
-export async function getAcademicSessionById(id: string) {
+export async function getAcademicSessionById(
+  schoolId: string,
+  id: string,
+) {
+  const parsed = z.uuid().safeParse(id);
+
+  if (!parsed.success) {
+    return null;
+  }
+
   const [session] = await db
     .select()
     .from(academicSessions)
-    .where(eq(academicSessions.id, id))
+    .where(
+      and(
+        eq(academicSessions.id, parsed.data),
+        eq(academicSessions.schoolId, schoolId),
+      ),
+    )
     .limit(1);
 
   return session ?? null;
@@ -47,7 +69,9 @@ export type ClassWithDetails = {
   totalCapacity: number;
 };
 
-export async function getClassesWithDetails(): Promise<ClassWithDetails[]> {
+export async function getClassesWithDetails(
+  schoolId: string,
+): Promise<ClassWithDetails[]> {
   const classRows = await db
     .select({
       id: classes.id,
@@ -60,7 +84,14 @@ export async function getClassesWithDetails(): Promise<ClassWithDetails[]> {
       sessionEndDate: academicSessions.endDate,
     })
     .from(classes)
-    .innerJoin(academicSessions, eq(classes.academicSessionId, academicSessions.id))
+    .innerJoin(
+      academicSessions,
+      and(
+        eq(classes.academicSessionId, academicSessions.id),
+        eq(academicSessions.schoolId, schoolId),
+      ),
+    )
+    .where(eq(classes.schoolId, schoolId))
     .orderBy(
       desc(academicSessions.isActive),
       desc(academicSessions.startDate),
@@ -72,7 +103,8 @@ export async function getClassesWithDetails(): Promise<ClassWithDetails[]> {
       classId: sections.classId,
       capacity: sections.capacity,
     })
-    .from(sections);
+    .from(sections)
+    .where(eq(sections.schoolId, schoolId));
 
   const sectionStats = new Map<string, { count: number; capacity: number }>();
 
@@ -104,7 +136,9 @@ export type SectionWithDetails = {
   academicSessionName: string;
 };
 
-export async function getSectionsWithDetails(): Promise<SectionWithDetails[]> {
+export async function getSectionsWithDetails(
+  schoolId: string,
+): Promise<SectionWithDetails[]> {
   return db
     .select({
       id: sections.id,
@@ -117,8 +151,21 @@ export async function getSectionsWithDetails(): Promise<SectionWithDetails[]> {
       academicSessionName: academicSessions.name,
     })
     .from(sections)
-    .innerJoin(classes, eq(sections.classId, classes.id))
-    .innerJoin(academicSessions, eq(classes.academicSessionId, academicSessions.id))
+    .innerJoin(
+      classes,
+      and(
+        eq(sections.classId, classes.id),
+        eq(classes.schoolId, schoolId),
+      ),
+    )
+    .innerJoin(
+      academicSessions,
+      and(
+        eq(classes.academicSessionId, academicSessions.id),
+        eq(academicSessions.schoolId, schoolId),
+      ),
+    )
+    .where(eq(sections.schoolId, schoolId))
     .orderBy(
       desc(academicSessions.isActive),
       desc(academicSessions.startDate),
@@ -136,15 +183,19 @@ export type SubjectWithDetails = {
   assignmentCount: number;
 };
 
-export async function getSubjectsWithDetails(): Promise<SubjectWithDetails[]> {
+export async function getSubjectsWithDetails(
+  schoolId: string,
+): Promise<SubjectWithDetails[]> {
   const subjectRows = await db
     .select()
     .from(subjects)
+    .where(eq(subjects.schoolId, schoolId))
     .orderBy(asc(subjects.name));
 
   const assignmentRows = await db
     .select({ subjectId: teacherAssignments.subjectId })
-    .from(teacherAssignments);
+    .from(teacherAssignments)
+    .where(eq(teacherAssignments.schoolId, schoolId));
 
   const assignmentCounts = new Map<string, number>();
 
@@ -173,7 +224,9 @@ export type TeacherOption = {
   status: string;
 };
 
-export async function getTeacherOptions(): Promise<TeacherOption[]> {
+export async function getTeacherOptions(
+  schoolId: string,
+): Promise<TeacherOption[]> {
   return db
     .select({
       id: teachers.id,
@@ -183,7 +236,14 @@ export async function getTeacherOptions(): Promise<TeacherOption[]> {
       status: teachers.status,
     })
     .from(teachers)
-    .innerJoin(users, eq(teachers.userId, users.id))
+    .innerJoin(
+      users,
+      and(
+        eq(teachers.userId, users.id),
+        eq(users.schoolId, schoolId),
+      ),
+    )
+    .where(eq(teachers.schoolId, schoolId))
     .orderBy(asc(users.name));
 }
 
@@ -199,9 +259,9 @@ export type ClassAssignmentWithDetails = {
   sectionName: string;
 };
 
-export async function getClassAssignmentsWithDetails(): Promise<
-  ClassAssignmentWithDetails[]
-> {
+export async function getClassAssignmentsWithDetails(
+  schoolId: string,
+): Promise<ClassAssignmentWithDetails[]> {
   return db
     .select({
       id: classAssignments.id,
@@ -215,14 +275,39 @@ export async function getClassAssignmentsWithDetails(): Promise<
       sectionName: sections.name,
     })
     .from(classAssignments)
-    .innerJoin(teachers, eq(classAssignments.teacherId, teachers.id))
-    .innerJoin(users, eq(teachers.userId, users.id))
-    .innerJoin(classes, eq(classAssignments.classId, classes.id))
+    .innerJoin(
+      teachers,
+      and(
+        eq(classAssignments.teacherId, teachers.id),
+        eq(teachers.schoolId, schoolId),
+      ),
+    )
+    .innerJoin(
+      users,
+      and(eq(teachers.userId, users.id), eq(users.schoolId, schoolId)),
+    )
+    .innerJoin(
+      classes,
+      and(
+        eq(classAssignments.classId, classes.id),
+        eq(classes.schoolId, schoolId),
+      ),
+    )
     .innerJoin(
       academicSessions,
-      eq(classes.academicSessionId, academicSessions.id),
+      and(
+        eq(classes.academicSessionId, academicSessions.id),
+        eq(academicSessions.schoolId, schoolId),
+      ),
     )
-    .innerJoin(sections, eq(classAssignments.sectionId, sections.id))
+    .innerJoin(
+      sections,
+      and(
+        eq(classAssignments.sectionId, sections.id),
+        eq(sections.schoolId, schoolId),
+      ),
+    )
+    .where(eq(classAssignments.schoolId, schoolId))
     .orderBy(
       desc(academicSessions.isActive),
       desc(academicSessions.startDate),
@@ -246,9 +331,9 @@ export type TeacherAssignmentWithDetails = {
   sectionName: string;
 };
 
-export async function getTeacherAssignmentsWithDetails(): Promise<
-  TeacherAssignmentWithDetails[]
-> {
+export async function getTeacherAssignmentsWithDetails(
+  schoolId: string,
+): Promise<TeacherAssignmentWithDetails[]> {
   return db
     .select({
       id: teacherAssignments.id,
@@ -265,15 +350,46 @@ export async function getTeacherAssignmentsWithDetails(): Promise<
       sectionName: sections.name,
     })
     .from(teacherAssignments)
-    .innerJoin(teachers, eq(teacherAssignments.teacherId, teachers.id))
-    .innerJoin(users, eq(teachers.userId, users.id))
-    .innerJoin(subjects, eq(teacherAssignments.subjectId, subjects.id))
-    .innerJoin(classes, eq(teacherAssignments.classId, classes.id))
+    .innerJoin(
+      teachers,
+      and(
+        eq(teacherAssignments.teacherId, teachers.id),
+        eq(teachers.schoolId, schoolId),
+      ),
+    )
+    .innerJoin(
+      users,
+      and(eq(teachers.userId, users.id), eq(users.schoolId, schoolId)),
+    )
+    .innerJoin(
+      subjects,
+      and(
+        eq(teacherAssignments.subjectId, subjects.id),
+        eq(subjects.schoolId, schoolId),
+      ),
+    )
+    .innerJoin(
+      classes,
+      and(
+        eq(teacherAssignments.classId, classes.id),
+        eq(classes.schoolId, schoolId),
+      ),
+    )
     .innerJoin(
       academicSessions,
-      eq(classes.academicSessionId, academicSessions.id),
+      and(
+        eq(classes.academicSessionId, academicSessions.id),
+        eq(academicSessions.schoolId, schoolId),
+      ),
     )
-    .innerJoin(sections, eq(teacherAssignments.sectionId, sections.id))
+    .innerJoin(
+      sections,
+      and(
+        eq(teacherAssignments.sectionId, sections.id),
+        eq(sections.schoolId, schoolId),
+      ),
+    )
+    .where(eq(teacherAssignments.schoolId, schoolId))
     .orderBy(
       desc(academicSessions.isActive),
       desc(academicSessions.startDate),
@@ -301,9 +417,9 @@ export type RoutineEntryWithDetails = {
   room: string | null;
 };
 
-export async function getRoutineEntriesWithDetails(): Promise<
-  RoutineEntryWithDetails[]
-> {
+export async function getRoutineEntriesWithDetails(
+  schoolId: string,
+): Promise<RoutineEntryWithDetails[]> {
   return db
     .select({
       id: classRoutines.id,
@@ -323,15 +439,46 @@ export async function getRoutineEntriesWithDetails(): Promise<
       room: classRoutines.room,
     })
     .from(classRoutines)
-    .innerJoin(classes, eq(classRoutines.classId, classes.id))
+    .innerJoin(
+      classes,
+      and(
+        eq(classRoutines.classId, classes.id),
+        eq(classes.schoolId, schoolId),
+      ),
+    )
     .innerJoin(
       academicSessions,
-      eq(classes.academicSessionId, academicSessions.id),
+      and(
+        eq(classes.academicSessionId, academicSessions.id),
+        eq(academicSessions.schoolId, schoolId),
+      ),
     )
-    .innerJoin(sections, eq(classRoutines.sectionId, sections.id))
-    .innerJoin(subjects, eq(classRoutines.subjectId, subjects.id))
-    .leftJoin(teachers, eq(classRoutines.teacherId, teachers.id))
-    .leftJoin(users, eq(teachers.userId, users.id))
+    .innerJoin(
+      sections,
+      and(
+        eq(classRoutines.sectionId, sections.id),
+        eq(sections.schoolId, schoolId),
+      ),
+    )
+    .innerJoin(
+      subjects,
+      and(
+        eq(classRoutines.subjectId, subjects.id),
+        eq(subjects.schoolId, schoolId),
+      ),
+    )
+    .leftJoin(
+      teachers,
+      and(
+        eq(classRoutines.teacherId, teachers.id),
+        eq(teachers.schoolId, schoolId),
+      ),
+    )
+    .leftJoin(
+      users,
+      and(eq(teachers.userId, users.id), eq(users.schoolId, schoolId)),
+    )
+    .where(eq(classRoutines.schoolId, schoolId))
     .orderBy(
       desc(academicSessions.isActive),
       asc(classes.name),

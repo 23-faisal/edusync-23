@@ -53,6 +53,7 @@ function revalidateStudentPaths(studentId?: string) {
 
 async function validateClassSection(
   tx: Transaction,
+  schoolId: string,
   classId: string | null,
   sectionId: string | null,
 ): Promise<Partial<Record<string, string>> | null> {
@@ -60,7 +61,7 @@ async function validateClassSection(
     const [schoolClass] = await tx
       .select({ id: classes.id })
       .from(classes)
-      .where(eq(classes.id, classId))
+      .where(and(eq(classes.id, classId), eq(classes.schoolId, schoolId)))
       .limit(1);
 
     if (!schoolClass) {
@@ -74,7 +75,9 @@ async function validateClassSection(
     const [section] = await tx
       .select({ id: sections.id, classId: sections.classId })
       .from(sections)
-      .where(eq(sections.id, sectionId))
+      .where(
+        and(eq(sections.id, sectionId), eq(sections.schoolId, schoolId)),
+      )
       .limit(1);
 
     if (!section) {
@@ -122,6 +125,8 @@ export async function createStudentAction(
     return formErrorState(STUDENT_GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsed = createStudentSchema.safeParse({
     ...parseStudentBaseFormData(formData),
     password: getFormString(formData, "password"),
@@ -139,7 +144,12 @@ export async function createStudentAction(
       const [existingEmail] = await tx
         .select({ id: users.id })
         .from(users)
-        .where(eq(users.email, parsed.data.email))
+        .where(
+          and(
+            eq(users.schoolId, schoolId),
+            eq(users.email, parsed.data.email),
+          ),
+        )
         .limit(1);
 
       if (existingEmail) {
@@ -150,6 +160,7 @@ export async function createStudentAction(
 
       const referenceErrors = await validateClassSection(
         tx,
+        schoolId,
         parsed.data.classId,
         parsed.data.sectionId,
       );
@@ -167,7 +178,12 @@ export async function createStudentAction(
         const [existingAdmission] = await tx
           .select({ id: students.id })
           .from(students)
-          .where(eq(students.admissionNumber, admissionNumber))
+          .where(
+            and(
+              eq(students.schoolId, schoolId),
+              eq(students.admissionNumber, admissionNumber),
+            ),
+          )
           .limit(1);
 
         if (existingAdmission) {
@@ -185,7 +201,12 @@ export async function createStudentAction(
         const existingNumbers = await tx
           .select({ admissionNumber: students.admissionNumber })
           .from(students)
-          .where(like(students.admissionNumber, `${prefix}%`));
+          .where(
+            and(
+              eq(students.schoolId, schoolId),
+              like(students.admissionNumber, `${prefix}%`),
+            ),
+          );
 
         admissionNumber = getNextAdmissionNumber(
           existingNumbers.map((row) => row.admissionNumber),
@@ -196,6 +217,7 @@ export async function createStudentAction(
       const [createdUser] = await tx
         .insert(users)
         .values({
+          schoolId,
           name: parsed.data.fullName,
           username: parsed.data.email,
           email: parsed.data.email,
@@ -208,6 +230,7 @@ export async function createStudentAction(
       const [createdStudent] = await tx
         .insert(students)
         .values({
+          schoolId,
           userId: createdUser.id,
           admissionNumber,
           classId: parsed.data.classId,
@@ -221,6 +244,7 @@ export async function createStudentAction(
         .returning();
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "student.created",
         entityType: "student",
@@ -271,6 +295,8 @@ export async function updateStudentAction(
     return formErrorState(STUDENT_GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsedId = studentIdSchema.safeParse(getFormString(formData, "id"));
 
   if (!parsedId.success) {
@@ -311,8 +337,19 @@ export async function updateStudentAction(
           email: users.email,
         })
         .from(students)
-        .innerJoin(users, eq(students.userId, users.id))
-        .where(eq(students.id, parsedId.data))
+        .innerJoin(
+          users,
+          and(
+            eq(students.userId, users.id),
+            eq(users.schoolId, schoolId),
+          ),
+        )
+        .where(
+          and(
+            eq(students.id, parsedId.data),
+            eq(students.schoolId, schoolId),
+          ),
+        )
         .limit(1);
 
       if (!existing) {
@@ -324,6 +361,7 @@ export async function updateStudentAction(
         .from(users)
         .where(
           and(
+            eq(users.schoolId, schoolId),
             eq(users.email, parsed.data.email),
             ne(users.id, existing.userId),
           ),
@@ -341,6 +379,7 @@ export async function updateStudentAction(
         .from(students)
         .where(
           and(
+            eq(students.schoolId, schoolId),
             eq(students.admissionNumber, admissionNumber),
             ne(students.id, existing.id),
           ),
@@ -358,6 +397,7 @@ export async function updateStudentAction(
 
       const referenceErrors = await validateClassSection(
         tx,
+        schoolId,
         parsed.data.classId,
         parsed.data.sectionId,
       );
@@ -377,7 +417,12 @@ export async function updateStudentAction(
           email: parsed.data.email,
           updatedAt: new Date(),
         })
-        .where(eq(users.id, existing.userId));
+        .where(
+          and(
+            eq(users.id, existing.userId),
+            eq(users.schoolId, schoolId),
+          ),
+        );
 
       await tx
         .update(students)
@@ -391,9 +436,15 @@ export async function updateStudentAction(
           address: parsed.data.address,
           updatedAt: new Date(),
         })
-        .where(eq(students.id, existing.id));
+        .where(
+          and(
+            eq(students.id, existing.id),
+            eq(students.schoolId, schoolId),
+          ),
+        );
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "student.updated",
         entityType: "student",
@@ -458,6 +509,8 @@ export async function updateStudentStatusAction(
     return actionError(STUDENT_GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsed = updateStudentStatusSchema.safeParse({
     studentId: id,
     status,
@@ -479,8 +532,19 @@ export async function updateStudentStatusAction(
           userIsActive: users.isActive,
         })
         .from(students)
-        .innerJoin(users, eq(students.userId, users.id))
-        .where(eq(students.id, parsed.data.studentId))
+        .innerJoin(
+          users,
+          and(
+            eq(students.userId, users.id),
+            eq(users.schoolId, schoolId),
+          ),
+        )
+        .where(
+          and(
+            eq(students.id, parsed.data.studentId),
+            eq(students.schoolId, schoolId),
+          ),
+        )
         .limit(1);
 
       if (!existing) {
@@ -501,7 +565,12 @@ export async function updateStudentStatusAction(
           status: parsed.data.status,
           updatedAt: new Date(),
         })
-        .where(eq(students.id, existing.id));
+        .where(
+          and(
+            eq(students.id, existing.id),
+            eq(students.schoolId, schoolId),
+          ),
+        );
 
       await tx
         .update(users)
@@ -509,9 +578,15 @@ export async function updateStudentStatusAction(
           isActive: nextUserIsActive,
           updatedAt: new Date(),
         })
-        .where(eq(users.id, existing.userId));
+        .where(
+          and(
+            eq(users.id, existing.userId),
+            eq(users.schoolId, schoolId),
+          ),
+        );
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "student.status_changed",
         entityType: "student",

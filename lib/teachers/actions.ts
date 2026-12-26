@@ -77,6 +77,8 @@ export async function createTeacherAction(
     return formErrorState(TEACHER_GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsed = createTeacherSchema.safeParse({
     ...parseTeacherFormData(formData),
     password: getFormString(formData, "password"),
@@ -94,7 +96,12 @@ export async function createTeacherAction(
       const [existingEmail] = await tx
         .select({ id: users.id })
         .from(users)
-        .where(eq(users.email, parsed.data.email))
+        .where(
+          and(
+            eq(users.schoolId, schoolId),
+            eq(users.email, parsed.data.email),
+          ),
+        )
         .limit(1);
 
       if (existingEmail) {
@@ -109,7 +116,12 @@ export async function createTeacherAction(
         const [existingEmployee] = await tx
           .select({ id: teachers.id })
           .from(teachers)
-          .where(eq(teachers.employeeId, employeeId))
+          .where(
+            and(
+              eq(teachers.schoolId, schoolId),
+              eq(teachers.employeeId, employeeId),
+            ),
+          )
           .limit(1);
 
         if (existingEmployee) {
@@ -126,7 +138,12 @@ export async function createTeacherAction(
         const existingIds = await tx
           .select({ employeeId: teachers.employeeId })
           .from(teachers)
-          .where(like(teachers.employeeId, `${prefix}%`));
+          .where(
+            and(
+              eq(teachers.schoolId, schoolId),
+              like(teachers.employeeId, `${prefix}%`),
+            ),
+          );
 
         employeeId = getNextEmployeeId(
           existingIds.map((row) => row.employeeId),
@@ -137,6 +154,7 @@ export async function createTeacherAction(
       const [createdUser] = await tx
         .insert(users)
         .values({
+          schoolId,
           name: parsed.data.fullName,
           username: parsed.data.email,
           email: parsed.data.email,
@@ -149,6 +167,7 @@ export async function createTeacherAction(
       const [createdTeacher] = await tx
         .insert(teachers)
         .values({
+          schoolId,
           userId: createdUser.id,
           employeeId,
           phone: parsed.data.phone,
@@ -160,6 +179,7 @@ export async function createTeacherAction(
         .returning();
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "teacher.created",
         entityType: "teacher",
@@ -210,6 +230,8 @@ export async function updateTeacherAction(
     return formErrorState(TEACHER_GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsedId = teacherIdSchema.safeParse(getFormString(formData, "id"));
 
   if (!parsedId.success) {
@@ -248,8 +270,19 @@ export async function updateTeacherAction(
           email: users.email,
         })
         .from(teachers)
-        .innerJoin(users, eq(teachers.userId, users.id))
-        .where(eq(teachers.id, parsedId.data))
+        .innerJoin(
+          users,
+          and(
+            eq(teachers.userId, users.id),
+            eq(users.schoolId, schoolId),
+          ),
+        )
+        .where(
+          and(
+            eq(teachers.id, parsedId.data),
+            eq(teachers.schoolId, schoolId),
+          ),
+        )
         .limit(1);
 
       if (!existing) {
@@ -261,6 +294,7 @@ export async function updateTeacherAction(
         .from(users)
         .where(
           and(
+            eq(users.schoolId, schoolId),
             eq(users.email, parsed.data.email),
             ne(users.id, existing.userId),
           ),
@@ -278,6 +312,7 @@ export async function updateTeacherAction(
         .from(teachers)
         .where(
           and(
+            eq(teachers.schoolId, schoolId),
             eq(teachers.employeeId, employeeId),
             ne(teachers.id, existing.id),
           ),
@@ -301,7 +336,12 @@ export async function updateTeacherAction(
           email: parsed.data.email,
           updatedAt: new Date(),
         })
-        .where(eq(users.id, existing.userId));
+        .where(
+          and(
+            eq(users.id, existing.userId),
+            eq(users.schoolId, schoolId),
+          ),
+        );
 
       await tx
         .update(teachers)
@@ -313,9 +353,15 @@ export async function updateTeacherAction(
           joiningDate: parsed.data.joiningDate,
           updatedAt: new Date(),
         })
-        .where(eq(teachers.id, existing.id));
+        .where(
+          and(
+            eq(teachers.id, existing.id),
+            eq(teachers.schoolId, schoolId),
+          ),
+        );
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "teacher.updated",
         entityType: "teacher",
@@ -376,6 +422,8 @@ export async function updateTeacherStatusAction(
     return actionError(TEACHER_GUEST_READ_ONLY_MESSAGE);
   }
 
+  const { schoolId } = actor;
+
   const parsed = updateTeacherStatusSchema.safeParse({
     teacherId: id,
     status,
@@ -397,8 +445,19 @@ export async function updateTeacherStatusAction(
           userIsActive: users.isActive,
         })
         .from(teachers)
-        .innerJoin(users, eq(teachers.userId, users.id))
-        .where(eq(teachers.id, parsed.data.teacherId))
+        .innerJoin(
+          users,
+          and(
+            eq(teachers.userId, users.id),
+            eq(users.schoolId, schoolId),
+          ),
+        )
+        .where(
+          and(
+            eq(teachers.id, parsed.data.teacherId),
+            eq(teachers.schoolId, schoolId),
+          ),
+        )
         .limit(1);
 
       if (!existing) {
@@ -419,7 +478,12 @@ export async function updateTeacherStatusAction(
           status: parsed.data.status,
           updatedAt: new Date(),
         })
-        .where(eq(teachers.id, existing.id));
+        .where(
+          and(
+            eq(teachers.id, existing.id),
+            eq(teachers.schoolId, schoolId),
+          ),
+        );
 
       await tx
         .update(users)
@@ -427,9 +491,15 @@ export async function updateTeacherStatusAction(
           isActive: nextUserIsActive,
           updatedAt: new Date(),
         })
-        .where(eq(users.id, existing.userId));
+        .where(
+          and(
+            eq(users.id, existing.userId),
+            eq(users.schoolId, schoolId),
+          ),
+        );
 
       await tx.insert(auditLogs).values({
+        schoolId,
         actorId: actor.id,
         action: "teacher.status_changed",
         entityType: "teacher",

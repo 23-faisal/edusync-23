@@ -1,10 +1,14 @@
+import { USER_ROLES } from "@/lib/auth/roles";
+import { requireSchoolRoleContext } from "@/lib/schools/context";
 import EventsTable from "@/components/shared/EventsTable";
 import { TeacherPagination } from "@/components/shared/Pagination";
 import TableSearch from "@/components/shared/TableSearch";
 import { Button } from "@/components/ui/button";
 import { ArrowDownWideNarrow, Funnel, ListFilterPlus } from "lucide-react";
 
-const EventsPage = () => {
+const EventsPage = async () => {
+  await requireSchoolRoleContext(USER_ROLES);
+
   return (
     <div className=" rounded-md bg-white p-4 flex-1 m-4 ml-0 ">
       {/* TOP */}

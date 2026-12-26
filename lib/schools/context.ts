@@ -4,13 +4,16 @@ import { and, eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { getDashboardPathForRole } from "@/lib/auth/redirect";
 import {
   getOptionalUser,
+  isRoleAllowed,
   requireUser,
   type CurrentUser,
 } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { schools } from "@/lib/db/schema";
+import { schools, type UserRole } from "@/lib/db/schema";
+import { env } from "@/lib/env";
 import {
   SCHOOL_ACCESS_ERROR_CODES,
   SchoolAccessError,
@@ -27,6 +30,12 @@ export type SchoolContext = {
   schoolId: string;
   school: ActiveSchool;
   isSuperAdmin: boolean;
+  isGuest: boolean;
+  scope: SchoolScope;
+};
+
+export type ScopedActor = Omit<CurrentUser, "schoolId"> & {
+  schoolId: string;
   scope: SchoolScope;
 };
 
@@ -46,6 +55,21 @@ async function findActiveSchool(schoolId: string): Promise<ActiveSchool | null> 
   return school ?? null;
 }
 
+async function findGuestPreviewSchool(): Promise<ActiveSchool | null> {
+  const [school] = await db
+    .select()
+    .from(schools)
+    .where(
+      and(
+        eq(schools.code, env.GUEST_PREVIEW_SCHOOL_CODE),
+        eq(schools.status, "active"),
+      ),
+    )
+    .limit(1);
+
+  return school ?? null;
+}
+
 function toSchoolContext(
   user: CurrentUser,
   school: ActiveSchool,
@@ -57,17 +81,25 @@ function toSchoolContext(
     schoolId: school.id,
     school,
     isSuperAdmin,
+    isGuest: Boolean(user.isGuest),
     scope: createSchoolScope(school.id, { isSuperAdmin }),
   };
 }
 
-export async function getOptionalSchoolContext(options?: {
-  requestedSchoolId?: string | null;
-}): Promise<SchoolContext | null> {
-  const user = await getOptionalUser();
+export function toScopedActor(context: SchoolContext): ScopedActor {
+  return {
+    ...context.user,
+    schoolId: context.schoolId,
+    scope: context.scope,
+  };
+}
 
-  if (!user) {
-    return null;
+async function resolveActiveSchoolForUser(
+  user: CurrentUser,
+  options?: { requestedSchoolId?: string | null },
+): Promise<ActiveSchool | null> {
+  if (user.isGuest) {
+    return findGuestPreviewSchool();
   }
 
   const activeSchoolId =
@@ -88,7 +120,19 @@ export async function getOptionalSchoolContext(options?: {
     throw error;
   }
 
-  const school = await findActiveSchool(schoolId);
+  return findActiveSchool(schoolId);
+}
+
+export async function getOptionalSchoolContext(options?: {
+  requestedSchoolId?: string | null;
+}): Promise<SchoolContext | null> {
+  const user = await getOptionalUser();
+
+  if (!user) {
+    return null;
+  }
+
+  const school = await resolveActiveSchoolForUser(user, options);
 
   if (!school) {
     return null;
@@ -101,6 +145,17 @@ export async function requireSchoolContext(options?: {
   requestedSchoolId?: string | null;
 }): Promise<SchoolContext> {
   const user = await requireUser();
+
+  if (user.isGuest) {
+    const previewSchool = await findGuestPreviewSchool();
+
+    if (!previewSchool) {
+      redirect("/access-denied");
+    }
+
+    return toSchoolContext(user, previewSchool);
+  }
+
   const activeSchoolId =
     user.role === "super_admin" ? await readActiveSchoolCookie() : undefined;
 
@@ -152,6 +207,19 @@ export async function requireSchoolActionContext(options?: {
     );
   }
 
+  if (user.isGuest) {
+    const previewSchool = await findGuestPreviewSchool();
+
+    if (!previewSchool) {
+      throw new SchoolAccessError(
+        SCHOOL_ACCESS_ERROR_CODES.SCHOOL_NOT_FOUND,
+        "The active school is unavailable.",
+      );
+    }
+
+    return toSchoolContext(user, previewSchool);
+  }
+
   const activeSchoolId =
     user.role === "super_admin" ? await readActiveSchoolCookie() : undefined;
   const schoolId = resolveScopedSchoolId(user, {
@@ -168,4 +236,17 @@ export async function requireSchoolActionContext(options?: {
   }
 
   return toSchoolContext(user, school);
+}
+
+export async function requireSchoolRoleContext(
+  allowedRoles: UserRole | readonly UserRole[],
+  options?: { requestedSchoolId?: string | null },
+): Promise<SchoolContext> {
+  const context = await requireSchoolContext(options);
+
+  if (!isRoleAllowed(context.user.role, allowedRoles)) {
+    redirect(getDashboardPathForRole(context.user.role));
+  }
+
+  return context;
 }

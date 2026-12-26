@@ -50,6 +50,16 @@ const envSchema = z
         .max(72, "SUPER_ADMIN_PASSWORD must be at most 72 characters")
         .optional(),
     ),
+    GUEST_PREVIEW_SCHOOL_CODE: z.preprocess(
+      optionalString,
+      z
+        .string()
+        .trim()
+        .min(1, "GUEST_PREVIEW_SCHOOL_CODE must not be empty")
+        .max(64, "GUEST_PREVIEW_SCHOOL_CODE must be at most 64 characters")
+        .default(DEFAULT_SCHOOL_CODE)
+        .transform((value) => value.toUpperCase()),
+    ),
   })
   .superRefine((data, context) => {
     if (Boolean(data.SUPER_ADMIN_EMAIL) !== Boolean(data.SUPER_ADMIN_PASSWORD)) {
@@ -67,6 +77,15 @@ const envSchema = z
         path: ["SUPER_ADMIN_SCHOOL_ID"],
         message:
           "SUPER_ADMIN_SCHOOL_ID must be reserved and cannot match a real school code",
+      });
+    }
+
+    if (data.GUEST_PREVIEW_SCHOOL_CODE === data.SUPER_ADMIN_SCHOOL_ID) {
+      context.addIssue({
+        code: "custom",
+        path: ["GUEST_PREVIEW_SCHOOL_CODE"],
+        message:
+          "GUEST_PREVIEW_SCHOOL_CODE must identify a real school and cannot match SUPER_ADMIN_SCHOOL_ID",
       });
     }
   });

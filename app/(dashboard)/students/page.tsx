@@ -9,13 +9,14 @@ import { Button } from "@/components/ui/button";
 import {
   canManageStudents,
   STUDENT_READ_ONLY_NOTICE,
+  STUDENT_VIEW_ROLES,
 } from "@/lib/students/access";
 import {
   getStudentClassOptions,
   getStudentSectionOptions,
   getStudentsWithDetails,
 } from "@/lib/students/queries";
-import { requireRole } from "@/lib/auth/session";
+import { requireSchoolRoleContext } from "@/lib/schools/context";
 
 export const metadata: Metadata = {
   title: "Manage Students | EduSync 23",
@@ -24,12 +25,14 @@ export const metadata: Metadata = {
 };
 
 export default async function StudentsPage() {
-  const user = await requireRole(["admin", "class_teacher", "teacher"]);
+  const { user, schoolId } = await requireSchoolRoleContext(
+    STUDENT_VIEW_ROLES,
+  );
   const canManage = canManageStudents(user);
   const [students, classes, sections] = await Promise.all([
-    getStudentsWithDetails(),
-    getStudentClassOptions(),
-    getStudentSectionOptions(),
+    getStudentsWithDetails(schoolId),
+    getStudentClassOptions(schoolId),
+    getStudentSectionOptions(schoolId),
   ]);
 
   return (

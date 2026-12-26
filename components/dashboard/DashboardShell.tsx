@@ -19,9 +19,16 @@ type ShellUser = {
   isGuest?: boolean;
 };
 
+type ActiveSchoolSummary = {
+  id: string;
+  code: string;
+  name: string;
+};
+
 type DashboardShellProps = {
   user: ShellUser;
   schoolSwitcher?: SchoolSwitcherData | null;
+  activeSchool?: ActiveSchoolSummary | null;
   children: React.ReactNode;
 };
 
@@ -46,6 +53,7 @@ function Brand({ href, onNavigate }: { href: string; onNavigate?: () => void }) 
 export function DashboardShell({
   user,
   schoolSwitcher = null,
+  activeSchool = null,
   children,
 }: DashboardShellProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -132,14 +140,18 @@ export function DashboardShell({
         <Navbar
           user={user}
           schoolSwitcher={schoolSwitcher}
+          activeSchool={activeSchool}
           onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
           isMobileMenuOpen={isMobileMenuOpen}
         />
         {user.isGuest ? (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">
             <span>
-              Guest preview mode: you are viewing sample data and cannot change
-              school records.
+              Guest preview mode: you are viewing{" "}
+              {activeSchool
+                ? `${activeSchool.name} (${activeSchool.code})`
+                : "the designated preview school"}{" "}
+              in read-only mode and cannot change school records.
             </span>
             <div className="flex items-center gap-3">
               <Link href="/sign-in" className="font-medium underline">

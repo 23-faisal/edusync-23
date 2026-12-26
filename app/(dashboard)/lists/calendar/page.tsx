@@ -1,6 +1,10 @@
 import { PagePlaceholder } from "@/components/shared/PagePlaceholder";
+import { USER_ROLES } from "@/lib/auth/roles";
+import { requireSchoolRoleContext } from "@/lib/schools/context";
 
-export default function CalendarPage() {
+export default async function CalendarPage() {
+  await requireSchoolRoleContext(USER_ROLES);
+
   return (
     <PagePlaceholder
       title="Calendar"

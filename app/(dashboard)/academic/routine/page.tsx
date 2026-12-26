@@ -4,6 +4,7 @@ import { ReadOnlyNotice } from "@/components/academic/FormHelpers";
 import { AcademicRoutineManager } from "@/components/academic/AcademicRoutineManager";
 import { PageHeader } from "@/components/shared/PageHeader";
 import {
+  ACADEMIC_VIEW_ROLES,
   canManageAcademics,
   READ_ONLY_NOTICE,
 } from "@/lib/academic/access";
@@ -14,7 +15,7 @@ import {
   getSubjectsWithDetails,
   getTeacherOptions,
 } from "@/lib/academic/queries";
-import { requireRole } from "@/lib/auth/session";
+import { requireSchoolRoleContext } from "@/lib/schools/context";
 
 export const metadata: Metadata = {
   title: "Class Routine | EduSync 23",
@@ -23,14 +24,16 @@ export const metadata: Metadata = {
 };
 
 export default async function AcademicRoutinePage() {
-  const user = await requireRole(["admin", "class_teacher", "teacher"]);
+  const { user, schoolId } = await requireSchoolRoleContext(
+    ACADEMIC_VIEW_ROLES,
+  );
   const canManage = canManageAcademics(user);
   const [entries, classes, sections, subjects, teachers] = await Promise.all([
-    getRoutineEntriesWithDetails(),
-    getClassesWithDetails(),
-    getSectionsWithDetails(),
-    getSubjectsWithDetails(),
-    getTeacherOptions(),
+    getRoutineEntriesWithDetails(schoolId),
+    getClassesWithDetails(schoolId),
+    getSectionsWithDetails(schoolId),
+    getSubjectsWithDetails(schoolId),
+    getTeacherOptions(schoolId),
   ]);
 
   return (
