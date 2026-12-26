@@ -34,6 +34,10 @@ export async function getOptionalUser() {
   return null;
 }
 
+export type CurrentUser = NonNullable<
+  Awaited<ReturnType<typeof getOptionalUser>>
+>;
+
 export async function requireUser() {
   const user = await getOptionalUser();
 

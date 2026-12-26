@@ -1,4 +1,5 @@
 import { getTableColumns } from "drizzle-orm";
+import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -20,6 +21,13 @@ describe("auth schema", () => {
       "student",
       "parent",
     ]);
+  });
+
+  it("enforces single-school membership for non-super-admin users", () => {
+    const config = getTableConfig(users);
+    expect(config.checks.map((check) => check.name)).toContain(
+      "users_school_membership_check",
+    );
   });
 
   it("includes the columns required by the Auth.js adapter", () => {

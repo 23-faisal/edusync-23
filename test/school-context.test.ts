@@ -1,0 +1,203 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+  getOptionalSchoolContext,
+  requireSchoolActionContext,
+  requireSchoolContext,
+} from "@/lib/schools/context";
+import { ACTIVE_SCHOOL_COOKIE_NAME } from "@/lib/schools/constants";
+import { SCHOOL_ACCESS_ERROR_CODES } from "@/lib/schools/access";
+
+const mockedGetOptionalUser = vi.hoisted(() => vi.fn());
+const mockedRequireUser = vi.hoisted(() => vi.fn());
+const dbSelect = vi.hoisted(() => vi.fn());
+const mockCookieStore = vi.hoisted(() => ({
+  get: vi.fn(),
+}));
+
+vi.mock("@/lib/auth/session", () => ({
+  getOptionalUser: mockedGetOptionalUser,
+  requireUser: mockedRequireUser,
+}));
+
+vi.mock("@/lib/db", () => ({
+  db: { select: dbSelect },
+}));
+
+vi.mock("next/headers", () => ({
+  cookies: vi.fn(async () => mockCookieStore),
+}));
+
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn((url: string) => {
+    throw new Error(`NEXT_REDIRECT:${url}`);
+  }),
+}));
+
+const SCHOOL_A = "00000000-0000-4000-8000-000000000001";
+const SCHOOL_B = "00000000-0000-4000-8000-000000000002";
+
+const schoolA = {
+  id: SCHOOL_A,
+  code: "EDUSYNC23",
+  name: "School A",
+  status: "active",
+};
+const schoolB = {
+  id: SCHOOL_B,
+  code: "OTHER",
+  name: "School B",
+  status: "active",
+};
+
+const adminA = {
+  id: "admin-a",
+  name: "Admin A",
+  email: "admin-a@example.com",
+  username: "admin-a",
+  role: "admin" as const,
+  schoolId: SCHOOL_A,
+};
+const superAdmin = {
+  id: "super-1",
+  name: "Super Admin",
+  email: "super@example.com",
+  username: "super",
+  role: "super_admin" as const,
+  schoolId: null,
+};
+
+function mockSchoolLookup(result: unknown[]) {
+  const limit = vi.fn().mockResolvedValue(result);
+  const where = vi.fn().mockReturnValue({ limit });
+  const from = vi.fn().mockReturnValue({ where });
+  dbSelect.mockReturnValue({ from });
+  return { from, where, limit };
+}
+
+describe("school context helpers", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockCookieStore.get.mockReturnValue(undefined);
+  });
+
+  it("resolves the session school for a non-super-admin user", async () => {
+    mockedRequireUser.mockResolvedValueOnce(adminA);
+    mockSchoolLookup([schoolA]);
+
+    const context = await requireSchoolContext();
+
+    expect(context.schoolId).toBe(SCHOOL_A);
+    expect(context.school).toBe(schoolA);
+    expect(context.isSuperAdmin).toBe(false);
+    expect(context.user).toBe(adminA);
+    expect(context.scope.schoolId).toBe(SCHOOL_A);
+    expect(context.scope.isSuperAdmin).toBe(false);
+    expect(mockCookieStore.get).not.toHaveBeenCalled();
+  });
+
+  it("denies non-super-admin cross-school and missing-membership access", async () => {
+    mockedRequireUser.mockResolvedValueOnce(adminA);
+    await expect(
+      requireSchoolContext({ requestedSchoolId: SCHOOL_B }),
+    ).rejects.toThrow("NEXT_REDIRECT:/access-denied");
+    expect(dbSelect).not.toHaveBeenCalled();
+
+    mockedRequireUser.mockResolvedValueOnce({
+      ...adminA,
+      schoolId: null,
+    });
+    await expect(requireSchoolContext()).rejects.toThrow(
+      "NEXT_REDIRECT:/access-denied",
+    );
+  });
+
+  it("redirects when the user's school is no longer active", async () => {
+    mockedRequireUser.mockResolvedValueOnce(adminA);
+    mockSchoolLookup([]);
+
+    await expect(requireSchoolContext()).rejects.toThrow(
+      "NEXT_REDIRECT:/access-denied",
+    );
+  });
+
+  it("uses the active-school cookie for super admin", async () => {
+    mockedRequireUser.mockResolvedValueOnce(superAdmin);
+    mockCookieStore.get.mockReturnValueOnce({ value: SCHOOL_B });
+    mockSchoolLookup([schoolB]);
+
+    const context = await requireSchoolContext();
+
+    expect(mockCookieStore.get).toHaveBeenCalledWith(ACTIVE_SCHOOL_COOKIE_NAME);
+    expect(context.schoolId).toBe(SCHOOL_B);
+    expect(context.school).toBe(schoolB);
+    expect(context.isSuperAdmin).toBe(true);
+    expect(context.scope.isSuperAdmin).toBe(true);
+  });
+
+  it("redirects super admin to choose a school when no valid active school exists", async () => {
+    mockedRequireUser.mockResolvedValueOnce(superAdmin);
+    await expect(requireSchoolContext()).rejects.toThrow(
+      "NEXT_REDIRECT:/super-admin",
+    );
+    expect(dbSelect).not.toHaveBeenCalled();
+
+    mockedRequireUser.mockResolvedValueOnce(superAdmin);
+    mockCookieStore.get.mockReturnValueOnce({ value: "not-a-uuid" });
+    await expect(requireSchoolContext()).rejects.toThrow(
+      "NEXT_REDIRECT:/super-admin",
+    );
+
+    mockedRequireUser.mockResolvedValueOnce(superAdmin);
+    mockCookieStore.get.mockReturnValueOnce({ value: SCHOOL_A });
+    mockSchoolLookup([]);
+    await expect(requireSchoolContext()).rejects.toThrow(
+      "NEXT_REDIRECT:/super-admin",
+    );
+  });
+
+  it("returns null from the optional helper when there is no usable context", async () => {
+    mockedGetOptionalUser.mockResolvedValueOnce(null);
+    await expect(getOptionalSchoolContext()).resolves.toBeNull();
+
+    mockedGetOptionalUser.mockResolvedValueOnce(superAdmin);
+    await expect(getOptionalSchoolContext()).resolves.toBeNull();
+
+    mockedGetOptionalUser.mockResolvedValueOnce(adminA);
+    mockSchoolLookup([schoolA]);
+    const context = await getOptionalSchoolContext();
+    expect(context?.schoolId).toBe(SCHOOL_A);
+  });
+
+  it("returns typed access errors for server actions", async () => {
+    mockedGetOptionalUser.mockResolvedValueOnce(null);
+    await expect(requireSchoolActionContext()).rejects.toMatchObject({
+      code: SCHOOL_ACCESS_ERROR_CODES.UNAUTHENTICATED,
+    });
+
+    mockedGetOptionalUser.mockResolvedValueOnce(adminA);
+    await expect(
+      requireSchoolActionContext({ requestedSchoolId: SCHOOL_B }),
+    ).rejects.toMatchObject({
+      code: SCHOOL_ACCESS_ERROR_CODES.CROSS_SCHOOL_ACCESS,
+    });
+
+    mockedGetOptionalUser.mockResolvedValueOnce(superAdmin);
+    await expect(requireSchoolActionContext()).rejects.toMatchObject({
+      code: SCHOOL_ACCESS_ERROR_CODES.ACTIVE_SCHOOL_REQUIRED,
+    });
+
+    mockedGetOptionalUser.mockResolvedValueOnce(superAdmin);
+    mockCookieStore.get.mockReturnValueOnce({ value: SCHOOL_A });
+    mockSchoolLookup([]);
+    await expect(requireSchoolActionContext()).rejects.toMatchObject({
+      code: SCHOOL_ACCESS_ERROR_CODES.SCHOOL_NOT_FOUND,
+    });
+
+    mockedGetOptionalUser.mockResolvedValueOnce(superAdmin);
+    mockCookieStore.get.mockReturnValueOnce({ value: SCHOOL_A });
+    mockSchoolLookup([schoolA]);
+    const context = await requireSchoolActionContext();
+    expect(context.schoolId).toBe(SCHOOL_A);
+  });
+});

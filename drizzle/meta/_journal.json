@@ -71,6 +71,13 @@
       "when": 1798256213148,
       "tag": "0009_wet_miss_america",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798256464464,
+      "tag": "0010_fancy_shiva",
+      "breakpoints": true
     }
   ]
 }

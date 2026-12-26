@@ -1,5 +1,7 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   index,
   integer,
   pgEnum,
@@ -52,6 +54,10 @@ export const users = pgTable(
       table.username,
     ),
     index("users_school_id_idx").on(table.schoolId),
+    check(
+      "users_school_membership_check",
+      sql`(${table.role} = 'super_admin' AND ${table.schoolId} IS NULL) OR (${table.role} <> 'super_admin' AND ${table.schoolId} IS NOT NULL)`,
+    ),
   ],
 );
 

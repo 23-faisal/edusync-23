@@ -1,11 +1,13 @@
 import Link from "next/link";
 
 import { UserMenu } from "@/components/dashboard/UserMenu";
+import { ActiveSchoolSwitcher } from "@/components/schools/ActiveSchoolSwitcher";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Menu, Megaphone, MessageSquareMore, Search } from "lucide-react";
 
 import type { UserRole } from "@/lib/db/schema/auth";
+import type { SchoolSwitcherData } from "@/lib/schools/types";
 
 type NavbarProps = {
   user: {
@@ -14,12 +16,14 @@ type NavbarProps = {
     role: UserRole;
     isGuest?: boolean;
   };
+  schoolSwitcher?: SchoolSwitcherData | null;
   onOpenMobileMenu: () => void;
   isMobileMenuOpen: boolean;
 };
 
 const Navbar = ({
   user,
+  schoolSwitcher = null,
   onOpenMobileMenu,
   isMobileMenuOpen,
 }: NavbarProps) => {
@@ -53,6 +57,7 @@ const Navbar = ({
       </div>
 
       <div className="flex items-center gap-4 sm:gap-6">
+        {schoolSwitcher ? <ActiveSchoolSwitcher {...schoolSwitcher} /> : null}
         <MessageSquareMore
           className="size-5 text-slate-600"
           aria-hidden="true"

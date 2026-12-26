@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD CONSTRAINT "users_school_membership_check" CHECK (("users"."role" = 'super_admin' AND "users"."school_id" IS NULL) OR ("users"."role" <> 'super_admin' AND "users"."school_id" IS NOT NULL));

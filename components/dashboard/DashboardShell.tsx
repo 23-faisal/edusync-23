@@ -10,6 +10,7 @@ import MenuComponent from "@/components/shared/Menu";
 import { exitGuestAction } from "@/lib/auth/actions";
 import { getDashboardPathForRole } from "@/lib/auth/redirect";
 import type { UserRole } from "@/lib/db/schema/auth";
+import type { SchoolSwitcherData } from "@/lib/schools/types";
 
 type ShellUser = {
   name: string;
@@ -20,6 +21,7 @@ type ShellUser = {
 
 type DashboardShellProps = {
   user: ShellUser;
+  schoolSwitcher?: SchoolSwitcherData | null;
   children: React.ReactNode;
 };
 
@@ -41,7 +43,11 @@ function Brand({ href, onNavigate }: { href: string; onNavigate?: () => void }) 
   );
 }
 
-export function DashboardShell({ user, children }: DashboardShellProps) {
+export function DashboardShell({
+  user,
+  schoolSwitcher = null,
+  children,
+}: DashboardShellProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const homeHref = getDashboardPathForRole(user.role);
 
@@ -125,6 +131,7 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
       <div className="flex min-w-0 flex-1 flex-col">
         <Navbar
           user={user}
+          schoolSwitcher={schoolSwitcher}
           onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
           isMobileMenuOpen={isMobileMenuOpen}
         />

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { requireUser } from "@/lib/auth/session";
+import { getSuperAdminSchoolSwitcherData } from "@/lib/schools/queries";
 
 export const metadata: Metadata = {
   title: "EduSync 23",
@@ -15,6 +16,10 @@ export default async function DashboardLayout({
   children: React.ReactNode;
 }>) {
   const user = await requireUser();
+  const schoolSwitcher =
+    user.role === "super_admin"
+      ? await getSuperAdminSchoolSwitcherData()
+      : null;
 
   return (
     <DashboardShell
@@ -24,6 +29,7 @@ export default async function DashboardLayout({
         role: user.role,
         isGuest: user.isGuest ?? false,
       }}
+      schoolSwitcher={schoolSwitcher}
     >
       {children}
     </DashboardShell>
