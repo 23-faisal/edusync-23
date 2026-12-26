@@ -1,0 +1,97 @@
+import type { SchoolStatus } from "@/lib/db/schema";
+
+export const SCHOOL_STATUS_LABELS: Record<SchoolStatus, string> = {
+  active: "Active",
+  suspended: "Suspended",
+  archived: "Archived",
+};
+
+export function formatSchoolStatus(status: SchoolStatus | string): string {
+  return SCHOOL_STATUS_LABELS[status as SchoolStatus] ?? status;
+}
+
+export function getSchoolStatusBadgeVariant(
+  status: SchoolStatus | string,
+): "default" | "secondary" | "destructive" | "outline" {
+  if (status === "active") {
+    return "default";
+  }
+
+  if (status === "suspended") {
+    return "destructive";
+  }
+
+  if (status === "archived") {
+    return "secondary";
+  }
+
+  return "outline";
+}
+
+export function formatSchoolDateTime(
+  value: Date | string | null | undefined,
+): string {
+  if (!value) {
+    return "—";
+  }
+
+  const date = value instanceof Date ? value : new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return typeof value === "string" ? value : "—";
+  }
+
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "UTC",
+    timeZoneName: "short",
+  }).format(date);
+}
+
+const AUDIT_ACTION_LABELS: Record<string, string> = {
+  "school.created": "School created",
+  "school.updated": "School updated",
+  "school.suspended": "School suspended",
+  "school.reactivated": "School reactivated",
+  "school_admin.onboarded": "School administrator onboarded",
+  "school_accounts_user.onboarded": "Accounts user onboarded",
+  "admin.password_changed": "Administrator password changed",
+};
+
+export function formatAuditAction(action: string): string {
+  return (
+    AUDIT_ACTION_LABELS[action] ??
+    action
+      .replace(/[._]/g, " ")
+      .replace(/\b\w/g, (character) => character.toUpperCase())
+  );
+}
+
+export function formatAuditMetadata(
+  metadata: Record<string, unknown> | null,
+): string {
+  if (!metadata) {
+    return "—";
+  }
+
+  const entries = Object.entries(metadata);
+
+  if (entries.length === 0) {
+    return "—";
+  }
+
+  return entries
+    .map(([key, value]) => {
+      const displayValue =
+        value && typeof value === "object"
+          ? JSON.stringify(value)
+          : String(value);
+
+      return `${key}: ${displayValue}`;
+    })
+    .join(" · ");
+}

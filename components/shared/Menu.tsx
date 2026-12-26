@@ -3,6 +3,7 @@
 import {
   Book,
   BookOpen,
+  Building2,
   Calendar1,
   CalendarCheck,
   CalendarClock,
@@ -12,6 +13,7 @@ import {
   Clock,
   Dices,
   GraduationCap,
+  History,
   Home,
   Layers,
   Megaphone,
@@ -35,6 +37,10 @@ import type { UserRole } from "@/lib/db/schema/auth";
 
 const ALL_ROLES: UserRole[] = [...USER_ROLES];
 const STAFF_ROLES: UserRole[] = ["admin", "class_teacher", "teacher"];
+const SUPER_ADMIN_ROLES: UserRole[] = ["super_admin"];
+const DASHBOARD_ROOT_PATHS = new Set(
+  USER_ROLES.map((role) => getDashboardPathForRole(role)),
+);
 
 const MenuComponent = ({
   role,
@@ -206,6 +212,23 @@ const MenuComponent = ({
       ],
     },
     {
+      title: "SUPER ADMIN",
+      items: [
+        {
+          icon: Building2,
+          label: "Schools",
+          href: "/super-admin/schools",
+          visible: SUPER_ADMIN_ROLES,
+        },
+        {
+          icon: History,
+          label: "Global history",
+          href: "/super-admin/history",
+          visible: SUPER_ADMIN_ROLES,
+        },
+      ],
+    },
+    {
       title: "OTHER",
       items: [
         {
@@ -241,9 +264,10 @@ const MenuComponent = ({
           <div className="flex flex-col gap-1">
             {section.items.map((item) => {
               const Icon = item.icon;
-              const isActive =
-                pathname === item.href ||
-                (item.href !== "/" && pathname.startsWith(`${item.href}/`));
+              const isActive = DASHBOARD_ROOT_PATHS.has(item.href)
+                ? pathname === item.href
+                : pathname === item.href ||
+                  (item.href !== "/" && pathname.startsWith(`${item.href}/`));
 
               return (
                 <Link

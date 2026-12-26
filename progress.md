@@ -95,6 +95,16 @@ Confirmed product decisions for Phase 6.5+:
 - Active-school switcher in the dashboard top bar for `super_admin`, backed by `setActiveSchoolAction`/`clearActiveSchoolAction` with active-school validation, httpOnly cookie storage, and safe return-path handling.
 - `/access-denied` page plus unit tests for school access helpers, scope helpers, context resolution, switcher actions, and DB membership constraint.
 
+### Super Admin school management (T6.5.4)
+
+- `lib/schools/validation.ts`: Zod schemas for normalized School IDs, school details/contact fields, create/update school, active/suspended status transitions, school Administrator/Accounts onboarding with password confirmation, and Administrator password changes.
+- `lib/schools/guards.ts`: shared `requireSuperAdmin` guard (non-super-admin and guest callers rejected); active-school switcher actions now reuse it.
+- `lib/schools/management-queries.ts`: cross-school overview aggregates and per-school user/admin/accounts counts; school detail with staff accounts; global and per-school append-only audit history with actor/school joins.
+- `lib/schools/management-actions.ts`: Super Admin only create/edit school, suspend/reactivate school with status transition history, onboard school Administrators and Accounts users (normalized username/email, hashed passwords, per-school uniqueness checks), and change Administrator passwords only (target query restricted to `admin` role). All mutations use transactions with explicit target-school audit logs and revalidate the Super Admin layout.
+- Super Admin UI: `/super-admin` cross-school overview with stats, active-school banner, schools summary, and recent history; `/super-admin/schools` searchable/filterable school management table with create/edit/suspend controls; `/super-admin/schools/[id]` detail with contact profile, staff account table, onboarding dialogs, Administrator password change, and school history; `/super-admin/history` global audit log. Sidebar adds a Super Admin section for Schools and Global history and fixes root dashboard active-link matching.
+- Shared `components/shared/FormDialog.tsx` extracted from the academic dialog wrapper and reused by school management dialogs; `AuditLogTable` and status/action helpers provide the history and display UI.
+- Tests: validation, guard authorization, action validation/authorization, duplicate and uniqueness handling, status transitions, Administrator-only password reset, school-scoped audit logging, and invalid-ID query guards; read-only live queries verified against the configured Neon database.
+
 ### Shared UI and layout
 
 - Responsive `DashboardShell` with desktop sidebar, mobile slide-over navigation, backdrop, Escape handling, scroll lock, and independent scrolling.
@@ -150,7 +160,7 @@ Confirmed product decisions for Phase 6.5+:
 - Phase 4: complete (T4.1–T4.7)
 - Phase 5: complete (T5.1–T5.5)
 - Phase 6: complete (T6.1–T6.5)
-- Phase 6.5: in progress (T6.5.1–T6.5.3 complete; T6.5.4–T6.5.8 pending)
+- Phase 6.5: in progress (T6.5.1–T6.5.4 complete; T6.5.5–T6.5.8 pending)
 - Phases 7–13: pending
 
 ### Completed this pass
@@ -158,3 +168,4 @@ Confirmed product decisions for Phase 6.5+:
 - T6.5.1 multi-school data model and school-scoped backfill: added schools/holidays schema and constants, school ownership and school-scoped uniqueness across existing tables, seed updates, migration `0008` applied live, schema tests updated/added, and typecheck/lint/tests/build passing.
 - T6.5.2 role expansion and School ID + username authentication: expanded the role enum and migration `0009` (applied live), updated credentials provider and session/JWT claims, added normalized School ID/username validation and reserved platform School ID handling, env-driven Super Admin bootstrap (documented in `.env.example`), role labels/dashboards/navigation for all seven roles, class-teacher read access on existing staff pages, updated student/teacher account creation to populate usernames, and updated/expanded auth/env tests (146 tests passing, 37-route production build).
 - T6.5.3 school context and tenant isolation foundation: added `users_school_membership_check` constraint and migration `0010` (applied live), `lib/schools/access.ts` and `lib/schools/scope.ts` helpers for cross-school denial/scoped queries/inserts, `lib/schools/context.ts` active-school context for pages/actions, Super Admin active-school cookie switcher in the dashboard top bar, `/access-denied` page, and expanded tests (31 files / 167 tests, 38-route production build).
+- T6.5.4 Super Admin school management: added school validation/guards/management queries and transactional actions for create/edit/suspend/reactivate school, onboard Administrator/Accounts users with per-school unique usernames/emails and hashed passwords, Administrator-only password changes, cross-school overview, school detail, and global/per-school audit history pages plus Super Admin navigation; verified with 35 test files / 197 tests, typecheck, lint, production build (new `/super-admin/schools`, `/super-admin/schools/[id]`, `/super-admin/history` routes), and read-only live database queries.

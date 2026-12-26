@@ -6,25 +6,15 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { getSafeCallbackPath } from "@/lib/auth/redirect";
-import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { schools } from "@/lib/db/schema";
 import {
   ACTIVE_SCHOOL_COOKIE_MAX_AGE,
   ACTIVE_SCHOOL_COOKIE_NAME,
 } from "@/lib/schools/constants";
+import { requireSuperAdmin } from "@/lib/schools/guards";
 
 const schoolIdSchema = z.uuid();
-
-async function requireSuperAdmin() {
-  const user = await requireUser();
-
-  if (user.role !== "super_admin") {
-    throw new Error("Only Super Admin can switch the active school.");
-  }
-
-  return user;
-}
 
 export async function setActiveSchoolAction(formData: FormData): Promise<void> {
   await requireSuperAdmin();
