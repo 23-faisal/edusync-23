@@ -30,9 +30,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { getDashboardPathForRole } from "@/lib/auth/redirect";
+import { USER_ROLES } from "@/lib/auth/roles";
 import type { UserRole } from "@/lib/db/schema/auth";
 
-const ALL_ROLES: UserRole[] = ["admin", "teacher", "student", "parent"];
+const ALL_ROLES: UserRole[] = [...USER_ROLES];
+const STAFF_ROLES: UserRole[] = ["admin", "class_teacher", "teacher"];
 
 const MenuComponent = ({
   role,
@@ -58,37 +60,37 @@ const MenuComponent = ({
           icon: GraduationCap,
           label: "Teachers",
           href: "/lists/teacher",
-          visible: ["admin", "teacher"],
+          visible: STAFF_ROLES,
         },
         {
           icon: Users,
           label: "Students",
           href: "/lists/students",
-          visible: ["admin", "teacher"],
+          visible: STAFF_ROLES,
         },
         {
           icon: Users2,
           label: "Parents",
           href: "/lists/parents",
-          visible: ["admin", "teacher"],
+          visible: STAFF_ROLES,
         },
         {
           icon: Book,
           label: "Subjects",
           href: "/lists/subjects",
-          visible: ["admin", "teacher"],
+          visible: STAFF_ROLES,
         },
         {
           icon: Presentation,
           label: "Classes",
           href: "/lists/classes",
-          visible: ["admin", "teacher"],
+          visible: STAFF_ROLES,
         },
         {
           icon: Dices,
           label: "Lessons",
           href: "/lists/lessons",
-          visible: ["admin", "teacher"],
+          visible: STAFF_ROLES,
         },
         {
           icon: ClipboardPen,
@@ -147,37 +149,37 @@ const MenuComponent = ({
           icon: CalendarClock,
           label: "Sessions",
           href: "/academic/sessions",
-          visible: ["admin", "teacher"],
+          visible: STAFF_ROLES,
         },
         {
           icon: School,
           label: "Manage classes",
           href: "/academic/classes",
-          visible: ["admin", "teacher"],
+          visible: STAFF_ROLES,
         },
         {
           icon: Layers,
           label: "Sections",
           href: "/academic/sections",
-          visible: ["admin", "teacher"],
+          visible: STAFF_ROLES,
         },
         {
           icon: BookOpen,
           label: "Manage subjects",
           href: "/academic/subjects",
-          visible: ["admin", "teacher"],
+          visible: STAFF_ROLES,
         },
         {
           icon: ClipboardList,
           label: "Assignments",
           href: "/academic/assignments",
-          visible: ["admin", "teacher"],
+          visible: STAFF_ROLES,
         },
         {
           icon: Clock,
           label: "Class routine",
           href: "/academic/routine",
-          visible: ["admin", "teacher"],
+          visible: STAFF_ROLES,
         },
       ],
     },
@@ -188,7 +190,7 @@ const MenuComponent = ({
           icon: UserPlus,
           label: "Manage students",
           href: "/students",
-          visible: ["admin", "teacher"],
+          visible: STAFF_ROLES,
         },
       ],
     },
@@ -199,7 +201,7 @@ const MenuComponent = ({
           icon: GraduationCap,
           label: "Manage teachers",
           href: "/teachers",
-          visible: ["admin", "teacher"],
+          visible: STAFF_ROLES,
         },
       ],
     },

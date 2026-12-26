@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AcademicSubjectsPage() {
-  const user = await requireRole(["admin", "teacher"]);
+  const user = await requireRole(["admin", "class_teacher", "teacher"]);
   const canManage = canManageAcademics(user);
   const subjects = await getSubjectsWithDetails();
 

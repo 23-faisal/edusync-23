@@ -1,5 +1,6 @@
 import { hash } from "bcryptjs";
 import { config } from "dotenv";
+import { and, eq, isNull } from "drizzle-orm";
 
 import {
   academicSessions,
@@ -31,6 +32,12 @@ async function seed() {
   if (env.NODE_ENV === "production" && adminPassword === DEFAULT_ADMIN_PASSWORD) {
     throw new Error(
       "SEED_ADMIN_PASSWORD must be set explicitly when seeding in production.",
+    );
+  }
+
+  if (env.SUPER_ADMIN_SCHOOL_ID === DEFAULT_SCHOOL_CODE) {
+    throw new Error(
+      "SUPER_ADMIN_SCHOOL_ID must be a reserved platform School ID and cannot match the default school code.",
     );
   }
 
@@ -79,6 +86,50 @@ async function seed() {
         },
       })
       .returning({ id: users.id, email: users.email });
+
+    let superAdmin: { id: string; email: string } | null = null;
+
+    if (env.SUPER_ADMIN_EMAIL && env.SUPER_ADMIN_PASSWORD) {
+      const superAdminPasswordHash = await hash(env.SUPER_ADMIN_PASSWORD, 12);
+      const [existingSuperAdmin] = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(and(isNull(users.schoolId), eq(users.role, "super_admin")))
+        .limit(1);
+
+      if (existingSuperAdmin) {
+        await db
+          .update(users)
+          .set({
+            email: env.SUPER_ADMIN_EMAIL,
+            username: env.SUPER_ADMIN_EMAIL,
+            name: "Super Administrator",
+            passwordHash: superAdminPasswordHash,
+            role: "super_admin",
+            isActive: true,
+            updatedAt: new Date(),
+          })
+          .where(eq(users.id, existingSuperAdmin.id));
+        superAdmin = {
+          id: existingSuperAdmin.id,
+          email: env.SUPER_ADMIN_EMAIL,
+        };
+      } else {
+        const [createdSuperAdmin] = await db
+          .insert(users)
+          .values({
+            schoolId: null,
+            username: env.SUPER_ADMIN_EMAIL,
+            name: "Super Administrator",
+            email: env.SUPER_ADMIN_EMAIL,
+            passwordHash: superAdminPasswordHash,
+            role: "super_admin",
+            isActive: true,
+          })
+          .returning({ id: users.id, email: users.email });
+        superAdmin = createdSuperAdmin;
+      }
+    }
 
     const [session] = await db
       .insert(academicSessions)
@@ -150,6 +201,15 @@ async function seed() {
     console.log("Seed completed:");
     console.log(`- School: ${DEFAULT_SCHOOL_NAME} (${DEFAULT_SCHOOL_CODE})`);
     console.log(`- Admin: ${admin.email} (${admin.id})`);
+    if (superAdmin) {
+      console.log(
+        `- Super Admin: ${superAdmin.email} (${superAdmin.id}) — sign in with School ID ${env.SUPER_ADMIN_SCHOOL_ID}`,
+      );
+    } else {
+      console.warn(
+        "Super Admin bootstrap skipped. Set SUPER_ADMIN_EMAIL and SUPER_ADMIN_PASSWORD to create it.",
+      );
+    }
     console.log(`- Academic session: ${session.id}`);
     console.log(`- Class: Grade 1 (${schoolClass.id})`);
     console.log(`- Subject: Mathematics (${subject.id})`);

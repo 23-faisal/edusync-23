@@ -12,7 +12,10 @@ import {
 describe("auth schema", () => {
   it("defines the roles required by the platform", () => {
     expect(userRoleEnum.enumValues).toEqual([
+      "super_admin",
       "admin",
+      "accounts",
+      "class_teacher",
       "teacher",
       "student",
       "parent",

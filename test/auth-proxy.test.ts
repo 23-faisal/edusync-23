@@ -22,6 +22,33 @@ describe("proxy redirect logic", () => {
         role: "teacher",
       }),
     ).toBe("/teacher");
+
+    expect(
+      getProxyRedirect({
+        pathname: "/sign-in",
+        search: "",
+        isAuthenticated: true,
+        role: "super_admin",
+      }),
+    ).toBe("/super-admin");
+
+    expect(
+      getProxyRedirect({
+        pathname: "/sign-in",
+        search: "",
+        isAuthenticated: true,
+        role: "accounts",
+      }),
+    ).toBe("/accounts");
+
+    expect(
+      getProxyRedirect({
+        pathname: "/sign-in",
+        search: "",
+        isAuthenticated: true,
+        role: "class_teacher",
+      }),
+    ).toBe("/teacher");
   });
 
   it("redirects unauthenticated protected requests to sign-in with callback", () => {

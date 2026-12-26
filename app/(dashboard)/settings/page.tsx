@@ -26,7 +26,7 @@ export default async function SettingsPage() {
       <div>
         <h1 className="text-xl font-semibold tracking-tight">Settings</h1>
         <p className="text-sm text-muted-foreground">
-          Manage the account for {user.email ?? "your profile"}.
+          Manage the account for {user.username ?? user.email ?? "your profile"}.
         </p>
       </div>
 

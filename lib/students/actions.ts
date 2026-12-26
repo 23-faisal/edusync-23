@@ -197,6 +197,7 @@ export async function createStudentAction(
         .insert(users)
         .values({
           name: parsed.data.fullName,
+          username: parsed.data.email,
           email: parsed.data.email,
           passwordHash,
           role: "student",
@@ -372,6 +373,7 @@ export async function updateStudentAction(
         .update(users)
         .set({
           name: parsed.data.fullName,
+          username: parsed.data.email,
           email: parsed.data.email,
           updatedAt: new Date(),
         })

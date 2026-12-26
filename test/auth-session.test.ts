@@ -8,6 +8,7 @@ import {
   requireRole,
   requireUser,
 } from "@/lib/auth/session";
+import type { UserRole } from "@/lib/db/schema/auth";
 
 vi.mock("@/auth", () => ({
   auth: vi.fn(),
@@ -29,13 +30,16 @@ vi.mock("next/navigation", () => ({
 
 const mockedAuth = vi.mocked(auth) as unknown as Mock;
 
-function sessionFor(role: "admin" | "teacher" | "student" | "parent") {
+function sessionFor(role: UserRole) {
   return {
     user: {
       id: "user-1",
       name: "Test User",
       email: "test@example.com",
       role,
+      username: "test.user",
+      schoolId:
+        role === "super_admin" ? null : "00000000-0000-4000-8000-000000000001",
     },
     expires: "2099-01-01T00:00:00.000Z",
   };
@@ -84,13 +88,32 @@ describe("auth session helpers", () => {
     );
   });
 
+  it("supports expanded roles in session checks", async () => {
+    mockedAuth.mockResolvedValueOnce(sessionFor("class_teacher"));
+
+    await expect(requireRole(["class_teacher", "teacher"])).resolves.toMatchObject(
+      {
+        role: "class_teacher",
+      },
+    );
+
+    mockedAuth.mockResolvedValueOnce(sessionFor("super_admin"));
+
+    await expect(requireRole("super_admin")).resolves.toMatchObject({
+      role: "super_admin",
+      schoolId: null,
+    });
+  });
+
   it("returns a guest preview user when the guest cookie is active", async () => {
     mockedAuth.mockResolvedValueOnce(null);
     mockCookieStore.get.mockReturnValueOnce({ value: "1" });
 
     await expect(requireUser()).resolves.toMatchObject({
       id: "guest-user",
+      username: "guest",
       role: "admin",
+      schoolId: null,
       isGuest: true,
     });
     expect(mockCookieStore.get).toHaveBeenCalledWith(GUEST_COOKIE_NAME);

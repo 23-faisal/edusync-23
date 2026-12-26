@@ -47,7 +47,7 @@ export default async function TeacherProfilePage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const user = await requireRole(["admin", "teacher"]);
+  const user = await requireRole(["admin", "class_teacher", "teacher"]);
   const { id } = await params;
   const teacher = await getTeacherById(id);
 

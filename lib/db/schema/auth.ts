@@ -14,7 +14,10 @@ import {
 import { DEFAULT_SCHOOL_ID, schools } from "./schools";
 
 export const userRoleEnum = pgEnum("user_role", [
+  "super_admin",
   "admin",
+  "accounts",
+  "class_teacher",
   "teacher",
   "student",
   "parent",

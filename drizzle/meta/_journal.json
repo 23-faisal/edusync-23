@@ -64,6 +64,13 @@
       "when": 1798255689578,
       "tag": "0008_hot_yellow_claw",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798256213148,
+      "tag": "0009_wet_miss_america",
+      "breakpoints": true
     }
   ]
 }

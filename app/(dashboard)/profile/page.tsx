@@ -28,7 +28,11 @@ export default async function ProfilePage() {
               <dt className="text-muted-foreground">Role</dt>
               <dd className="font-medium">{getRoleLabel(user.role)}</dd>
             </div>
-            <div className="sm:col-span-2">
+            <div>
+              <dt className="text-muted-foreground">Username</dt>
+              <dd className="font-medium">{user.username ?? "—"}</dd>
+            </div>
+            <div>
               <dt className="text-muted-foreground">Email</dt>
               <dd className="font-medium">{user.email ?? "—"}</dd>
             </div>

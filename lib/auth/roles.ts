@@ -1,14 +1,20 @@
 import type { UserRole } from "@/lib/db/schema/auth";
 
 export const USER_ROLES: readonly UserRole[] = [
+  "super_admin",
   "admin",
+  "accounts",
+  "class_teacher",
   "teacher",
   "student",
   "parent",
 ];
 
 export const ROLE_LABELS: Record<UserRole, string> = {
+  super_admin: "Super Admin",
   admin: "Administrator",
+  accounts: "Accounts",
+  class_teacher: "Class Teacher",
   teacher: "Teacher",
   student: "Student",
   parent: "Parent",

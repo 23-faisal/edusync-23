@@ -3,7 +3,10 @@ import type { UserRole } from "@/lib/db/schema/auth";
 export const DEFAULT_AUTH_REDIRECT = "/";
 
 const DASHBOARD_PATHS: Record<UserRole, string> = {
+  super_admin: "/super-admin",
   admin: "/admin",
+  accounts: "/accounts",
+  class_teacher: "/teacher",
   teacher: "/teacher",
   student: "/student",
   parent: "/parent",

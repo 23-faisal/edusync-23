@@ -7,6 +7,8 @@ export const GUEST_USER = {
   id: "guest-user",
   name: "Guest User",
   email: "guest@edusync23.local",
+  username: "guest",
   role: GUEST_ROLE,
+  schoolId: null,
   isGuest: true,
 } as const;

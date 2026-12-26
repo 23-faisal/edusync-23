@@ -7,12 +7,16 @@ declare module "next-auth" {
     user: {
       id: string;
       role: UserRole;
+      schoolId: string | null;
+      username: string | null;
       isGuest?: boolean;
     } & DefaultSession["user"];
   }
 
   interface User {
     role: UserRole;
+    schoolId?: string | null;
+    username?: string | null;
     isGuest?: boolean;
   }
 }
@@ -21,5 +25,7 @@ declare module "next-auth/jwt" {
   interface JWT {
     id?: string;
     role?: UserRole;
+    schoolId?: string | null;
+    username?: string | null;
   }
 }

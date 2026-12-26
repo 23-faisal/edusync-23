@@ -29,24 +29,47 @@ export function SignInForm({ callbackUrl, initialError }: SignInFormProps) {
       <input type="hidden" name="callbackUrl" value={callbackUrl} />
 
       <div className="space-y-2">
-        <label htmlFor="email" className="text-sm font-medium">
-          Email address
+        <label htmlFor="schoolId" className="text-sm font-medium">
+          School ID
         </label>
         <Input
-          id="email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          placeholder="name@school.edu"
+          id="schoolId"
+          name="schoolId"
+          type="text"
+          autoComplete="organization"
+          placeholder="e.g. EDUSYNC23"
           required
-          aria-invalid={state.fieldErrors?.email ? true : undefined}
+          aria-invalid={state.fieldErrors?.schoolId ? true : undefined}
           aria-describedby={
-            state.fieldErrors?.email ? "email-error" : undefined
+            state.fieldErrors?.schoolId ? "school-id-error" : undefined
           }
         />
-        {state.fieldErrors?.email ? (
-          <p id="email-error" className="text-sm text-destructive">
-            {state.fieldErrors.email}
+        {state.fieldErrors?.schoolId ? (
+          <p id="school-id-error" className="text-sm text-destructive">
+            {state.fieldErrors.schoolId}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="space-y-2">
+        <label htmlFor="username" className="text-sm font-medium">
+          Username
+        </label>
+        <Input
+          id="username"
+          name="username"
+          type="text"
+          autoComplete="username"
+          placeholder="Your school username"
+          required
+          aria-invalid={state.fieldErrors?.username ? true : undefined}
+          aria-describedby={
+            state.fieldErrors?.username ? "username-error" : undefined
+          }
+        />
+        {state.fieldErrors?.username ? (
+          <p id="username-error" className="text-sm text-destructive">
+            {state.fieldErrors.username}
           </p>
         ) : null}
       </div>

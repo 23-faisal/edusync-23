@@ -1,11 +1,20 @@
 import { z } from "zod";
 
+import { normalizeSchoolId, normalizeUsername } from "./school-id";
+
 export const signInSchema = z.object({
-  email: z
+  schoolId: z
     .string()
     .trim()
-    .toLowerCase()
-    .pipe(z.email("Enter a valid email address.")),
+    .min(1, "School ID is required.")
+    .max(64, "School ID is too long.")
+    .transform(normalizeSchoolId),
+  username: z
+    .string()
+    .trim()
+    .min(1, "Username is required.")
+    .max(255, "Username is too long.")
+    .transform(normalizeUsername),
   password: z.string().min(1, "Password is required.").max(72),
 });
 

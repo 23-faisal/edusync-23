@@ -53,7 +53,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
           <CardHeader>
             <CardTitle>Sign in</CardTitle>
             <CardDescription>
-              Use the email address and password provided by your school
+              Use the School ID, username, and password provided by your school
               administrator.
             </CardDescription>
           </CardHeader>

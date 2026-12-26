@@ -23,7 +23,10 @@ describe("auth redirect helpers", () => {
   });
 
   it("maps each role to its dashboard", () => {
+    expect(getDashboardPathForRole("super_admin")).toBe("/super-admin");
     expect(getDashboardPathForRole("admin")).toBe("/admin");
+    expect(getDashboardPathForRole("accounts")).toBe("/accounts");
+    expect(getDashboardPathForRole("class_teacher")).toBe("/teacher");
     expect(getDashboardPathForRole("teacher")).toBe("/teacher");
     expect(getDashboardPathForRole("student")).toBe("/student");
     expect(getDashboardPathForRole("parent")).toBe("/parent");

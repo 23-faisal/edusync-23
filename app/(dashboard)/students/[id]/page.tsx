@@ -41,7 +41,7 @@ export default async function StudentProfilePage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const user = await requireRole(["admin", "teacher"]);
+  const user = await requireRole(["admin", "class_teacher", "teacher"]);
   const { id } = await params;
   const student = await getStudentById(id);
 

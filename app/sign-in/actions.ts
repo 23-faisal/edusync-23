@@ -9,7 +9,7 @@ import { getSafeCallbackPath } from "@/lib/auth/redirect";
 import { signInSchema } from "@/lib/auth/validation";
 
 const INVALID_CREDENTIALS_MESSAGE =
-  "Invalid email or password. Please try again.";
+  "Invalid school ID, username, or password. Please try again.";
 const ROLE_DASHBOARD_ROUTER = "/dashboard";
 
 export async function signInAction(
@@ -24,7 +24,8 @@ export async function signInAction(
     requestedPath === "/" ? ROLE_DASHBOARD_ROUTER : requestedPath;
 
   const parsed = signInSchema.safeParse({
-    email: formData.get("email"),
+    schoolId: formData.get("schoolId"),
+    username: formData.get("username"),
     password: formData.get("password"),
   });
 
@@ -35,7 +36,8 @@ export async function signInAction(
       status: "error",
       message: "Please correct the errors below.",
       fieldErrors: {
-        email: fieldErrors.email?.[0],
+        schoolId: fieldErrors.schoolId?.[0],
+        username: fieldErrors.username?.[0],
         password: fieldErrors.password?.[0],
       },
     };
@@ -43,7 +45,8 @@ export async function signInAction(
 
   try {
     const result = await signIn("credentials", {
-      email: parsed.data.email,
+      schoolId: parsed.data.schoolId,
+      username: parsed.data.username,
       password: parsed.data.password,
       redirect: false,
       redirectTo: redirectTarget,

@@ -4,9 +4,9 @@ _Last updated: 2026-12-26_
 
 ## Current Project Status
 
-**Phase:** Phase 6.5 — Multi-School and Role Foundation (retrofit) in progress; T6.5.1 complete, next is T6.5.2 authentication and role expansion.
+**Phase:** Phase 6.5 — Multi-School and Role Foundation (retrofit) in progress; T6.5.1 and T6.5.2 complete, next is T6.5.3 tenant isolation.
 
-Completed through **T6.5.1**:
+Completed through **T6.5.2**:
 
 - Phase 0 — Audit, documentation/config cleanup, dependencies, env validation, test tooling.
 - Phase 1 — PostgreSQL + Drizzle schemas, generated migrations `drizzle/0000`–`0008`, and idempotent seed script; migrations applied and seed verified live against the configured Neon PostgreSQL database.
@@ -17,8 +17,9 @@ Completed through **T6.5.1**:
 - Phase 5 (complete) — Student registration with auto-generated/validated admission numbers, hashed student accounts, class/section assignment, edit and audited status management (active/inactive/graduated/transferred), profile page with academic summary, and a DB-backed searchable/filterable student directory.
 - Phase 6 (complete) — Teacher registration with auto-generated/validated employee IDs, hashed teacher accounts, edit and audited status management (active/inactive/on leave), profile page with class and subject assignments, and a DB-backed searchable/filterable teacher directory.
 - T6.5.1 (complete) — Multi-school schema foundation: `schools` and `school_holidays` tables, `school_id` ownership on school-scoped tables, school-scoped composite uniqueness (including school+username and school+email), indexes, seed updates, and migration `0008` backfilling existing data into the default **EduSync 23 Demo School** (`EDUSYNC23`).
+- T6.5.2 (complete) — Role expansion and School ID + username authentication: seven platform roles (`super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, `parent`), migration `0009` adding enum values, credentials login scoped by active school code or reserved platform School ID, `schoolId`/`username` session claims, role-aware dashboards/navigation, and env-driven Super Admin bootstrap in the seed script.
 
-**Next:** T6.5.2 — expand roles (`super_admin`, `accounts`, `class_teacher`) and move authentication to **School ID + username + password**, with env-driven Super Admin bootstrap. The product direction is a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
+**Next:** T6.5.3 — school context and tenant isolation: school-scoped query/action helpers, single-school membership enforcement, active-school context/switcher for `super_admin`, and cross-school access denial. The product direction is a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
 
 Confirmed product decisions for Phase 6.5+:
 
@@ -45,10 +46,10 @@ Confirmed product decisions for Phase 6.5+:
 - Branch: `main`
 - Remote: `origin` → `git@github.com:23-faisal/edusync-23.git` (SSH; pushes working)
 - Package manager: `pnpm`
-- Environment: no committed `.env*`; `.env.example` documents required variables
-- Unit tests: 28 test files / 140 tests passing
-- Build: production build passing (35 routes, proxy detected)
-- Live database: migrations `0000`–`0008` applied
+- Environment: no committed `.env*`; `.env.example` documents required variables (including optional `SUPER_ADMIN_*` bootstrap variables)
+- Unit tests: 28 test files / 146 tests passing
+- Build: production build passing (37 routes, proxy detected)
+- Live database: migrations `0000`–`0009` applied
 
 ## Known Blockers / Open Items
 
@@ -66,18 +67,23 @@ Confirmed product decisions for Phase 6.5+:
 - Schemas for auth, academics, people, attendance, examinations, fees, communication, routine, class assignments, schools, school holidays, and audit tables (33 tables).
 - Multi-school foundation: `schools` (unique code, status, contact/branding details, configurable working days defaulting to Mon–Fri) and `school_holidays`; `school_id` columns with cascade foreign keys and indexes on all school-owned tables; nullable/global `school_id` on users and audit logs; school-scoped composite uniqueness including `(school_id, username)` and `(school_id, email)`; school-scoped domain constraints and indexes across academics, people, attendance, exams, fees, and routines.
 - Migration `0008` creates the multi-school schema, inserts the default **EduSync 23 Demo School** (`EDUSYNC23`), and backfills existing records and usernames from email.
-- Migrations generated in `drizzle/`; idempotent `lib/db/seed.ts` plus `db:seed` script, updated to seed the default school and use school-scoped conflict targets.
+- Migration `0009` expands the `user_role` enum to `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent` while preserving existing role data; applied live.
+- Migrations generated in `drizzle/`; idempotent `lib/db/seed.ts` plus `db:seed` script, updated to seed the default school, keep the default-school admin as school `admin`, and bootstrap a global `super_admin` when `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD` are set (using `SUPER_ADMIN_SCHOOL_ID`, default `PLATFORM`).
 
 ### Authentication and authorization
 
-- `auth.ts` Auth.js config: Drizzle adapter, credentials provider with bcrypt verification, 7-day JWT sessions, `id`/`role` claims.
-- `/sign-in` branded page, accessible client form, validated server action, safe callback URL handling, generic error states.
+- `auth.ts` Auth.js config: Drizzle adapter, credentials provider with bcrypt verification, 7-day JWT sessions, `id`/`role`/`schoolId`/`username` claims.
+- Credentials sign-in uses **School ID + username + password**: normal school IDs resolve an active school by globally unique code and match a non-super-admin user within that school; the reserved platform School ID matches an active global `super_admin` with a null `school_id`.
+- `/sign-in` branded page, accessible client form with School ID/username/password fields, validated server action, safe callback URL handling, generic error states.
 - Sign-out server action and accessible user dropdown menu.
 - `lib/auth/session.ts`: `requireUser`, `requireRole`, role guard helpers.
+- `lib/auth/roles.ts`, `lib/auth/redirect.ts`, and `lib/auth/proxy.ts` support all seven roles, including `/super-admin` and `/accounts` dashboards, with role labels.
+- `lib/auth/school-id.ts`: School ID/username normalization helpers and reserved platform School ID checks; env validation for optional Super Admin bootstrap variables.
 - `proxy.ts` for Next.js 16 request interception with pure decision logic in `lib/auth/proxy.ts`.
-- Role dashboards and redirects: `/admin`, `/teacher`, `/student`, `/parent`, `/dashboard`, and session-aware root redirect.
-- `/profile` read-only profile and `/settings` password-change flow with current-password verification and bcrypt rehash.
-- Unit tests for auth validation, roles, redirects, proxy logic, session guards, and sign-in action.
+- Role dashboards and redirects: `/super-admin`, `/admin`, `/accounts`, `/teacher` (class teacher + teacher), `/student`, `/parent`, `/dashboard`, and session-aware root redirect.
+- Existing staff pages allow `class_teacher` read access alongside `admin` and `teacher`, while staff management mutations remain admin-only.
+- `/profile` read-only profile (including username) and `/settings` password-change flow with current-password verification and bcrypt rehash.
+- Unit tests for auth validation, School ID normalization, roles, redirects, proxy logic, env validation, session guards, and sign-in action.
 
 ### Shared UI and layout
 
@@ -134,9 +140,10 @@ Confirmed product decisions for Phase 6.5+:
 - Phase 4: complete (T4.1–T4.7)
 - Phase 5: complete (T5.1–T5.5)
 - Phase 6: complete (T6.1–T6.5)
-- Phase 6.5: in progress (T6.5.1 complete; T6.5.2–T6.5.8 pending)
+- Phase 6.5: in progress (T6.5.1–T6.5.2 complete; T6.5.3–T6.5.8 pending)
 - Phases 7–13: pending
 
 ### Completed this pass
 
 - T6.5.1 multi-school data model and school-scoped backfill: added schools/holidays schema and constants, school ownership and school-scoped uniqueness across existing tables, seed updates, migration `0008` applied live, schema tests updated/added, and typecheck/lint/tests/build passing.
+- T6.5.2 role expansion and School ID + username authentication: expanded the role enum and migration `0009` (applied live), updated credentials provider and session/JWT claims, added normalized School ID/username validation and reserved platform School ID handling, env-driven Super Admin bootstrap (documented in `.env.example`), role labels/dashboards/navigation for all seven roles, class-teacher read access on existing staff pages, updated student/teacher account creation to populate usernames, and updated/expanded auth/env tests (146 tests passing, 37-route production build).

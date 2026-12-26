@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import {
+  getPlatformSchoolId,
+  isPlatformSchoolId,
+  normalizeSchoolId,
+  normalizeUsername,
+} from "@/lib/auth/school-id";
+import {
   changePasswordSchema,
   signInSchema,
 } from "@/lib/auth/validation";
@@ -16,19 +22,37 @@ describe("auth password helpers", () => {
     await expect(verifyPassword("Wrong123!", hash)).resolves.toBe(false);
   });
 
+  it("normalizes school IDs and usernames", () => {
+    expect(normalizeSchoolId("  edusync23 ")).toBe("EDUSYNC23");
+    expect(normalizeUsername("  Admin@Example.COM ")).toBe(
+      "admin@example.com",
+    );
+    expect(getPlatformSchoolId()).toBe("PLATFORM");
+    expect(getPlatformSchoolId(" preview ")).toBe("PREVIEW");
+    expect(isPlatformSchoolId(" platform ")).toBe(true);
+    expect(isPlatformSchoolId("platform", "preview")).toBe(false);
+    expect(isPlatformSchoolId("preview", "preview")).toBe(true);
+  });
+
   it("normalizes and validates sign-in credentials", () => {
     const result = signInSchema.safeParse({
-      email: "  Admin@Example.COM ",
+      schoolId: "  edusync23 ",
+      username: "  Admin@Example.COM ",
       password: "Secret123!",
     });
 
     expect(result.success).toBe(true);
     if (result.success) {
-      expect(result.data.email).toBe("admin@example.com");
+      expect(result.data.schoolId).toBe("EDUSYNC23");
+      expect(result.data.username).toBe("admin@example.com");
     }
 
     expect(
-      signInSchema.safeParse({ email: "not-an-email", password: "x" }).success,
+      signInSchema.safeParse({
+        schoolId: "",
+        username: "",
+        password: "",
+      }).success,
     ).toBe(false);
   });
 

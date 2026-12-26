@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AcademicAssignmentsPage() {
-  const user = await requireRole(["admin", "teacher"]);
+  const user = await requireRole(["admin", "class_teacher", "teacher"]);
   const canManage = canManageAcademics(user);
   const [
     classAssignments,

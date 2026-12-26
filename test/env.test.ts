@@ -14,6 +14,69 @@ describe("parseEnv", () => {
 
     expect(env.DATABASE_URL).toBe(validEnv.DATABASE_URL);
     expect(env.NODE_ENV).toBe("test");
+    expect(env.SUPER_ADMIN_SCHOOL_ID).toBe("PLATFORM");
+    expect(env.SUPER_ADMIN_EMAIL).toBeUndefined();
+    expect(env.SUPER_ADMIN_PASSWORD).toBeUndefined();
+  });
+
+  it("normalizes optional super admin bootstrap variables", () => {
+    const env = parseEnv({
+      ...validEnv,
+      SUPER_ADMIN_SCHOOL_ID: " preview ",
+      SUPER_ADMIN_EMAIL: " SuperAdmin@Example.COM ",
+      SUPER_ADMIN_PASSWORD: "SuperSecret123",
+    });
+
+    expect(env.SUPER_ADMIN_SCHOOL_ID).toBe("PREVIEW");
+    expect(env.SUPER_ADMIN_EMAIL).toBe("superadmin@example.com");
+    expect(env.SUPER_ADMIN_PASSWORD).toBe("SuperSecret123");
+  });
+
+  it("treats blank optional super admin variables as unset", () => {
+    const env = parseEnv({
+      ...validEnv,
+      SUPER_ADMIN_SCHOOL_ID: "",
+      SUPER_ADMIN_EMAIL: " ",
+      SUPER_ADMIN_PASSWORD: "",
+    });
+
+    expect(env.SUPER_ADMIN_SCHOOL_ID).toBe("PLATFORM");
+    expect(env.SUPER_ADMIN_EMAIL).toBeUndefined();
+    expect(env.SUPER_ADMIN_PASSWORD).toBeUndefined();
+  });
+
+  it("requires super admin email and password together and validates formats", () => {
+    expect(() =>
+      parseEnv({
+        ...validEnv,
+        SUPER_ADMIN_EMAIL: "superadmin@example.com",
+      }),
+    ).toThrow(/SUPER_ADMIN_EMAIL.*SUPER_ADMIN_PASSWORD/);
+
+    expect(() =>
+      parseEnv({
+        ...validEnv,
+        SUPER_ADMIN_EMAIL: "not-an-email",
+        SUPER_ADMIN_PASSWORD: "SuperSecret123",
+      }),
+    ).toThrow(/SUPER_ADMIN_EMAIL/);
+
+    expect(() =>
+      parseEnv({
+        ...validEnv,
+        SUPER_ADMIN_EMAIL: "superadmin@example.com",
+        SUPER_ADMIN_PASSWORD: "short",
+      }),
+    ).toThrow(/SUPER_ADMIN_PASSWORD/);
+  });
+
+  it("rejects a platform School ID that collides with the default school code", () => {
+    expect(() =>
+      parseEnv({
+        ...validEnv,
+        SUPER_ADMIN_SCHOOL_ID: "edusync23",
+      }),
+    ).toThrow(/SUPER_ADMIN_SCHOOL_ID/);
   });
 
   it("rejects invalid database URLs and short auth secrets", () => {

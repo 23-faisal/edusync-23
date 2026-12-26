@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 export default async function TeachersPage() {
-  const user = await requireRole(["admin", "teacher"]);
+  const user = await requireRole(["admin", "class_teacher", "teacher"]);
   const canManage = canManageTeachers(user);
   const teachers = await getTeachersWithDetails();
 

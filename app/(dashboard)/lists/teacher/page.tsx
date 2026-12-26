@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 export default async function TeachersListPage() {
   const user = await requireUser();
   const teachers = await getTeachersWithDetails();
-  const canViewProfiles = user.role === "admin" || user.role === "teacher";
+  const canViewProfiles = user.role === "admin" || user.role === "class_teacher" || user.role === "teacher";
 
   return (
     <div className="space-y-6 p-4">
