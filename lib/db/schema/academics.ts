@@ -11,24 +11,44 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-export const academicSessions = pgTable("academic_sessions", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  name: text("name").notNull().unique(),
-  startDate: date("start_date").notNull(),
-  endDate: date("end_date").notNull(),
-  isActive: boolean("is_active").notNull().default(false),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+import { DEFAULT_SCHOOL_ID, schools } from "./schools";
+
+export const academicSessions = pgTable(
+  "academic_sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
+    name: text("name").notNull(),
+    startDate: date("start_date").notNull(),
+    endDate: date("end_date").notNull(),
+    isActive: boolean("is_active").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("academic_sessions_name_unique").on(
+      table.schoolId,
+      table.name,
+    ),
+    index("academic_sessions_school_id_idx").on(table.schoolId),
+  ],
+);
 
 export const classes = pgTable(
   "classes",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
     academicSessionId: uuid("academic_session_id")
       .notNull()
       .references(() => academicSessions.id, { onDelete: "cascade" }),
@@ -43,10 +63,12 @@ export const classes = pgTable(
   },
   (table) => [
     uniqueIndex("classes_session_name_unique").on(
+      table.schoolId,
       table.academicSessionId,
       table.name,
     ),
     index("classes_academic_session_id_idx").on(table.academicSessionId),
+    index("classes_school_id_idx").on(table.schoolId),
   ],
 );
 
@@ -54,6 +76,10 @@ export const sections = pgTable(
   "sections",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
     classId: uuid("class_id")
       .notNull()
       .references(() => classes.id, { onDelete: "cascade" }),
@@ -67,24 +93,41 @@ export const sections = pgTable(
       .defaultNow(),
   },
   (table) => [
-    uniqueIndex("sections_class_name_unique").on(table.classId, table.name),
+    uniqueIndex("sections_class_name_unique").on(
+      table.schoolId,
+      table.classId,
+      table.name,
+    ),
     index("sections_class_id_idx").on(table.classId),
+    index("sections_school_id_idx").on(table.schoolId),
   ],
 );
 
-export const subjects = pgTable("subjects", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  name: text("name").notNull().unique(),
-  code: text("code").notNull().unique(),
-  description: text("description"),
-  isActive: boolean("is_active").notNull().default(true),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const subjects = pgTable(
+  "subjects",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
+    name: text("name").notNull(),
+    code: text("code").notNull(),
+    description: text("description"),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("subjects_name_unique").on(table.schoolId, table.name),
+    uniqueIndex("subjects_code_unique").on(table.schoolId, table.code),
+    index("subjects_school_id_idx").on(table.schoolId),
+  ],
+);
 
 export const academicSessionsRelations = relations(
   academicSessions,

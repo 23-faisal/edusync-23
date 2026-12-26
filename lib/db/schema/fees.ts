@@ -15,6 +15,7 @@ import {
 import { academicSessions, classes } from "./academics";
 import { users } from "./auth";
 import { students } from "./people";
+import { DEFAULT_SCHOOL_ID, schools } from "./schools";
 
 export const feeFrequencyEnum = pgEnum("fee_frequency", [
   "one_time",
@@ -49,23 +50,38 @@ export const invoiceStatusEnum = pgEnum("invoice_status", [
   "cancelled",
 ]);
 
-export const feeCategories = pgTable("fee_categories", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  name: text("name").notNull().unique(),
-  description: text("description"),
-  isActive: boolean("is_active").notNull().default(true),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const feeCategories = pgTable(
+  "fee_categories",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
+    name: text("name").notNull(),
+    description: text("description"),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("fee_categories_name_unique").on(table.schoolId, table.name),
+    index("fee_categories_school_id_idx").on(table.schoolId),
+  ],
+);
 
 export const feeStructures = pgTable(
   "fee_structures",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
     categoryId: uuid("category_id")
       .notNull()
       .references(() => feeCategories.id, { onDelete: "cascade" }),
@@ -89,11 +105,13 @@ export const feeStructures = pgTable(
   },
   (table) => [
     uniqueIndex("fee_structures_session_category_class_name_unique").on(
+      table.schoolId,
       table.academicSessionId,
       table.categoryId,
       table.classId,
       table.name,
     ),
+    index("fee_structures_school_id_idx").on(table.schoolId),
     index("fee_structures_academic_session_id_idx").on(
       table.academicSessionId,
     ),
@@ -105,6 +123,10 @@ export const studentFees = pgTable(
   "student_fees",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
     studentId: uuid("student_id")
       .notNull()
       .references(() => students.id, { onDelete: "cascade" }),
@@ -124,9 +146,11 @@ export const studentFees = pgTable(
   },
   (table) => [
     uniqueIndex("student_fees_student_structure_unique").on(
+      table.schoolId,
       table.studentId,
       table.feeStructureId,
     ),
+    index("student_fees_school_id_idx").on(table.schoolId),
     index("student_fees_student_id_idx").on(table.studentId),
     index("student_fees_status_idx").on(table.status),
   ],
@@ -136,6 +160,10 @@ export const invoices = pgTable(
   "invoices",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
     studentFeeId: uuid("student_fee_id")
       .notNull()
       .references(() => studentFees.id, { onDelete: "cascade" }),
@@ -155,8 +183,15 @@ export const invoices = pgTable(
       .defaultNow(),
   },
   (table) => [
-    uniqueIndex("invoices_invoice_number_unique").on(table.invoiceNumber),
-    uniqueIndex("invoices_student_fee_unique").on(table.studentFeeId),
+    uniqueIndex("invoices_invoice_number_unique").on(
+      table.schoolId,
+      table.invoiceNumber,
+    ),
+    uniqueIndex("invoices_student_fee_unique").on(
+      table.schoolId,
+      table.studentFeeId,
+    ),
+    index("invoices_school_id_idx").on(table.schoolId),
     index("invoices_status_idx").on(table.status),
   ],
 );
@@ -165,6 +200,10 @@ export const feePayments = pgTable(
   "fee_payments",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
     studentFeeId: uuid("student_fee_id")
       .notNull()
       .references(() => studentFees.id, { onDelete: "cascade" }),
@@ -191,8 +230,10 @@ export const feePayments = pgTable(
   },
   (table) => [
     uniqueIndex("fee_payments_receipt_number_unique").on(
+      table.schoolId,
       table.receiptNumber,
     ),
+    index("fee_payments_school_id_idx").on(table.schoolId),
     index("fee_payments_student_fee_id_idx").on(table.studentFeeId),
     index("fee_payments_paid_at_idx").on(table.paidAt),
   ],

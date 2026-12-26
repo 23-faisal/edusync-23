@@ -36,11 +36,12 @@ describe("people schema", () => {
 
   it("defines profile, relationship, and assignment tables", () => {
     expect(Object.keys(getTableColumns(teachers))).toEqual(
-      expect.arrayContaining(["id", "userId", "employeeId", "status"]),
+      expect.arrayContaining(["id", "schoolId", "userId", "employeeId", "status"]),
     );
     expect(Object.keys(getTableColumns(students))).toEqual(
       expect.arrayContaining([
         "id",
+        "schoolId",
         "userId",
         "admissionNumber",
         "classId",
@@ -49,10 +50,11 @@ describe("people schema", () => {
       ]),
     );
     expect(Object.keys(getTableColumns(parents))).toEqual(
-      expect.arrayContaining(["id", "userId", "phone"]),
+      expect.arrayContaining(["id", "schoolId", "userId", "phone"]),
     );
     expect(Object.keys(getTableColumns(studentParents))).toEqual(
       expect.arrayContaining([
+        "schoolId",
         "studentId",
         "parentId",
         "relationship",
@@ -83,7 +85,7 @@ describe("people schema", () => {
     ).toContain("students_admission_number_unique");
     expect(
       getTableConfig(studentParents).foreignKeys,
-    ).toHaveLength(2);
+    ).toHaveLength(3);
     expect(
       getTableConfig(teacherAssignments).indexes.map(
         (index) => index.config.name,

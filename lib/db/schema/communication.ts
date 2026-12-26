@@ -11,6 +11,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { users } from "./auth";
+import { DEFAULT_SCHOOL_ID, schools } from "./schools";
 
 export const announcementAudienceEnum = pgEnum("announcement_audience", [
   "all",
@@ -31,6 +32,10 @@ export const announcements = pgTable(
   "announcements",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
     title: text("title").notNull(),
     content: text("content").notNull(),
     audience: announcementAudienceEnum("audience").notNull().default("all"),
@@ -48,6 +53,7 @@ export const announcements = pgTable(
       .defaultNow(),
   },
   (table) => [
+    index("announcements_school_id_idx").on(table.schoolId),
     index("announcements_published_idx").on(
       table.isPublished,
       table.publishedAt,
@@ -60,6 +66,10 @@ export const notifications = pgTable(
   "notifications",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -73,6 +83,7 @@ export const notifications = pgTable(
       .defaultNow(),
   },
   (table) => [
+    index("notifications_school_id_idx").on(table.schoolId),
     index("notifications_user_read_idx").on(table.userId, table.readAt),
     index("notifications_created_at_idx").on(table.createdAt),
   ],
@@ -82,6 +93,9 @@ export const auditLogs = pgTable(
   "audit_logs",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
     actorId: uuid("actor_id").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -96,6 +110,7 @@ export const auditLogs = pgTable(
       .defaultNow(),
   },
   (table) => [
+    index("audit_logs_school_id_idx").on(table.schoolId),
     index("audit_logs_actor_id_idx").on(table.actorId),
     index("audit_logs_entity_idx").on(table.entityType, table.entityId),
     index("audit_logs_created_at_idx").on(table.createdAt),
@@ -103,6 +118,10 @@ export const auditLogs = pgTable(
 );
 
 export const announcementsRelations = relations(announcements, ({ one }) => ({
+  school: one(schools, {
+    fields: [announcements.schoolId],
+    references: [schools.id],
+  }),
   author: one(users, {
     fields: [announcements.authorId],
     references: [users.id],
@@ -110,6 +129,10 @@ export const announcementsRelations = relations(announcements, ({ one }) => ({
 }));
 
 export const notificationsRelations = relations(notifications, ({ one }) => ({
+  school: one(schools, {
+    fields: [notifications.schoolId],
+    references: [schools.id],
+  }),
   user: one(users, {
     fields: [notifications.userId],
     references: [users.id],
@@ -117,6 +140,10 @@ export const notificationsRelations = relations(notifications, ({ one }) => ({
 }));
 
 export const auditLogsRelations = relations(auditLogs, ({ one }) => ({
+  school: one(schools, {
+    fields: [auditLogs.schoolId],
+    references: [schools.id],
+  }),
   actor: one(users, {
     fields: [auditLogs.actorId],
     references: [users.id],

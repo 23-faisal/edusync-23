@@ -23,6 +23,8 @@ describe("auth schema", () => {
     expect(Object.keys(getTableColumns(users))).toEqual(
       expect.arrayContaining([
         "id",
+        "schoolId",
+        "username",
         "name",
         "email",
         "emailVerified",

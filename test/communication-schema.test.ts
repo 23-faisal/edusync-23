@@ -30,6 +30,7 @@ describe("communication and audit schema", () => {
   it("defines announcements, notifications, and audit logs", () => {
     expect(Object.keys(getTableColumns(announcements))).toEqual(
       expect.arrayContaining([
+        "schoolId",
         "title",
         "content",
         "audience",
@@ -40,10 +41,18 @@ describe("communication and audit schema", () => {
       ]),
     );
     expect(Object.keys(getTableColumns(notifications))).toEqual(
-      expect.arrayContaining(["userId", "title", "message", "type", "readAt"]),
+      expect.arrayContaining([
+        "schoolId",
+        "userId",
+        "title",
+        "message",
+        "type",
+        "readAt",
+      ]),
     );
     expect(Object.keys(getTableColumns(auditLogs))).toEqual(
       expect.arrayContaining([
+        "schoolId",
         "actorId",
         "action",
         "entityType",

@@ -17,6 +17,7 @@ import {
 import { academicSessions, classes, subjects } from "./academics";
 import { users } from "./auth";
 import { students } from "./people";
+import { DEFAULT_SCHOOL_ID, schools } from "./schools";
 
 export const examStatusEnum = pgEnum("exam_status", [
   "draft",
@@ -36,6 +37,10 @@ export const exams = pgTable(
   "exams",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
     academicSessionId: uuid("academic_session_id")
       .notNull()
       .references(() => academicSessions.id, { onDelete: "cascade" }),
@@ -53,9 +58,11 @@ export const exams = pgTable(
   },
   (table) => [
     uniqueIndex("exams_session_name_unique").on(
+      table.schoolId,
       table.academicSessionId,
       table.name,
     ),
+    index("exams_school_id_idx").on(table.schoolId),
     index("exams_status_idx").on(table.status),
   ],
 );
@@ -64,6 +71,10 @@ export const examSchedules = pgTable(
   "exam_schedules",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
     examId: uuid("exam_id")
       .notNull()
       .references(() => exams.id, { onDelete: "cascade" }),
@@ -88,10 +99,12 @@ export const examSchedules = pgTable(
   },
   (table) => [
     uniqueIndex("exam_schedules_exam_class_subject_unique").on(
+      table.schoolId,
       table.examId,
       table.classId,
       table.subjectId,
     ),
+    index("exam_schedules_school_id_idx").on(table.schoolId),
     index("exam_schedules_exam_id_idx").on(table.examId),
     index("exam_schedules_class_id_idx").on(table.classId),
     index("exam_schedules_exam_date_idx").on(table.examDate),
@@ -102,6 +115,10 @@ export const marks = pgTable(
   "marks",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
     examScheduleId: uuid("exam_schedule_id")
       .notNull()
       .references(() => examSchedules.id, { onDelete: "cascade" }),
@@ -123,29 +140,46 @@ export const marks = pgTable(
   },
   (table) => [
     uniqueIndex("marks_exam_schedule_student_unique").on(
+      table.schoolId,
       table.examScheduleId,
       table.studentId,
     ),
+    index("marks_school_id_idx").on(table.schoolId),
     index("marks_student_id_idx").on(table.studentId),
   ],
 );
 
-export const gradingScales = pgTable("grading_scales", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  name: text("name").notNull().unique(),
-  isActive: boolean("is_active").notNull().default(true),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const gradingScales = pgTable(
+  "grading_scales",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
+    name: text("name").notNull(),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("grading_scales_name_unique").on(table.schoolId, table.name),
+    index("grading_scales_school_id_idx").on(table.schoolId),
+  ],
+);
 
 export const gradeBands = pgTable(
   "grade_bands",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
     gradingScaleId: uuid("grading_scale_id")
       .notNull()
       .references(() => gradingScales.id, { onDelete: "cascade" }),
@@ -162,9 +196,11 @@ export const gradeBands = pgTable(
   },
   (table) => [
     uniqueIndex("grade_bands_scale_grade_unique").on(
+      table.schoolId,
       table.gradingScaleId,
       table.grade,
     ),
+    index("grade_bands_school_id_idx").on(table.schoolId),
     index("grade_bands_scale_id_idx").on(table.gradingScaleId),
   ],
 );
@@ -173,6 +209,10 @@ export const examResults = pgTable(
   "exam_results",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
     examId: uuid("exam_id")
       .notNull()
       .references(() => exams.id, { onDelete: "cascade" }),
@@ -194,9 +234,11 @@ export const examResults = pgTable(
   },
   (table) => [
     uniqueIndex("exam_results_exam_student_unique").on(
+      table.schoolId,
       table.examId,
       table.studentId,
     ),
+    index("exam_results_school_id_idx").on(table.schoolId),
     index("exam_results_student_id_idx").on(table.studentId),
   ],
 );

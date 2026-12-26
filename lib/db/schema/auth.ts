@@ -7,8 +7,11 @@ import {
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+
+import { DEFAULT_SCHOOL_ID, schools } from "./schools";
 
 export const userRoleEnum = pgEnum("user_role", [
   "admin",
@@ -17,22 +20,37 @@ export const userRoleEnum = pgEnum("user_role", [
   "parent",
 ]);
 
-export const users = pgTable("users", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  name: text("name").notNull(),
-  email: text("email").notNull().unique(),
-  emailVerified: timestamp("email_verified", { withTimezone: true }),
-  image: text("image"),
-  passwordHash: text("password_hash"),
-  role: userRoleEnum("role").notNull().default("student"),
-  isActive: boolean("is_active").notNull().default(true),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
+    username: text("username"),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    emailVerified: timestamp("email_verified", { withTimezone: true }),
+    image: text("image"),
+    passwordHash: text("password_hash"),
+    role: userRoleEnum("role").notNull().default("student"),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("users_school_email_unique").on(table.schoolId, table.email),
+    uniqueIndex("users_school_username_unique").on(
+      table.schoolId,
+      table.username,
+    ),
+    index("users_school_id_idx").on(table.schoolId),
+  ],
+);
 
 export const accounts = pgTable(
   "accounts",

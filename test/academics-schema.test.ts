@@ -14,6 +14,7 @@ describe("academic core schema", () => {
     expect(Object.keys(getTableColumns(academicSessions))).toEqual(
       expect.arrayContaining([
         "id",
+        "schoolId",
         "name",
         "startDate",
         "endDate",
@@ -21,25 +22,38 @@ describe("academic core schema", () => {
       ]),
     );
     expect(Object.keys(getTableColumns(classes))).toEqual(
-      expect.arrayContaining(["id", "academicSessionId", "name", "isActive"]),
+      expect.arrayContaining([
+        "id",
+        "schoolId",
+        "academicSessionId",
+        "name",
+        "isActive",
+      ]),
     );
     expect(Object.keys(getTableColumns(sections))).toEqual(
-      expect.arrayContaining(["id", "classId", "name", "capacity"]),
+      expect.arrayContaining(["id", "schoolId", "classId", "name", "capacity"]),
     );
     expect(Object.keys(getTableColumns(subjects))).toEqual(
-      expect.arrayContaining(["id", "name", "code", "description", "isActive"]),
+      expect.arrayContaining([
+        "id",
+        "schoolId",
+        "name",
+        "code",
+        "description",
+        "isActive",
+      ]),
     );
   });
 
   it("enforces class and section relationships and uniqueness", () => {
     const classesConfig = getTableConfig(classes);
-    expect(classesConfig.foreignKeys).toHaveLength(1);
+    expect(classesConfig.foreignKeys).toHaveLength(2);
     expect(classesConfig.indexes.map((index) => index.config.name)).toContain(
       "classes_session_name_unique",
     );
 
     const sectionsConfig = getTableConfig(sections);
-    expect(sectionsConfig.foreignKeys).toHaveLength(1);
+    expect(sectionsConfig.foreignKeys).toHaveLength(2);
     expect(sectionsConfig.indexes.map((index) => index.config.name)).toContain(
       "sections_class_name_unique",
     );

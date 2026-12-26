@@ -4,6 +4,11 @@ import { config } from "dotenv";
 import {
   academicSessions,
   classes,
+  DEFAULT_SCHOOL_CODE,
+  DEFAULT_SCHOOL_ID,
+  DEFAULT_SCHOOL_NAME,
+  DEFAULT_WORKING_DAYS,
+  schools,
   sections,
   subjects,
   users,
@@ -32,9 +37,30 @@ async function seed() {
   try {
     const passwordHash = await hash(adminPassword, 12);
 
+    await db
+      .insert(schools)
+      .values({
+        id: DEFAULT_SCHOOL_ID,
+        code: DEFAULT_SCHOOL_CODE,
+        name: DEFAULT_SCHOOL_NAME,
+        status: "active",
+        workingDays: DEFAULT_WORKING_DAYS,
+      })
+      .onConflictDoUpdate({
+        target: schools.id,
+        set: {
+          code: DEFAULT_SCHOOL_CODE,
+          name: DEFAULT_SCHOOL_NAME,
+          status: "active",
+          updatedAt: new Date(),
+        },
+      });
+
     const [admin] = await db
       .insert(users)
       .values({
+        schoolId: DEFAULT_SCHOOL_ID,
+        username: adminEmail,
         name: "System Administrator",
         email: adminEmail,
         passwordHash,
@@ -42,8 +68,9 @@ async function seed() {
         isActive: true,
       })
       .onConflictDoUpdate({
-        target: users.email,
+        target: [users.schoolId, users.email],
         set: {
+          username: adminEmail,
           name: "System Administrator",
           passwordHash,
           role: "admin",
@@ -56,13 +83,14 @@ async function seed() {
     const [session] = await db
       .insert(academicSessions)
       .values({
+        schoolId: DEFAULT_SCHOOL_ID,
         name: "2026-2027",
         startDate: "2026-09-01",
         endDate: "2027-06-30",
         isActive: true,
       })
       .onConflictDoUpdate({
-        target: academicSessions.name,
+        target: [academicSessions.schoolId, academicSessions.name],
         set: {
           startDate: "2026-09-01",
           endDate: "2027-06-30",
@@ -75,12 +103,13 @@ async function seed() {
     const [schoolClass] = await db
       .insert(classes)
       .values({
+        schoolId: DEFAULT_SCHOOL_ID,
         academicSessionId: session.id,
         name: "Grade 1",
         isActive: true,
       })
       .onConflictDoUpdate({
-        target: [classes.academicSessionId, classes.name],
+        target: [classes.schoolId, classes.academicSessionId, classes.name],
         set: { isActive: true, updatedAt: new Date() },
       })
       .returning({ id: classes.id });
@@ -88,25 +117,27 @@ async function seed() {
     await db
       .insert(sections)
       .values({
+        schoolId: DEFAULT_SCHOOL_ID,
         classId: schoolClass.id,
         name: "A",
         capacity: 40,
       })
       .onConflictDoUpdate({
-        target: [sections.classId, sections.name],
+        target: [sections.schoolId, sections.classId, sections.name],
         set: { capacity: 40, updatedAt: new Date() },
       });
 
     const [subject] = await db
       .insert(subjects)
       .values({
+        schoolId: DEFAULT_SCHOOL_ID,
         name: "Mathematics",
         code: "MATH",
         description: "Core mathematics",
         isActive: true,
       })
       .onConflictDoUpdate({
-        target: subjects.code,
+        target: [subjects.schoolId, subjects.code],
         set: {
           name: "Mathematics",
           description: "Core mathematics",
@@ -117,6 +148,7 @@ async function seed() {
       .returning({ id: subjects.id });
 
     console.log("Seed completed:");
+    console.log(`- School: ${DEFAULT_SCHOOL_NAME} (${DEFAULT_SCHOOL_CODE})`);
     console.log(`- Admin: ${admin.email} (${admin.id})`);
     console.log(`- Academic session: ${session.id}`);
     console.log(`- Class: Grade 1 (${schoolClass.id})`);

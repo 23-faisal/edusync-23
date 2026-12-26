@@ -1,23 +1,24 @@
 # EduSync 23 — Development Progress
 
-_Last updated: 2026-12-25_
+_Last updated: 2026-12-26_
 
 ## Current Project Status
 
-**Phase:** Phase 6 — Teacher Management complete; next is Phase 6.5 — Multi-School and Role Foundation (retrofit) before Phase 7.
+**Phase:** Phase 6.5 — Multi-School and Role Foundation (retrofit) in progress; T6.5.1 complete, next is T6.5.2 authentication and role expansion.
 
-Completed through **T6.5**:
+Completed through **T6.5.1**:
 
 - Phase 0 — Audit, documentation/config cleanup, dependencies, env validation, test tooling.
-- Phase 1 — PostgreSQL + Drizzle schemas, generated migrations `drizzle/0000`–`0007`, and idempotent seed script; migrations applied and seed verified live against the configured Neon PostgreSQL database.
+- Phase 1 — PostgreSQL + Drizzle schemas, generated migrations `drizzle/0000`–`0008`, and idempotent seed script; migrations applied and seed verified live against the configured Neon PostgreSQL database.
 - Phase 2 — Auth.js credentials authentication, sign-in/sign-out flows, session helpers, role guards, route protection via Next.js 16 `proxy.ts`, role-aware navigation, role dashboards/redirects, password change, and auth tests.
 - Phase 3 (complete) — Responsive dashboard shell, typography/token alignment, scoped calendar styles, shadcn/ui primitives with Sonner toaster, reusable page-header/empty/error/loading/confirmation components, generic URL-driven `DataTable` demonstrated on the classes page, and route/global error boundaries plus a branded 404 page.
 - Guest preview mode — unauthenticated visitors can click **Continue as guest** on `/sign-in` to explore the UI in a read-only admin preview with a persistent guest cookie, preview banner, exit action, and password/academic mutations blocked.
 - Phase 4 (complete) — Database-backed academic management for sessions, classes, sections, subjects, class-teacher and subject-teacher assignments, and a conflict-checked class routine; DB-backed classes/subjects/lessons list pages with loading/error states and navigation links.
 - Phase 5 (complete) — Student registration with auto-generated/validated admission numbers, hashed student accounts, class/section assignment, edit and audited status management (active/inactive/graduated/transferred), profile page with academic summary, and a DB-backed searchable/filterable student directory.
 - Phase 6 (complete) — Teacher registration with auto-generated/validated employee IDs, hashed teacher accounts, edit and audited status management (active/inactive/on leave), profile page with class and subject assignments, and a DB-backed searchable/filterable teacher directory.
+- T6.5.1 (complete) — Multi-school schema foundation: `schools` and `school_holidays` tables, `school_id` ownership on school-scoped tables, school-scoped composite uniqueness (including school+username and school+email), indexes, seed updates, and migration `0008` backfilling existing data into the default **EduSync 23 Demo School** (`EDUSYNC23`).
 
-**Next:** Phase 6.5 — Multi-School and Role Foundation (retrofit), starting with T6.5.1 multi-school schema and school-scoped backfill. The product direction is now a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
+**Next:** T6.5.2 — expand roles (`super_admin`, `accounts`, `class_teacher`) and move authentication to **School ID + username + password**, with env-driven Super Admin bootstrap. The product direction is a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
 
 Confirmed product decisions for Phase 6.5+:
 
@@ -45,8 +46,9 @@ Confirmed product decisions for Phase 6.5+:
 - Remote: `origin` → `git@github.com:23-faisal/edusync-23.git` (SSH; pushes working)
 - Package manager: `pnpm`
 - Environment: no committed `.env*`; `.env.example` documents required variables
-- Unit tests: 27 test files / 135 tests passing
+- Unit tests: 28 test files / 140 tests passing
 - Build: production build passing (35 routes, proxy detected)
+- Live database: migrations `0000`–`0008` applied
 
 ## Known Blockers / Open Items
 
@@ -61,8 +63,10 @@ Confirmed product decisions for Phase 6.5+:
 ### Database foundation
 
 - `drizzle.config.ts`, `lib/db/index.ts` (server-only PG/Drizzle client), validated `lib/env.ts`.
-- Schemas for auth, academics, people, attendance, examinations, fees, communication, routine, class assignments, and audit tables (31 tables).
-- Migrations generated in `drizzle/`; idempotent `lib/db/seed.ts` plus `db:seed` script.
+- Schemas for auth, academics, people, attendance, examinations, fees, communication, routine, class assignments, schools, school holidays, and audit tables (33 tables).
+- Multi-school foundation: `schools` (unique code, status, contact/branding details, configurable working days defaulting to Mon–Fri) and `school_holidays`; `school_id` columns with cascade foreign keys and indexes on all school-owned tables; nullable/global `school_id` on users and audit logs; school-scoped composite uniqueness including `(school_id, username)` and `(school_id, email)`; school-scoped domain constraints and indexes across academics, people, attendance, exams, fees, and routines.
+- Migration `0008` creates the multi-school schema, inserts the default **EduSync 23 Demo School** (`EDUSYNC23`), and backfills existing records and usernames from email.
+- Migrations generated in `drizzle/`; idempotent `lib/db/seed.ts` plus `db:seed` script, updated to seed the default school and use school-scoped conflict targets.
 
 ### Authentication and authorization
 
@@ -130,8 +134,9 @@ Confirmed product decisions for Phase 6.5+:
 - Phase 4: complete (T4.1–T4.7)
 - Phase 5: complete (T5.1–T5.5)
 - Phase 6: complete (T6.1–T6.5)
+- Phase 6.5: in progress (T6.5.1 complete; T6.5.2–T6.5.8 pending)
 - Phases 7–13: pending
 
 ### Completed this pass
 
-- Phase 6 teacher management (T6.1–T6.5): registration, DB-backed directory, profile with class/subject assignments, edit/status management with audit logs, access controls, and tests. Typecheck/lint/tests/build passing.
+- T6.5.1 multi-school data model and school-scoped backfill: added schools/holidays schema and constants, school ownership and school-scoped uniqueness across existing tables, seed updates, migration `0008` applied live, schema tests updated/added, and typecheck/lint/tests/build passing.

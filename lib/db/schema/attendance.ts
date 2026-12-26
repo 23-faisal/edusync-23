@@ -13,6 +13,7 @@ import {
 import { classes, sections } from "./academics";
 import { users } from "./auth";
 import { students, teachers } from "./people";
+import { DEFAULT_SCHOOL_ID, schools } from "./schools";
 
 export const attendanceStatusEnum = pgEnum("attendance_status", [
   "present",
@@ -25,6 +26,10 @@ export const studentAttendance = pgTable(
   "student_attendance",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
     studentId: uuid("student_id")
       .notNull()
       .references(() => students.id, { onDelete: "cascade" }),
@@ -49,9 +54,11 @@ export const studentAttendance = pgTable(
   },
   (table) => [
     uniqueIndex("student_attendance_student_date_unique").on(
+      table.schoolId,
       table.studentId,
       table.date,
     ),
+    index("student_attendance_school_id_idx").on(table.schoolId),
     index("student_attendance_date_idx").on(table.date),
     index("student_attendance_class_date_idx").on(table.classId, table.date),
     index("student_attendance_section_date_idx").on(
@@ -65,6 +72,10 @@ export const teacherAttendance = pgTable(
   "teacher_attendance",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
     teacherId: uuid("teacher_id")
       .notNull()
       .references(() => teachers.id, { onDelete: "cascade" }),
@@ -83,9 +94,11 @@ export const teacherAttendance = pgTable(
   },
   (table) => [
     uniqueIndex("teacher_attendance_teacher_date_unique").on(
+      table.schoolId,
       table.teacherId,
       table.date,
     ),
+    index("teacher_attendance_school_id_idx").on(table.schoolId),
     index("teacher_attendance_date_idx").on(table.date),
   ],
 );

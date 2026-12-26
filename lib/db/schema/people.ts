@@ -14,6 +14,7 @@ import {
 
 import { classes, sections, subjects } from "./academics";
 import { users } from "./auth";
+import { DEFAULT_SCHOOL_ID, schools } from "./schools";
 
 export const studentStatusEnum = pgEnum("student_status", [
   "active",
@@ -39,6 +40,10 @@ export const teachers = pgTable(
   "teachers",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -57,7 +62,11 @@ export const teachers = pgTable(
   },
   (table) => [
     uniqueIndex("teachers_user_id_unique").on(table.userId),
-    uniqueIndex("teachers_employee_id_unique").on(table.employeeId),
+    uniqueIndex("teachers_employee_id_unique").on(
+      table.schoolId,
+      table.employeeId,
+    ),
+    index("teachers_school_id_idx").on(table.schoolId),
     index("teachers_status_idx").on(table.status),
   ],
 );
@@ -66,6 +75,10 @@ export const students = pgTable(
   "students",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -91,8 +104,10 @@ export const students = pgTable(
   (table) => [
     uniqueIndex("students_user_id_unique").on(table.userId),
     uniqueIndex("students_admission_number_unique").on(
+      table.schoolId,
       table.admissionNumber,
     ),
+    index("students_school_id_idx").on(table.schoolId),
     index("students_class_id_idx").on(table.classId),
     index("students_section_id_idx").on(table.sectionId),
     index("students_status_idx").on(table.status),
@@ -103,6 +118,10 @@ export const parents = pgTable(
   "parents",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -116,12 +135,19 @@ export const parents = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (table) => [uniqueIndex("parents_user_id_unique").on(table.userId)],
+  (table) => [
+    uniqueIndex("parents_user_id_unique").on(table.userId),
+    index("parents_school_id_idx").on(table.schoolId),
+  ],
 );
 
 export const studentParents = pgTable(
   "student_parents",
   {
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
     studentId: uuid("student_id")
       .notNull()
       .references(() => students.id, { onDelete: "cascade" }),
@@ -136,6 +162,7 @@ export const studentParents = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.studentId, table.parentId] }),
+    index("student_parents_school_id_idx").on(table.schoolId),
     index("student_parents_parent_id_idx").on(table.parentId),
   ],
 );
@@ -144,6 +171,10 @@ export const teacherAssignments = pgTable(
   "teacher_assignments",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
     teacherId: uuid("teacher_id")
       .notNull()
       .references(() => teachers.id, { onDelete: "cascade" }),
@@ -162,11 +193,13 @@ export const teacherAssignments = pgTable(
   },
   (table) => [
     uniqueIndex("teacher_assignments_unique").on(
+      table.schoolId,
       table.teacherId,
       table.subjectId,
       table.classId,
       table.sectionId,
     ),
+    index("teacher_assignments_school_id_idx").on(table.schoolId),
     index("teacher_assignments_subject_id_idx").on(table.subjectId),
     index("teacher_assignments_class_id_idx").on(table.classId),
     index("teacher_assignments_section_id_idx").on(table.sectionId),
@@ -177,6 +210,10 @@ export const classAssignments = pgTable(
   "class_assignments",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
     teacherId: uuid("teacher_id")
       .notNull()
       .references(() => teachers.id, { onDelete: "cascade" }),
@@ -195,9 +232,11 @@ export const classAssignments = pgTable(
   },
   (table) => [
     uniqueIndex("class_assignments_section_unique").on(
+      table.schoolId,
       table.classId,
       table.sectionId,
     ),
+    index("class_assignments_school_id_idx").on(table.schoolId),
     index("class_assignments_teacher_id_idx").on(table.teacherId),
     index("class_assignments_class_id_idx").on(table.classId),
     index("class_assignments_section_id_idx").on(table.sectionId),
