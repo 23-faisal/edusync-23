@@ -10,7 +10,10 @@ import {
   canManageParents,
   PARENT_READ_ONLY_NOTICE,
 } from "@/lib/parents/access";
-import { getParentsWithDetails } from "@/lib/parents/queries";
+import {
+  getParentsWithDetails,
+  getUnlinkedStudentsForParentLink,
+} from "@/lib/parents/queries";
 import { requireSchoolPermissionContext } from "@/lib/schools/context";
 
 export const metadata: Metadata = {
@@ -24,7 +27,10 @@ export default async function ParentsPage() {
     "parent.directory.view",
   );
   const canManage = canManageParents(user);
-  const parents = await getParentsWithDetails(schoolId);
+  const [parents, unlinkedStudents] = await Promise.all([
+    getParentsWithDetails(schoolId),
+    getUnlinkedStudentsForParentLink(schoolId),
+  ]);
 
   return (
     <div className="space-y-6 p-4">
@@ -57,6 +63,7 @@ export default async function ParentsPage() {
           address: parent.address,
           children: parent.children,
         }))}
+        unlinkedStudents={unlinkedStudents}
         canManage={canManage}
       />
     </div>

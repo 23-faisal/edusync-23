@@ -162,6 +162,10 @@ export const studentParents = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.studentId, table.parentId] }),
+    uniqueIndex("student_parents_student_unique").on(
+      table.schoolId,
+      table.studentId,
+    ),
     index("student_parents_school_id_idx").on(table.schoolId),
     index("student_parents_parent_id_idx").on(table.parentId),
   ],

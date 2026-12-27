@@ -1,11 +1,13 @@
 import "server-only";
 
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/lib/db";
 import {
+  classes,
   parents,
+  sections,
   studentParents,
   students,
   users,
@@ -33,6 +35,58 @@ export type ParentWithDetails = {
   updatedAt: string;
   children: ParentChildSummary[];
 };
+
+export type UnlinkedStudentOption = {
+  id: string;
+  name: string;
+  admissionNumber: string;
+  className: string | null;
+  sectionName: string | null;
+};
+
+export async function getUnlinkedStudentsForParentLink(
+  schoolId: string,
+): Promise<UnlinkedStudentOption[]> {
+  const parsedSchoolId = z.uuid().safeParse(schoolId);
+
+  if (!parsedSchoolId.success) {
+    return [];
+  }
+
+  return db
+    .select({
+      id: students.id,
+      name: users.name,
+      admissionNumber: students.admissionNumber,
+      className: classes.name,
+      sectionName: sections.name,
+    })
+    .from(students)
+    .innerJoin(
+      users,
+      and(eq(students.userId, users.id), eq(users.schoolId, schoolId)),
+    )
+    .leftJoin(
+      classes,
+      and(eq(students.classId, classes.id), eq(classes.schoolId, schoolId)),
+    )
+    .leftJoin(
+      sections,
+      and(
+        eq(students.sectionId, sections.id),
+        eq(sections.schoolId, schoolId),
+      ),
+    )
+    .leftJoin(
+      studentParents,
+      and(
+        eq(studentParents.studentId, students.id),
+        eq(studentParents.schoolId, schoolId),
+      ),
+    )
+    .where(and(eq(students.schoolId, schoolId), isNull(studentParents.parentId)))
+    .orderBy(asc(users.name));
+}
 
 export async function getParentsWithDetails(
   schoolId: string,

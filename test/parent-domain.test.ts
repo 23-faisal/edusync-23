@@ -12,7 +12,15 @@ import {
   PARENT_READ_ONLY_NOTICE,
   PARENT_VIEW_ROLES,
 } from "@/lib/parents/access";
-import { createParentSchema } from "@/lib/parents/validation";
+import {
+  formatParentRelationship,
+  PARENT_RELATIONSHIP_OPTIONS,
+} from "@/lib/parents/display";
+import {
+  createParentSchema,
+  linkParentStudentSchema,
+  unlinkParentStudentSchema,
+} from "@/lib/parents/validation";
 
 const validParent = {
   fullName: "  Amina Khan  ",
@@ -92,6 +100,52 @@ describe("parent validation", () => {
       expect(errors.occupation).toBeTruthy();
       expect(errors.address).toBeTruthy();
     }
+  });
+});
+
+describe("parent-student link validation and display", () => {
+  const parentId = "11111111-1111-4111-8111-111111111111";
+  const studentId = "22222222-2222-4222-8222-222222222222";
+
+  it("validates link and unlink identifiers, relationship, and primary flag", () => {
+    const link = linkParentStudentSchema.safeParse({
+      parentId,
+      studentId,
+      relationship: "mother",
+      isPrimary: true,
+    });
+    expect(link.success).toBe(true);
+
+    for (const invalid of [
+      { parentId: "not-a-parent", studentId, relationship: "mother", isPrimary: false },
+      { parentId, studentId: "not-a-student", relationship: "mother", isPrimary: false },
+      { parentId, studentId, relationship: "cousin", isPrimary: false },
+    ]) {
+      const parsed = linkParentStudentSchema.safeParse(invalid);
+      expect(parsed.success).toBe(false);
+      if (!parsed.success) {
+        expect(Object.keys(getFieldErrors(parsed.error)).length).toBeGreaterThan(0);
+      }
+    }
+
+    expect(
+      unlinkParentStudentSchema.safeParse({ parentId, studentId }).success,
+    ).toBe(true);
+    expect(
+      unlinkParentStudentSchema.safeParse({ parentId, studentId: "bad" }).success,
+    ).toBe(false);
+  });
+
+  it("formats relationship labels for parent links", () => {
+    expect(PARENT_RELATIONSHIP_OPTIONS.map((option) => option.value)).toEqual([
+      "father",
+      "mother",
+      "guardian",
+      "other",
+    ]);
+    expect(formatParentRelationship("mother")).toBe("Mother");
+    expect(formatParentRelationship("guardian")).toBe("Guardian");
+    expect(formatParentRelationship("custom")).toBe("custom");
   });
 });
 

@@ -207,6 +207,7 @@ describe("multi-school schema", () => {
       [subjects, "subjects_code_unique"],
       [teachers, "teachers_employee_id_unique"],
       [students, "students_admission_number_unique"],
+      [studentParents, "student_parents_student_unique"],
       [teacherAssignments, "teacher_assignments_unique"],
       [classAssignments, "class_assignments_section_unique"],
       [studentAttendance, "student_attendance_student_date_unique"],

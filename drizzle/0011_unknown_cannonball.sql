@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "student_parents_student_unique" ON "student_parents" USING btree ("school_id","student_id");

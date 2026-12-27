@@ -86,6 +86,15 @@ describe("people schema", () => {
     expect(
       getTableConfig(studentParents).foreignKeys,
     ).toHaveLength(3);
+    const studentLinkUnique = getTableConfig(studentParents).indexes.find(
+      (index) => index.config.name === "student_parents_student_unique",
+    );
+    expect(studentLinkUnique?.config.unique).toBe(true);
+    expect(
+      studentLinkUnique?.config.columns.map((column) =>
+        column && "name" in column ? column.name : undefined,
+      ),
+    ).toEqual(["school_id", "student_id"]);
     expect(
       getTableConfig(teacherAssignments).indexes.map(
         (index) => index.config.name,

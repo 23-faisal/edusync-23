@@ -7,7 +7,10 @@ vi.mock("@/lib/db", () => ({
   db: { select: dbSelect },
 }));
 
-import { getParentsWithDetails } from "@/lib/parents/queries";
+import {
+  getParentsWithDetails,
+  getUnlinkedStudentsForParentLink,
+} from "@/lib/parents/queries";
 
 const SCHOOL_ID = "11111111-1111-4111-8111-111111111111";
 const OTHER_SCHOOL_ID = "22222222-2222-4222-8222-222222222222";
@@ -27,6 +30,53 @@ describe("parent queries", () => {
   it("returns an empty list for an invalid school id without querying", async () => {
     await expect(getParentsWithDetails("not-a-uuid")).resolves.toEqual([]);
     expect(dbSelect).not.toHaveBeenCalled();
+  });
+
+  it("returns unlinked students for parent linking scoped to the active school", async () => {
+    await expect(
+      getUnlinkedStudentsForParentLink("not-a-uuid"),
+    ).resolves.toEqual([]);
+    expect(dbSelect).not.toHaveBeenCalled();
+
+    const orderBy = vi.fn().mockResolvedValue([
+      {
+        id: "student-1",
+        name: "Sara Khan",
+        admissionNumber: "ADM-2026-0001",
+        className: "Grade 1",
+        sectionName: "A",
+      },
+    ]);
+    const where = vi.fn().mockReturnValue({ orderBy });
+    const thirdLeftJoin = vi.fn().mockReturnValue({ where });
+    const secondLeftJoin = vi.fn().mockReturnValue({
+      leftJoin: thirdLeftJoin,
+    });
+    const firstLeftJoin = vi.fn().mockReturnValue({
+      leftJoin: secondLeftJoin,
+    });
+    const innerJoin = vi.fn().mockReturnValue({
+      leftJoin: firstLeftJoin,
+    });
+    dbSelect.mockReturnValue({
+      from: vi.fn().mockReturnValue({ innerJoin }),
+    });
+
+    const result = await getUnlinkedStudentsForParentLink(SCHOOL_ID);
+
+    expect(result).toEqual([
+      {
+        id: "student-1",
+        name: "Sara Khan",
+        admissionNumber: "ADM-2026-0001",
+        className: "Grade 1",
+        sectionName: "A",
+      },
+    ]);
+    expect(paramsOf(where.mock.calls[0]?.[0])).toContain(SCHOOL_ID);
+    expect(paramsOf(where.mock.calls[0]?.[0])).not.toContain(OTHER_SCHOOL_ID);
+    expect(paramsOf(innerJoin.mock.calls[0]?.[1])).toContain(SCHOOL_ID);
+    expect(paramsOf(thirdLeftJoin.mock.calls[0]?.[1])).toContain(SCHOOL_ID);
   });
 
   it("returns an empty list when the school has no parents", async () => {

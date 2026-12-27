@@ -45,5 +45,34 @@ export const createParentSchema = parentProfileSchema
     }
   });
 
+export const PARENT_RELATIONSHIPS = [
+  "father",
+  "mother",
+  "guardian",
+  "other",
+] as const;
+
+export type ParentRelationshipValue = (typeof PARENT_RELATIONSHIPS)[number];
+
+export const parentRelationshipSchema = z.enum(PARENT_RELATIONSHIPS, {
+  error: "Select a valid relationship.",
+});
+
+export const linkParentStudentSchema = z.object({
+  parentId: z.uuid("Select a valid parent."),
+  studentId: z.uuid("Select a valid student."),
+  relationship: parentRelationshipSchema,
+  isPrimary: z.boolean(),
+});
+
+export const unlinkParentStudentSchema = z.object({
+  parentId: z.uuid("Select a valid parent."),
+  studentId: z.uuid("Select a valid student."),
+});
+
 export type ParentProfileInput = z.infer<typeof parentProfileSchema>;
 export type CreateParentInput = z.infer<typeof createParentSchema>;
+export type LinkParentStudentInput = z.infer<typeof linkParentStudentSchema>;
+export type UnlinkParentStudentInput = z.infer<
+  typeof unlinkParentStudentSchema
+>;
