@@ -66,6 +66,8 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   "parent.created": "Parent created",
   "parent.link.created": "Parent-student link created",
   "parent.link.removed": "Parent-student link removed",
+  "attendance.marked": "Student attendance marked",
+  "attendance.corrected": "Student attendance corrected",
 };
 
 export function formatAuditAction(action: string): string {

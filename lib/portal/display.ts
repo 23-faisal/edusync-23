@@ -1,31 +1,8 @@
-export const ATTENDANCE_STATUS_LABELS: Record<string, string> = {
-  present: "Present",
-  absent: "Absent",
-  late: "Late",
-  excused: "Excused",
-};
-
-export function formatAttendanceStatus(status: string): string {
-  return ATTENDANCE_STATUS_LABELS[status] ?? status;
-}
-
-export function getAttendanceStatusBadgeVariant(
-  status: string,
-): "default" | "secondary" | "destructive" | "outline" {
-  if (status === "present") {
-    return "default";
-  }
-
-  if (status === "absent") {
-    return "destructive";
-  }
-
-  if (status === "late") {
-    return "outline";
-  }
-
-  return "secondary";
-}
+export {
+  ATTENDANCE_STATUS_LABELS,
+  formatAttendanceStatus,
+  getAttendanceStatusBadgeVariant,
+} from "@/lib/attendance/display";
 
 export const EXAM_RESULT_STATUS_LABELS: Record<string, string> = {
   pass: "Pass",

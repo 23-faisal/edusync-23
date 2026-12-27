@@ -4,9 +4,9 @@ _Last updated: 2026-12-28_
 
 ## Current Project Status
 
-**Phase:** Phase 7 — Parent management and portal in progress; T7.1–T7.2 complete, next is T7.3. Parent profile provisioning and the database-backed parent directory are in place.
+**Phase:** Phase 8 — Attendance management in progress; T8.1 complete, next is T8.2. Student attendance marking is live for assigned class teachers, admins, and super admins with validation, duplicate prevention, and audit logs.
 
-Completed through **T7.2**:
+Completed through **T8.1**:
 
 - Phase 0 — Audit, documentation/config cleanup, dependencies, env validation, test tooling.
 - Phase 1 — PostgreSQL + Drizzle schemas, generated migrations `drizzle/0000`–`0008`, and idempotent seed script; migrations applied and seed verified live against the configured Neon PostgreSQL database.
@@ -26,8 +26,10 @@ Completed through **T7.2**:
 - T6.5.8 (complete) — School-managed account provisioning: Admin/Super Admin account management page, Admin-created/removed Accounts users, school-scoped password changes for non-Administrator accounts with Super Admin-only Administrator password authority, and audited credential/account actions.
 - T7.1 (complete) — Parent profile creation and account linkage scoped to the active school: Admin/Super Admin-set initial passwords, generated parent username/email with collision retry (placeholder format centralized in `lib/parents/identity.ts`), audited creation, and read-only parent visibility for teachers and other authorized staff.
 - T7.2 (complete) — Database-backed parent directory at `/lists/parents` with search, status/link-status/primary-guardian filters, sorting, pagination, loading/error states, linked-student summaries, and admin/teacher access rules; removed the mock parent table/data.
+- T7.3–T7.6 (complete) — One-parent-per-child link management with audit logs and migration `0011`; parent and student portals scoped to own/linked records with published-results-only visibility, authorized receipt access, and portal access-control tests.
+- T8.1 (complete) — Student attendance marking by class/section/date for assigned class teachers, admins, and super admins, with Zod validation, active-school scoping, duplicate prevention, admin corrections, audit logs, and roster UI including read-only guest preview.
 
-**Next:** T7.3 — Parent-student relationship management supporting multiple children per parent while enforcing exactly one parent/guardian account per child; admin/super_admin manage links with audit logs. The product direction is a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
+**Next:** T8.2 — Staff attendance for all school staff (admin, accounts, class teachers, teachers): staff self check-in/mark their own attendance, with Admin/Super Admin correction and on-behalf marking, history, and school scoping. The product direction is a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
 
 Confirmed product decisions for Phase 6.5+:
 
@@ -55,16 +57,16 @@ Confirmed product decisions for Phase 6.5+:
 - Remote: `origin` → `git@github.com:23-faisal/edusync-23.git` (SSH; pushes working)
 - Package manager: `pnpm`
 - Environment: no committed `.env*`; `.env.example` documents required variables (including optional `SUPER_ADMIN_*` and `SEED_DEMO_PASSWORD` variables)
-- Unit tests: 50 test files / 295 tests passing
-- Build: production build passing (42 static/dynamic route entries including `/parents` and the DB-backed `/lists/parents`, proxy detected)
-- Live database: migrations `0000`–`0010` applied; backfill verified on the configured PostgreSQL database with two active schools (`EDUSYNC23`, `GREENWOOD`), all six school-scoped roles (`admin`, `accounts`, `class_teacher`, `teacher`, `student`, `parent`) present in each seeded school, all non-super-admin users school-scoped with usernames, and no unexpected null `school_id` values in school-owned tables; no live Super Admin account exists until bootstrap env vars are provided
+- Unit tests: 56 test files / 351 tests passing
+- Build: production build passing (42 static/dynamic route entries including the real attendance workspace at `/lists/attendances`, `/parents`, and the DB-backed `/lists/parents`, proxy detected)
+- Live database: migrations `0000`–`0011` applied; backfill verified on the configured PostgreSQL database with two active schools (`EDUSYNC23`, `GREENWOOD`), all six school-scoped roles (`admin`, `accounts`, `class_teacher`, `teacher`, `student`, `parent`) present in each seeded school, all non-super-admin users school-scoped with usernames, and no unexpected null `school_id` values in school-owned tables; no live Super Admin account exists until bootstrap env vars are provided
 
 ## Known Blockers / Open Items
 
 - **Live auth/manual browser flow:** login, school-managed password flows, and academic/student/teacher/parent management forms are implemented and unit-tested; end-to-end manual browser verification is still pending.
 - **Super Admin bootstrap:** no live Super Admin account exists locally until `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD` are supplied and the seed is rerun.
 - **Student/parent username format:** parent logins now use a centralized placeholder format (`parent.<name-slug>.<random-hex>@<school-code>.parents.edusync23.local`) with per-school collision retry; finalize the exact production format later. Student login generation remains pending.
-- **Mock data:** non-academic list pages (attendance, exams, fees, etc.) still use `lib/data.ts` mock data until later phases replace them.
+- **Mock data:** remaining non-academic list pages (exams, fees, etc.) still use `lib/data.ts` mock data until later phases replace them.
 
 ## Implemented Features
 
@@ -236,6 +238,19 @@ Confirmed product decisions for Phase 6.5+:
 - Updated `test/people-schema.test.ts` and `test/multi-school-schema.test.ts` for the `student_parents_student_unique` constraint; expanded `test/parent-domain.test.ts` and `test/parent-queries.test.ts` for link validation, relationship labels, and unlinked-student selection.
 - Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (52 files / 321 tests), production `pnpm build` (including `/parent/children/[studentId]` and `/receipts/[id]`), and live `pnpm db:migrate` applying migration `0011` successfully.
 
+### Student attendance marking (T8.1)
+
+- `lib/attendance/validation.ts`: Zod schemas for attendance statuses (`present`, `absent`, `late`, `excused`), optional remarks (max 300 characters), class/section/date/entries payload (1–500 entries), and duplicate-student rejection per day.
+- `lib/attendance/display.ts`: centralized attendance status labels, options, and badge variants; `lib/portal/display.ts` now re-exports these shared helpers.
+- `lib/attendance/access.ts`: `canMarkStudentAttendance` (class_teacher/admin/super_admin), `canCorrectStudentAttendance` (admin/super_admin), and `requireStudentAttendanceMarker` returning `null` for read-only guests, throwing `PermissionDeniedError` for unauthorized roles, and returning a school-scoped actor plus active school for valid markers.
+- `lib/attendance/queries.ts`: `getAttendanceSectionOptions(schoolId, user)` lists active-school sections for admins/super admins and only class-assignment sections for class teachers; `getAttendanceRoster` returns active students in a school/class/section for a date with any existing attendance left-joined, with invalid UUID/date short-circuits.
+- `lib/attendance/actions.ts`: `markStudentAttendanceAction` validates the payload, verifies class/section and active students belong to the active school, enforces assigned class-teacher class/section scope while allowing admin/super_admin override, blocks non-admin overwrites of recorded attendance, supports admin/super_admin corrections, inserts/updates attendance transactionally, appends `attendance.marked` / `attendance.corrected` audit logs, converts unique violations (`23505`) into duplicate-prevention errors, and revalidates attendance and portal paths.
+- `components/attendance/AttendanceRosterForm.tsx`: roster table with per-student status/remarks controls, class-teacher existing rows read-only, admin/super-admin corrections editable, guest preview fully read-only, inline/toast feedback, and safe entries payload generation.
+- `/lists/attendances`: replaced the placeholder with a real attendance workspace with class/section/date GET filtering, roster header and counts, empty states, loading skeleton, and route error boundary; non-marking roles see a read-only notice.
+- `lib/schools/display.ts`: added `attendance.marked` and `attendance.corrected` audit action labels.
+- Tests: added `test/attendance-access.test.ts`, `test/attendance-actions.test.ts`, `test/attendance-queries.test.ts`, and `test/attendance-roster-form.test.tsx` covering role permissions, guest read-only behavior, validation, class-teacher assignment enforcement, admin/super-admin overrides and corrections, duplicate prevention including unique-violation fallback, audit logging, school scoping, and roster UI states.
+- Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (56 files / 351 tests), and production `pnpm build` (including `/lists/attendances`).
+
 ## Roadmap Status
 
 - Phase 0: complete
@@ -247,7 +262,8 @@ Confirmed product decisions for Phase 6.5+:
 - Phase 6: complete (T6.1–T6.5)
 - Phase 6.5: complete (T6.5.1–T6.5.8 complete)
 - Phase 7: complete (T7.1–T7.6)
-- Phases 8–13: pending
+- Phase 8: in progress (T8.1 complete; T8.2–T8.7 pending)
+- Phases 9–13: pending
 
 ### Completed this pass
 
@@ -262,3 +278,4 @@ Confirmed product decisions for Phase 6.5+:
 - T7.1 parent profile creation and account linkage: added `lib/parents` identity/validation/access/action/query modules, `/parents` manager page with read-only staff view, generated school-scoped parent username/email with collision retry and audited creation, navigation/admin links, and identity/domain/access/action/query tests; verified with 49 test files / 292 tests, typecheck, lint, production build, and live read-only query checks.
 - T7.2 database-backed parent directory: replaced `/lists/parents` mock table with a school-scoped DB-backed directory featuring linked-child summaries, search, status/link/primary-guardian filters, sorting, pagination, loading/error states, and admin/teacher access rules; added directory component tests and removed unused mock parent data; verified with 50 test files / 295 tests, typecheck, lint, and production build.
 - T7.3–T7.6 parent-student links, parent/student portals, and access-control tests: added the school-scoped one-parent-per-child unique index and migration `0011`, transactional link/unlink actions with audit logs and management UI, relationship-scoped portal queries and pages for `/parent`, `/parent/children/[studentId]`, `/student`, and `/receipts/[id]`, plus tests covering sibling isolation, one-parent-per-child enforcement, published-results-only visibility, receipt/finance isolation, and cross-school denial; verified with 52 test files / 321 tests, typecheck, lint, production build, and live migration application.
+- T8.1 student attendance marking: added attendance validation/access/display/query/action modules, the `/lists/attendances` class-section-date workspace and roster form, audit action labels, shared portal display re-exports, and access/action/query/component tests covering role permissions, assigned class-teacher scope, admin/super-admin overrides and corrections, duplicate prevention, audit logging, school scoping, and guest read-only preview; verified with 56 test files / 351 tests, typecheck, lint, and production build.
