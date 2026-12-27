@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   changeAdminPasswordSchema,
+  changeSchoolUserPasswordSchema,
+  createAccountsUserSchema,
   createSchoolSchema,
   createSchoolUserSchema,
+  removeAccountsUserSchema,
   schoolCodeSchema,
   schoolStatusActionSchema,
   updateSchoolSchema,
@@ -195,5 +198,68 @@ describe("school management validation", () => {
         confirmPassword: "short",
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("school account provisioning validation", () => {
+  it("validates and normalizes Admin-created Accounts users without accepting extra fields", () => {
+    const parsed = createAccountsUserSchema.parse({
+      fullName: " Accounts Officer ",
+      username: "  Accounts.Two ",
+      email: "  Accounts.Two@School.Example ",
+      password: "SecurePass1",
+      confirmPassword: "SecurePass1",
+      role: "super_admin",
+      schoolId: SCHOOL_ID,
+    });
+
+    expect(parsed).toMatchObject({
+      fullName: "Accounts Officer",
+      username: "accounts.two",
+      email: "accounts.two@school.example",
+    });
+    expect(parsed).not.toHaveProperty("role");
+    expect(parsed).not.toHaveProperty("schoolId");
+
+    expect(
+      createAccountsUserSchema.safeParse({
+        fullName: "Accounts Officer",
+        username: "accounts.two",
+        email: "accounts.two@school.example",
+        password: "SecurePass1",
+        confirmPassword: "Different1",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("validates school user password changes and account removals", () => {
+    expect(
+      changeSchoolUserPasswordSchema.safeParse({
+        userId: SCHOOL_ID,
+        password: "NewPassword1",
+        confirmPassword: "NewPassword1",
+      }).success,
+    ).toBe(true);
+    expect(
+      changeSchoolUserPasswordSchema.safeParse({
+        userId: SCHOOL_ID,
+        password: "short",
+        confirmPassword: "short",
+      }).success,
+    ).toBe(false);
+    expect(
+      changeSchoolUserPasswordSchema.safeParse({
+        userId: SCHOOL_ID,
+        password: "NewPassword1",
+        confirmPassword: "NewPassword2",
+      }).success,
+    ).toBe(false);
+
+    expect(removeAccountsUserSchema.safeParse({ userId: SCHOOL_ID }).success).toBe(
+      true,
+    );
+    expect(removeAccountsUserSchema.safeParse({ userId: "bad" }).success).toBe(
+      false,
+    );
   });
 });

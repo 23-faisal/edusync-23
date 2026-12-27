@@ -4,9 +4,9 @@ _Last updated: 2026-12-27_
 
 ## Current Project Status
 
-**Phase:** Phase 6.5 — Multi-School and Role Foundation (retrofit) in progress; T6.5.1–T6.5.7 complete, next is T6.5.8 school-managed account provisioning.
+**Phase:** Phase 6.5 — Multi-School and Role Foundation (retrofit) complete; next is Phase 7 parent management and portal (T7.1).
 
-Completed through **T6.5.7**:
+Completed through **T6.5.8**:
 
 - Phase 0 — Audit, documentation/config cleanup, dependencies, env validation, test tooling.
 - Phase 1 — PostgreSQL + Drizzle schemas, generated migrations `drizzle/0000`–`0008`, and idempotent seed script; migrations applied and seed verified live against the configured Neon PostgreSQL database.
@@ -23,8 +23,9 @@ Completed through **T6.5.7**:
 - T6.5.5 (complete) — School-scoped module retrofit and guest preview scoped to the designated preview school.
 - T6.5.6 (complete) — Centralized permission matrix, server-side permission guards, and disabled self-service password changes.
 - T6.5.7 (complete) — Multi-school/all-role idempotent seed data, live backfill verification, and regression tests for school isolation, credentials login and `(school_id, username)` uniqueness, password-change authority, and guest preview read-only scope.
+- T6.5.8 (complete) — School-managed account provisioning: Admin/Super Admin account management page, Admin-created/removed Accounts users, school-scoped password changes for non-Administrator accounts with Super Admin-only Administrator password authority, and audited credential/account actions.
 
-**Next:** T6.5.8 — School-managed account provisioning: Admin/Super Admin-set passwords with no forced first-login change, role-based password changes (Admin changes school staff/student/parent passwords; Super Admin changes Admin passwords; no self-service password change or email reset), Admin-created/removed `accounts` users, and audited credential/account actions. The product direction is a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
+**Next:** T7.1 — Parent profile creation and account linkage scoped to a school using the generated parent username/email (format finalized later) and Admin/Super Admin-set initial password (admin/super_admin manage; teachers can view all parents in their school). The product direction is a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
 
 Confirmed product decisions for Phase 6.5+:
 
@@ -52,15 +53,15 @@ Confirmed product decisions for Phase 6.5+:
 - Remote: `origin` → `git@github.com:23-faisal/edusync-23.git` (SSH; pushes working)
 - Package manager: `pnpm`
 - Environment: no committed `.env*`; `.env.example` documents required variables (including optional `SUPER_ADMIN_*` and `SEED_DEMO_PASSWORD` variables)
-- Unit tests: 42 test files / 252 tests passing
-- Build: production build passing (40 static/dynamic route entries, proxy detected)
+- Unit tests: 44 test files / 269 tests passing
+- Build: production build passing (41 static/dynamic route entries including `/users`, proxy detected)
 - Live database: migrations `0000`–`0010` applied; backfill verified on the configured PostgreSQL database with two active schools (`EDUSYNC23`, `GREENWOOD`), all six school-scoped roles (`admin`, `accounts`, `class_teacher`, `teacher`, `student`, `parent`) present in each seeded school, all non-super-admin users school-scoped with usernames, and no unexpected null `school_id` values in school-owned tables; no live Super Admin account exists until bootstrap env vars are provided
 
 ## Known Blockers / Open Items
 
 - **Live auth/manual browser flow:** login, school-managed password flows, and academic/student/teacher management forms are implemented and unit-tested; end-to-end manual browser verification is still pending.
 - **Super Admin bootstrap:** no live Super Admin account exists locally until `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD` are supplied and the seed is rerun.
-- **Student/parent username format:** tentative generated-login pattern documented in `tasks.md`; exact normalization, domain/format, collision handling, and uniqueness to finalize before implementing account provisioning (T6.5.8).
+- **Student/parent username format:** tentative generated-login pattern documented in `tasks.md`; exact normalization, domain/format, collision handling, and uniqueness to finalize before parent account provisioning (T7.1).
 - **Mock data:** non-academic list pages (attendance, exams, fees, etc.) still use `lib/data.ts` mock data until later phases replace them.
 
 ## Implemented Features
@@ -136,6 +137,15 @@ Confirmed product decisions for Phase 6.5+:
 - Regression tests: added `test/auth-authorize.test.ts` (per-school username resolution, inactive/unknown school rejection, cross-school isolation, platform/Super Admin resolution, invalid input, inactive/passwordless/wrong-password rejection), `test/password-authority.test.ts` (Admin vs Super Admin password permissions, Admin-password action denial by non-Super-Admins/guests, self-service disabled for all roles/guests), `test/school-isolation-regression.test.ts` (every non-super-admin role confined to its school, Super Admin cross-school access with invalid-ID guards, `(school_id, username)` and unique `schools.code` schema assertions, guest preview read-only permissions), and expanded guest preview scope assertion in `test/school-context.test.ts`.
 - Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (42 files / 252 tests), and production `pnpm build`.
 
+### School-managed account provisioning (T6.5.8)
+
+- `lib/schools/account-queries.ts`: school-scoped account listing for all non-super-admin school users, ordered by role/name with serialized timestamps.
+- `lib/schools/account-actions.ts`: permission-guarded school actions for Admin/Super Admin account provisioning — create an `accounts`-role user in the active school with normalized per-school unique username/email checks and hashed password, remove only `accounts`-role users in the active school (hard delete preserving audit history), and change passwords for non-Administrator school accounts (staff, student, parent, accounts) while rejecting Administrator targets (Super Admin-only path remains `changeAdminPasswordAction`). All actions write append-only school audit logs (`accounts_user.created`, `accounts_user.removed`, `school_user.password_changed`) without passwords/hashes.
+- `lib/schools/validation.ts`: added `createAccountsUserSchema` (no role/school override fields), `changeSchoolUserPasswordSchema`, and `removeAccountsUserSchema`; shared password-confirmation validator.
+- `/users` school account management page and `components/schools/SchoolAccountsManager.tsx`: searchable/filterable account table with role/status filters, Add Accounts user dialog, Change password dialog for non-Administrator accounts, remove Accounts user confirmation, Administrator read-only notice, and school-managed password guidance (no self-service changes, email reset, or forced first-login change).
+- Navigation/admin dashboard: added "School accounts" menu entry under School Management and a "Manage school accounts" admin dashboard link; added audit action labels for account create/remove/password-change events.
+- Tests: added `test/school-account-actions.test.ts` (permission guards, validation, school-scoped creation, duplicate checks, accounts-only removal, password changes across all permitted roles, Administrator denial, cross-school denial, safe audit metadata) and `test/school-account-queries.test.ts`; expanded validation tests. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (44 files / 269 tests), production `pnpm build`, and live query/permission checks against the configured database.
+
 ### Shared UI and layout
 
 - Responsive `DashboardShell` with desktop sidebar, mobile slide-over navigation, backdrop, Escape handling, scroll lock, and independent scrolling.
@@ -191,7 +201,7 @@ Confirmed product decisions for Phase 6.5+:
 - Phase 4: complete (T4.1–T4.7)
 - Phase 5: complete (T5.1–T5.5)
 - Phase 6: complete (T6.1–T6.5)
-- Phase 6.5: in progress (T6.5.1–T6.5.7 complete; T6.5.8 pending)
+- Phase 6.5: complete (T6.5.1–T6.5.8 complete)
 - Phases 7–13: pending
 
 ### Completed this pass
@@ -203,3 +213,4 @@ Confirmed product decisions for Phase 6.5+:
 - T6.5.5 school-scoped module retrofit and guest preview: scoped academic/student/teacher queries, actions, and audit logs by active school, added school+role page guards and `super_admin` management support, wired real school-scoped admin dashboard summaries and active-school navigation/guest preview messaging, and pushed guest preview resolution to the designated `GUEST_PREVIEW_SCHOOL_CODE` school; verified with 37 test files / 213 tests, typecheck, lint, and production build.
 - T6.5.6 centralized permission matrix and guards: added `lib/auth/permissions.ts`, `lib/auth/guards.ts`, and school permission context/action wrappers; migrated page/action/navigation checks to permission-based `can()` guards, encoded role hierarchy, finance, attendance, results, history immutability, password authority, and guest read-only policy, disabled self-service password changes, and added matrix/guard/context tests (39 files / 232 tests, production build passing).
 - T6.5.7 multi-school seed and regression coverage: extracted testable credentials authorization into `lib/auth/authorize.ts`, expanded `lib/db/seed.ts` to idempotently seed two schools with all roles and linked people records (with `SEED_DEMO_PASSWORD` handling), re-ran migrations/seed against the configured database and verified backfill invariants and seeded logins, and added auth-authorize, password-authority, school-isolation, and guest-preview regression tests; verified with 42 test files / 252 tests, typecheck, lint, and production build.
+- T6.5.8 school-managed account provisioning: added `/users` school account management page/manager, permission-guarded school account queries/actions for creating/removing Accounts users and changing passwords for non-Administrator school accounts, shared validation schemas, audit logging/labels, navigation/admin links, and action/query/validation tests; verified with 44 test files / 269 tests, typecheck, lint, production build, and live database/permission checks.

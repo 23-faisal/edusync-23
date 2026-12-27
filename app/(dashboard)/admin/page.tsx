@@ -199,6 +199,9 @@ export default async function AdminPage() {
             <Button asChild variant="outline" size="sm">
               <Link href="/lists/teacher">Teacher directory</Link>
             </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/users">Manage school accounts</Link>
+            </Button>
           </CardContent>
         </Card>
       </div>

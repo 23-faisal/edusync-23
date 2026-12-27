@@ -60,6 +60,9 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   "school_admin.onboarded": "School administrator onboarded",
   "school_accounts_user.onboarded": "Accounts user onboarded",
   "admin.password_changed": "Administrator password changed",
+  "accounts_user.created": "Accounts user created",
+  "accounts_user.removed": "Accounts user removed",
+  "school_user.password_changed": "School account password changed",
 };
 
 export function formatAuditAction(action: string): string {

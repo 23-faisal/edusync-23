@@ -225,6 +225,17 @@ const MenuComponent = ({
       ],
     },
     {
+      title: "SCHOOL MANAGEMENT",
+      items: [
+        {
+          icon: Users,
+          label: "School accounts",
+          href: "/users",
+          permission: "account.accounts_user.manage",
+        },
+      ],
+    },
+    {
       title: "SUPER ADMIN",
       items: [
         {
