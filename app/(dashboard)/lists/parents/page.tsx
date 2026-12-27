@@ -1,43 +1,52 @@
-import { TeacherPagination } from "@/components/shared/Pagination";
-import ParentsTable from "@/components/shared/ParentsTable";
-import TableSearch from "@/components/shared/TableSearch";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Settings } from "lucide-react";
+
+import { PageHeader } from "@/components/shared/PageHeader";
+import { ParentsDirectoryTable } from "@/components/parents/ParentsDirectoryTable";
 import { Button } from "@/components/ui/button";
+import { getParentsWithDetails } from "@/lib/parents/queries";
 import { requireSchoolPermissionContext } from "@/lib/schools/context";
-import { ArrowDownWideNarrow, Funnel, ListFilterPlus } from "lucide-react";
 
-const ParentsListPage = async () => {
-  await requireSchoolPermissionContext("parent.directory.view");
-
-  return (
-    <div className=" rounded-md bg-white p-4 flex-1 m-4 ml-0 ">
-      {/* TOP */}
-      <div className="flex flex-col md:flex-row items-center justify-between ">
-        <div className="py-4 md:py-0 font-semibold ">All Parents</div>
-        <div className="flex flex-col md:flex-row  items-center gap-2 w-full md:w-auto">
-          <TableSearch />
-          <div className="flex items-center gap-4">
-            <Button className="bg-amber-300 hover:bg-amber-400">
-              <Funnel />
-            </Button>
-            <Button className="bg-amber-300 hover:bg-amber-400">
-              <ArrowDownWideNarrow />
-            </Button>
-            <Button className="bg-amber-300 hover:bg-amber-400">
-              <ListFilterPlus />
-            </Button>
-          </div>
-        </div>
-      </div>
-      {/* LIST */}
-      <div className="">
-        <ParentsTable />
-      </div>
-      {/* BOTTOM */}
-      <div className="">
-        <TeacherPagination />
-      </div>
-    </div>
-  );
+export const metadata: Metadata = {
+  title: "Parents | EduSync 23",
+  description:
+    "Browse parents and guardians with their linked students, contact details, and account status.",
 };
 
-export default ParentsListPage;
+export default async function ParentsListPage() {
+  const { schoolId } = await requireSchoolPermissionContext(
+    "parent.directory.view",
+  );
+  const parents = await getParentsWithDetails(schoolId);
+
+  return (
+    <div className="space-y-6 p-4">
+      <PageHeader
+        title="Parents"
+        description="Browse parents and guardians with their linked students, contact details, and account status."
+        actions={
+          <Button asChild size="sm">
+            <Link href="/parents">
+              <Settings aria-hidden="true" />
+              Manage parents
+            </Link>
+          </Button>
+        }
+      />
+      <ParentsDirectoryTable
+        parents={parents.map((parent) => ({
+          id: parent.id,
+          name: parent.name,
+          username: parent.username,
+          email: parent.email,
+          userIsActive: parent.userIsActive,
+          phone: parent.phone,
+          occupation: parent.occupation,
+          address: parent.address,
+          children: parent.children,
+        }))}
+      />
+    </div>
+  );
+}
