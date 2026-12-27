@@ -41,6 +41,33 @@ describe("super admin guard", () => {
     );
   });
 
+  it("rejects a super admin when the specific permission is not granted", async () => {
+    requireUser.mockResolvedValueOnce({
+      id: "super-1",
+      role: "super_admin",
+      schoolId: null,
+      isGuest: false,
+    });
+
+    await expect(requireSuperAdmin("history.delete")).rejects.toThrow(
+      SUPER_ADMIN_ONLY_MESSAGE,
+    );
+  });
+
+  it("allows a super admin to invoke the Admin password permission", async () => {
+    const actor = {
+      id: "super-1",
+      role: "super_admin",
+      schoolId: null,
+      isGuest: false,
+    };
+    requireUser.mockResolvedValueOnce(actor);
+
+    await expect(
+      requireSuperAdmin("account.password.change_admin"),
+    ).resolves.toBe(actor);
+  });
+
   it("rejects unauthenticated callers", async () => {
     requireUser.mockRejectedValueOnce(new Error("NEXT_REDIRECT:/sign-in"));
 

@@ -469,7 +469,7 @@ export async function changeAdminPasswordAction(
   _previousState: AcademicFormState,
   formData: FormData,
 ): Promise<AcademicFormState> {
-  const actor = await requireSuperAdmin();
+  const actor = await requireSuperAdmin("account.password.change_admin");
   const parsed = changeAdminPasswordSchema.safeParse({
     userId: getFormString(formData, "userId"),
     password: getFormString(formData, "password"),

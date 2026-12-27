@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 
 import Link from "next/link";
 
-import { ChangePasswordForm } from "./change-password-form";
 import {
   Card,
   CardContent,
@@ -11,7 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { requireUser } from "@/lib/auth/session";
+import { requirePermission } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
   title: "Settings | EduSync 23",
@@ -19,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 export default async function SettingsPage() {
-  const user = await requireUser();
+  const user = await requirePermission("account.profile.view");
 
   return (
     <div className="space-y-4 p-4">
@@ -32,10 +31,10 @@ export default async function SettingsPage() {
 
       <Card className="max-w-xl bg-white">
         <CardHeader>
-          <CardTitle>Change password</CardTitle>
+          <CardTitle>Password management</CardTitle>
           <CardDescription>
-            Enter your current password and choose a new one. Accounts are
-            created by school administrators.
+            Passwords are managed by authorized school administrators. Contact
+            your school office to have your password changed.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -43,14 +42,17 @@ export default async function SettingsPage() {
             <div className="space-y-3 text-sm text-muted-foreground">
               <p>
                 You are browsing in guest preview mode. Sign in with a real
-                account to change your password.
+                account to view your profile and school-managed settings.
               </p>
               <Button asChild variant="outline">
                 <Link href="/sign-in">Sign in</Link>
               </Button>
             </div>
           ) : (
-            <ChangePasswordForm />
+            <p className="text-sm text-muted-foreground">
+              Self-service password changes are disabled. Your Administrator
+              can set a new password for you.
+            </p>
           )}
         </CardContent>
       </Card>

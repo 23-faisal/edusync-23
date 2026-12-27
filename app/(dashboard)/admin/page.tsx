@@ -24,7 +24,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { getAdminDashboardSummary } from "@/lib/dashboard/queries";
-import { requireSchoolRoleContext } from "@/lib/schools/context";
+import { requireSchoolPermissionContext } from "@/lib/schools/context";
 
 export const metadata: Metadata = {
   title: "School Dashboard | EduSync 23",
@@ -33,10 +33,9 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminPage() {
-  const { school, schoolId, isGuest } = await requireSchoolRoleContext([
-    "admin",
-    "super_admin",
-  ]);
+  const { school, schoolId, isGuest } = await requireSchoolPermissionContext(
+    "school.dashboard.view",
+  );
   const summary = await getAdminDashboardSummary(schoolId);
 
   const stats = [

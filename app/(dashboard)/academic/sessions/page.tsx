@@ -4,12 +4,11 @@ import { AcademicSessionsManager } from "@/components/academic/AcademicSessionsM
 import { ReadOnlyNotice } from "@/components/academic/FormHelpers";
 import { PageHeader } from "@/components/shared/PageHeader";
 import {
-  ACADEMIC_VIEW_ROLES,
   canManageAcademics,
   READ_ONLY_NOTICE,
 } from "@/lib/academic/access";
 import { getAcademicSessions } from "@/lib/academic/queries";
-import { requireSchoolRoleContext } from "@/lib/schools/context";
+import { requireSchoolPermissionContext } from "@/lib/schools/context";
 
 export const metadata: Metadata = {
   title: "Academic Sessions | EduSync 23",
@@ -18,8 +17,8 @@ export const metadata: Metadata = {
 };
 
 export default async function AcademicSessionsPage() {
-  const { user, schoolId } = await requireSchoolRoleContext(
-    ACADEMIC_VIEW_ROLES,
+  const { user, schoolId } = await requireSchoolPermissionContext(
+    "academic.view",
   );
   const canManage = canManageAcademics(user);
   const sessions = await getAcademicSessions(schoolId);

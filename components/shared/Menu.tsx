@@ -26,42 +26,46 @@ import {
   UserRound,
   Users,
   Users2,
+  type LucideIcon,
 } from "lucide-react";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { can, type Permission } from "@/lib/auth/permissions";
 import { getDashboardPathForRole } from "@/lib/auth/redirect";
 import { USER_ROLES } from "@/lib/auth/roles";
 import type { UserRole } from "@/lib/db/schema/auth";
 
-const ALL_ROLES: UserRole[] = [...USER_ROLES];
-const SCHOOL_STAFF_ROLES: UserRole[] = [
-  "admin",
-  "super_admin",
-  "class_teacher",
-  "teacher",
-];
-const STUDENT_DIRECTORY_ROLES: UserRole[] = [
-  ...SCHOOL_STAFF_ROLES,
-  "accounts",
-];
-const SUPER_ADMIN_ROLES: UserRole[] = ["super_admin"];
 const DASHBOARD_ROOT_PATHS = new Set(
   USER_ROLES.map((role) => getDashboardPathForRole(role)),
 );
 
+type MenuItem = {
+  icon: LucideIcon;
+  label: string;
+  href: string;
+  permission: Permission;
+};
+
+type MenuSection = {
+  title: string;
+  items: MenuItem[];
+};
+
 const MenuComponent = ({
   role,
+  isGuest = false,
   onNavigate,
 }: {
   role: UserRole;
+  isGuest?: boolean;
   onNavigate?: () => void;
 }) => {
   const pathname = usePathname();
   const homeHref = getDashboardPathForRole(role);
 
-  const menuSections = [
+  const menuSections: MenuSection[] = [
     {
       title: "MENU",
       items: [
@@ -69,91 +73,91 @@ const MenuComponent = ({
           icon: Home,
           label: "Home",
           href: homeHref,
-          visible: ALL_ROLES,
+          permission: "dashboard.view",
         },
         {
           icon: GraduationCap,
           label: "Teachers",
           href: "/lists/teacher",
-          visible: SCHOOL_STAFF_ROLES,
+          permission: "teacher.view",
         },
         {
           icon: Users,
           label: "Students",
           href: "/lists/students",
-          visible: STUDENT_DIRECTORY_ROLES,
+          permission: "student.directory.view",
         },
         {
           icon: Users2,
           label: "Parents",
           href: "/lists/parents",
-          visible: SCHOOL_STAFF_ROLES,
+          permission: "parent.directory.view",
         },
         {
           icon: Book,
           label: "Subjects",
           href: "/lists/subjects",
-          visible: SCHOOL_STAFF_ROLES,
+          permission: "academic.view",
         },
         {
           icon: Presentation,
           label: "Classes",
           href: "/lists/classes",
-          visible: SCHOOL_STAFF_ROLES,
+          permission: "academic.view",
         },
         {
           icon: Dices,
           label: "Lessons",
           href: "/lists/lessons",
-          visible: SCHOOL_STAFF_ROLES,
+          permission: "academic.view",
         },
         {
           icon: ClipboardPen,
           label: "Exams",
           href: "/lists/exams",
-          visible: ALL_ROLES,
+          permission: "exam.view",
         },
         {
           icon: NotebookPen,
           label: "Results",
           href: "/lists/result",
-          visible: ALL_ROLES,
+          permission: "result.view",
         },
         {
           icon: NotebookPen,
           label: "Assignments",
           href: "/lists/assignments",
-          visible: ALL_ROLES,
+          permission: "assignment.view",
         },
         {
           icon: CalendarCheck,
           label: "Attendance",
           href: "/lists/attendances",
-          visible: ALL_ROLES,
+          permission: "attendance.view",
         },
         {
           icon: CalendarRange,
           label: "Events",
           href: "/lists/events",
-          visible: ALL_ROLES,
+          permission: "event.view",
         },
         {
           icon: Calendar1,
           label: "Calendar",
           href: "/lists/calendar",
-          visible: ALL_ROLES,
+          permission: "calendar.view",
         },
         {
           icon: MessageSquareMore,
           label: "Messages",
           href: "/lists/message",
-          visible: ALL_ROLES,
+          permission: "message.view",
         },
         {
           icon: Megaphone,
           label: "Announcements",
           href: "/lists/announcements",
-          visible: ALL_ROLES,
+          permission: "announcement.view",
         },
       ],
     },
@@ -164,37 +168,37 @@ const MenuComponent = ({
           icon: CalendarClock,
           label: "Sessions",
           href: "/academic/sessions",
-          visible: SCHOOL_STAFF_ROLES,
+          permission: "academic.view",
         },
         {
           icon: School,
           label: "Manage classes",
           href: "/academic/classes",
-          visible: SCHOOL_STAFF_ROLES,
+          permission: "academic.view",
         },
         {
           icon: Layers,
           label: "Sections",
           href: "/academic/sections",
-          visible: SCHOOL_STAFF_ROLES,
+          permission: "academic.view",
         },
         {
           icon: BookOpen,
           label: "Manage subjects",
           href: "/academic/subjects",
-          visible: SCHOOL_STAFF_ROLES,
+          permission: "academic.view",
         },
         {
           icon: ClipboardList,
           label: "Assignments",
           href: "/academic/assignments",
-          visible: SCHOOL_STAFF_ROLES,
+          permission: "academic.view",
         },
         {
           icon: Clock,
           label: "Class routine",
           href: "/academic/routine",
-          visible: SCHOOL_STAFF_ROLES,
+          permission: "academic.view",
         },
       ],
     },
@@ -205,7 +209,7 @@ const MenuComponent = ({
           icon: UserPlus,
           label: "Manage students",
           href: "/students",
-          visible: SCHOOL_STAFF_ROLES,
+          permission: "student.view",
         },
       ],
     },
@@ -216,7 +220,7 @@ const MenuComponent = ({
           icon: GraduationCap,
           label: "Manage teachers",
           href: "/teachers",
-          visible: SCHOOL_STAFF_ROLES,
+          permission: "teacher.view",
         },
       ],
     },
@@ -227,13 +231,13 @@ const MenuComponent = ({
           icon: Building2,
           label: "Schools",
           href: "/super-admin/schools",
-          visible: SUPER_ADMIN_ROLES,
+          permission: "platform.schools.view",
         },
         {
           icon: History,
           label: "Global history",
           href: "/super-admin/history",
-          visible: SUPER_ADMIN_ROLES,
+          permission: "platform.history.view",
         },
       ],
     },
@@ -244,13 +248,13 @@ const MenuComponent = ({
           icon: UserRound,
           label: "Profile",
           href: "/profile",
-          visible: ALL_ROLES,
+          permission: "account.profile.view",
         },
         {
           icon: Settings,
           label: "Settings",
           href: "/settings",
-          visible: ALL_ROLES,
+          permission: "account.profile.view",
         },
       ],
     },
@@ -261,7 +265,9 @@ const MenuComponent = ({
       {menuSections
         .map((section) => ({
           ...section,
-          items: section.items.filter((item) => item.visible.includes(role)),
+          items: section.items.filter((item) =>
+            can({ role, isGuest }, item.permission),
+          ),
         }))
         .filter((section) => section.items.length > 0)
         .map((section) => (

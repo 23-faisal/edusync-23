@@ -1,12 +1,11 @@
 import { PagePlaceholder } from "@/components/shared/PagePlaceholder";
 import { getRoleLabel } from "@/lib/auth/roles";
-import { requireSchoolRoleContext } from "@/lib/schools/context";
+import { requireSchoolPermissionContext } from "@/lib/schools/context";
 
 export default async function TeacherDashboardPage() {
-  const { user, school } = await requireSchoolRoleContext([
-    "class_teacher",
-    "teacher",
-  ]);
+  const { user, school } = await requireSchoolPermissionContext(
+    "school.teacher_dashboard.view",
+  );
 
   return (
     <PagePlaceholder

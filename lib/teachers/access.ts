@@ -1,6 +1,10 @@
 import "server-only";
 
-import { requireRole } from "@/lib/auth/session";
+import {
+  can,
+  PermissionDeniedError,
+  rolesWithPermission,
+} from "@/lib/auth/permissions";
 import type { UserRole } from "@/lib/db/schema/auth";
 import {
   requireSchoolActionContext,
@@ -14,29 +18,28 @@ export const TEACHER_GUEST_READ_ONLY_MESSAGE =
 export const TEACHER_READ_ONLY_NOTICE =
   "You have read-only access to teacher records.";
 
-export const TEACHER_VIEW_ROLES: readonly UserRole[] = [
-  "admin",
-  "super_admin",
-  "class_teacher",
-  "teacher",
-];
+export const TEACHER_VIEW_ROLES: readonly UserRole[] =
+  rolesWithPermission("teacher.view");
+
+export const TEACHER_DIRECTORY_ROLES: readonly UserRole[] =
+  rolesWithPermission("teacher.view");
 
 export function canManageTeachers(user: {
   role: UserRole;
   isGuest?: boolean;
 }): boolean {
-  return (
-    (user.role === "admin" || user.role === "super_admin") &&
-    !user.isGuest
-  );
+  return can(user, "teacher.manage");
 }
 
 export async function requireTeacherManager(): Promise<ScopedActor | null> {
-  await requireRole(["admin", "super_admin"]);
   const context = await requireSchoolActionContext();
 
   if (context.isGuest) {
     return null;
+  }
+
+  if (!can(context.user, "teacher.manage")) {
+    throw new PermissionDeniedError("teacher.manage");
   }
 
   return toScopedActor(context);

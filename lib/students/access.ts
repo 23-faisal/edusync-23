@@ -1,6 +1,10 @@
 import "server-only";
 
-import { requireRole } from "@/lib/auth/session";
+import {
+  can,
+  PermissionDeniedError,
+  rolesWithPermission,
+} from "@/lib/auth/permissions";
 import type { UserRole } from "@/lib/db/schema/auth";
 import {
   requireSchoolActionContext,
@@ -14,34 +18,28 @@ export const STUDENT_GUEST_READ_ONLY_MESSAGE =
 export const STUDENT_READ_ONLY_NOTICE =
   "You have read-only access to student records.";
 
-export const STUDENT_VIEW_ROLES: readonly UserRole[] = [
-  "admin",
-  "super_admin",
-  "class_teacher",
-  "teacher",
-];
+export const STUDENT_VIEW_ROLES: readonly UserRole[] =
+  rolesWithPermission("student.view");
 
-export const STUDENT_DIRECTORY_ROLES: readonly UserRole[] = [
-  ...STUDENT_VIEW_ROLES,
-  "accounts",
-];
+export const STUDENT_DIRECTORY_ROLES: readonly UserRole[] =
+  rolesWithPermission("student.directory.view");
 
 export function canManageStudents(user: {
   role: UserRole;
   isGuest?: boolean;
 }): boolean {
-  return (
-    (user.role === "admin" || user.role === "super_admin") &&
-    !user.isGuest
-  );
+  return can(user, "student.manage");
 }
 
 export async function requireStudentManager(): Promise<ScopedActor | null> {
-  await requireRole(["admin", "super_admin"]);
   const context = await requireSchoolActionContext();
 
   if (context.isGuest) {
     return null;
+  }
+
+  if (!can(context.user, "student.manage")) {
+    throw new PermissionDeniedError("student.manage");
   }
 
   return toScopedActor(context);

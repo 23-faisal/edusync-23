@@ -6,10 +6,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { getRoleLabel } from "@/lib/auth/roles";
-import { requireUser } from "@/lib/auth/session";
+import { requirePermission } from "@/lib/auth/guards";
 
 export default async function ProfilePage() {
-  const user = await requireUser();
+  const user = await requirePermission("account.profile.view");
 
   return (
     <div className="p-4">

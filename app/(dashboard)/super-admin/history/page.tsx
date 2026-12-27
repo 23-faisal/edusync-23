@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { AuditLogTable } from "@/components/schools/AuditLogTable";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { requireRole } from "@/lib/auth/session";
+import { requirePermission } from "@/lib/auth/guards";
 import { getGlobalAuditLogs } from "@/lib/schools/management-queries";
 
 export const metadata: Metadata = {
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default async function SuperAdminHistoryPage() {
-  await requireRole("super_admin");
+  await requirePermission("platform.history.view");
   const logs = await getGlobalAuditLogs(500);
 
   return (

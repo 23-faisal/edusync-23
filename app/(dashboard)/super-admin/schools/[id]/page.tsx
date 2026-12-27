@@ -37,7 +37,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { getRoleLabel } from "@/lib/auth/roles";
-import { requireRole } from "@/lib/auth/session";
+import { requirePermission } from "@/lib/auth/guards";
 import {
   formatSchoolDateTime,
   formatSchoolStatus,
@@ -80,7 +80,7 @@ export default async function SuperAdminSchoolDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireRole("super_admin");
+  await requirePermission("platform.schools.view");
   const { id } = await params;
   const school = await getManagedSchoolById(id);
 

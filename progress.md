@@ -1,12 +1,12 @@
 # EduSync 23 — Development Progress
 
-_Last updated: 2026-12-26_
+_Last updated: 2026-12-27_
 
 ## Current Project Status
 
-**Phase:** Phase 6.5 — Multi-School and Role Foundation (retrofit) in progress; T6.5.1–T6.5.5 complete, next is T6.5.6 centralized permission matrix.
+**Phase:** Phase 6.5 — Multi-School and Role Foundation (retrofit) in progress; T6.5.1–T6.5.6 complete, next is T6.5.7 seed/demo and isolation regression coverage.
 
-Completed through **T6.5.5**:
+Completed through **T6.5.6**:
 
 - Phase 0 — Audit, documentation/config cleanup, dependencies, env validation, test tooling.
 - Phase 1 — PostgreSQL + Drizzle schemas, generated migrations `drizzle/0000`–`0008`, and idempotent seed script; migrations applied and seed verified live against the configured Neon PostgreSQL database.
@@ -117,6 +117,14 @@ Confirmed product decisions for Phase 6.5+:
 - Dashboard/navigation: `/admin` now renders real school-scoped summary counts, role dashboards identify the active school, the top bar shows the active school for every signed-in/guest role, guest banner names the preview school, and the sidebar directory visibility matches all seven roles.
 - Tests: added guest-preview env/context coverage, role-access matrix checks, and school-scoping mutation tests; updated query tests for school IDs. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (37 files / 213 tests), and production `pnpm build`.
 
+### Central permission matrix and server-side guards (T6.5.6)
+
+- Added `lib/auth/permissions.ts`: a typed, centralized `PERMISSION_DEFINITIONS` matrix with `can()`, `canAny()`, `canAll()`, `permissionsForActor()`, `rolesWithPermission()`, `getGuestPreviewPermissions()`, and `PermissionDeniedError`. It covers platform schools/history, school dashboards, academic/student/teacher/parent modules, attendance/staff attendance/absence alerts/parent contact, draft/published results and publication, read-only Admin finance vs Accounts mutations, receipts, account provisioning, password hierarchy (Admin changes school users, Super Admin changes Admins, self-service disabled), append-only history (no update/delete for any role), and guest read-only behavior.
+- Added `lib/auth/guards.ts` (`requirePermission`, `requirePermissionOrThrow`) and `requireSchoolPermissionContext` / `requireSchoolPermissionActionContext` in `lib/schools/context.ts`; refactored `requireSuperAdmin` to check the permission matrix and applied the specific Admin-password permission to `changeAdminPasswordAction`.
+- Refactored academic/student/teacher access helpers, all dashboard/academic/student/teacher/list/profile/settings/super-admin pages, and shared menu visibility to use `can()` or permission guards instead of role lists. Guest preview inherits only read-only permissions; all write permissions are denied.
+- Disabled self-service password change in the settings page and server action (`account.password.change_self` has no grant), replacing the form with school-managed password guidance and removed the unused self-service form component.
+- Tests: added `test/permissions.test.ts` and `test/auth-guards.test.ts`, expanded role-access, school-context, and super-admin guard tests; verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (39 files / 232 tests), and production `pnpm build`.
+
 ### Shared UI and layout
 
 - Responsive `DashboardShell` with desktop sidebar, mobile slide-over navigation, backdrop, Escape handling, scroll lock, and independent scrolling.
@@ -172,7 +180,7 @@ Confirmed product decisions for Phase 6.5+:
 - Phase 4: complete (T4.1–T4.7)
 - Phase 5: complete (T5.1–T5.5)
 - Phase 6: complete (T6.1–T6.5)
-- Phase 6.5: in progress (T6.5.1–T6.5.5 complete; T6.5.6–T6.5.8 pending)
+- Phase 6.5: in progress (T6.5.1–T6.5.6 complete; T6.5.7–T6.5.8 pending)
 - Phases 7–13: pending
 
 ### Completed this pass
@@ -182,3 +190,4 @@ Confirmed product decisions for Phase 6.5+:
 - T6.5.3 school context and tenant isolation foundation: added `users_school_membership_check` constraint and migration `0010` (applied live), `lib/schools/access.ts` and `lib/schools/scope.ts` helpers for cross-school denial/scoped queries/inserts, `lib/schools/context.ts` active-school context for pages/actions, Super Admin active-school cookie switcher in the dashboard top bar, `/access-denied` page, and expanded tests (31 files / 167 tests, 38-route production build).
 - T6.5.4 Super Admin school management: added school validation/guards/management queries and transactional actions for create/edit/suspend/reactivate school, onboard Administrator/Accounts users with per-school unique usernames/emails and hashed passwords, Administrator-only password changes, cross-school overview, school detail, and global/per-school audit history pages plus Super Admin navigation; verified with 35 test files / 197 tests, typecheck, lint, production build (new `/super-admin/schools`, `/super-admin/schools/[id]`, `/super-admin/history` routes), and read-only live database queries.
 - T6.5.5 school-scoped module retrofit and guest preview: scoped academic/student/teacher queries, actions, and audit logs by active school, added school+role page guards and `super_admin` management support, wired real school-scoped admin dashboard summaries and active-school navigation/guest preview messaging, and pushed guest preview resolution to the designated `GUEST_PREVIEW_SCHOOL_CODE` school; verified with 37 test files / 213 tests, typecheck, lint, and production build.
+- T6.5.6 centralized permission matrix and guards: added `lib/auth/permissions.ts`, `lib/auth/guards.ts`, and school permission context/action wrappers; migrated page/action/navigation checks to permission-based `can()` guards, encoded role hierarchy, finance, attendance, results, history immutability, password authority, and guest read-only policy, disabled self-service password changes, and added matrix/guard/context tests (39 files / 232 tests, production build passing).

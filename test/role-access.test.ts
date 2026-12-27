@@ -4,6 +4,7 @@ import {
   canManageAcademics,
   requireAcademicManager,
 } from "@/lib/academic/access";
+import { PermissionDeniedError } from "@/lib/auth/permissions";
 import {
   canManageStudents,
   requireStudentManager,
@@ -16,12 +17,7 @@ import {
   TEACHER_VIEW_ROLES,
 } from "@/lib/teachers/access";
 
-const requireRole = vi.hoisted(() => vi.fn());
 const requireSchoolActionContext = vi.hoisted(() => vi.fn());
-
-vi.mock("@/lib/auth/session", () => ({
-  requireRole,
-}));
 
 vi.mock("@/lib/schools/context", () => ({
   requireSchoolActionContext,
@@ -112,27 +108,42 @@ describe("school module role access", () => {
   ])(
     "returns a school-scoped actor for %s managers and blocks guests",
     async (_label, requireManager) => {
-      requireRole.mockResolvedValueOnce({ role: "admin" });
       requireSchoolActionContext.mockResolvedValueOnce(contextFor("admin"));
 
       const actor = await requireManager();
 
-      expect(requireRole).toHaveBeenCalledWith(["admin", "super_admin"]);
       expect(actor).toMatchObject({
         id: "admin-1",
         schoolId: SCHOOL_ID,
       });
 
-      requireRole.mockResolvedValueOnce({ role: "admin" });
-      requireSchoolActionContext.mockResolvedValueOnce(contextFor("admin", true));
+      requireSchoolActionContext.mockResolvedValueOnce(
+        contextFor("admin", true),
+      );
 
       await expect(requireManager()).resolves.toBeNull();
     },
   );
 
+  it.each([
+    ["academic", requireAcademicManager],
+    ["student", requireStudentManager],
+    ["teacher", requireTeacherManager],
+  ])(
+    "rejects unauthorized non-guest callers for %s management",
+    async (_label, requireManager) => {
+      requireSchoolActionContext.mockResolvedValueOnce(contextFor("teacher"));
+
+      await expect(requireManager()).rejects.toBeInstanceOf(
+        PermissionDeniedError,
+      );
+    },
+  );
+
   it("lets super admins manage the active school with that school scope", async () => {
-    requireRole.mockResolvedValueOnce({ role: "super_admin" });
-    requireSchoolActionContext.mockResolvedValueOnce(contextFor("super_admin"));
+    requireSchoolActionContext.mockResolvedValueOnce(
+      contextFor("super_admin"),
+    );
 
     const actor = await requireAcademicManager();
 

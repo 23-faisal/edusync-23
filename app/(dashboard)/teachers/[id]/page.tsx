@@ -22,11 +22,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { formatAcademicDate } from "@/lib/academic/display";
-import { requireSchoolRoleContext } from "@/lib/schools/context";
+import { requireSchoolPermissionContext } from "@/lib/schools/context";
 import {
   canManageTeachers,
   TEACHER_READ_ONLY_NOTICE,
-  TEACHER_VIEW_ROLES,
 } from "@/lib/teachers/access";
 import {
   formatTeacherStatus,
@@ -48,8 +47,8 @@ export default async function TeacherProfilePage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { user, schoolId } = await requireSchoolRoleContext(
-    TEACHER_VIEW_ROLES,
+  const { user, schoolId } = await requireSchoolPermissionContext(
+    "teacher.view",
   );
   const { id } = await params;
   const teacher = await getTeacherById(schoolId, id);

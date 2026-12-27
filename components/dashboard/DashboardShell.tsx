@@ -89,7 +89,7 @@ export function DashboardShell({
           aria-label="Primary navigation"
           className="flex-1 overflow-y-auto px-3 py-4"
         >
-          <MenuComponent role={user.role} />
+          <MenuComponent role={user.role} isGuest={user.isGuest} />
         </nav>
       </aside>
 
@@ -130,6 +130,7 @@ export function DashboardShell({
         <nav className="flex-1 overflow-y-auto px-3 py-4">
           <MenuComponent
             role={user.role}
+            isGuest={user.isGuest}
             onNavigate={() => setIsMobileMenuOpen(false)}
           />
         </nav>

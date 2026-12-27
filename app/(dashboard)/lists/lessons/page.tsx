@@ -5,15 +5,12 @@ import { Settings } from "lucide-react";
 import { LessonsDataTable } from "@/components/shared/LessonsDataTable";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
-import {
-  ACADEMIC_VIEW_ROLES,
-  canManageAcademics,
-} from "@/lib/academic/access";
+import { canManageAcademics } from "@/lib/academic/access";
 import {
   getClassesWithDetails,
   getRoutineEntriesWithDetails,
 } from "@/lib/academic/queries";
-import { requireSchoolRoleContext } from "@/lib/schools/context";
+import { requireSchoolPermissionContext } from "@/lib/schools/context";
 
 export const metadata: Metadata = {
   title: "Lessons | EduSync 23",
@@ -22,8 +19,8 @@ export const metadata: Metadata = {
 };
 
 export default async function LessonsListPage() {
-  const { user, schoolId } = await requireSchoolRoleContext(
-    ACADEMIC_VIEW_ROLES,
+  const { user, schoolId } = await requireSchoolPermissionContext(
+    "academic.view",
   );
   const [lessons, classes] = await Promise.all([
     getRoutineEntriesWithDetails(schoolId),

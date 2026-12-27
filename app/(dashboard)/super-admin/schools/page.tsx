@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { SchoolsManager } from "@/components/schools/SchoolsManager";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { requireRole } from "@/lib/auth/session";
+import { requirePermission } from "@/lib/auth/guards";
 import { getManagedSchools } from "@/lib/schools/management-queries";
 
 export const metadata: Metadata = {
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default async function SuperAdminSchoolsPage() {
-  await requireRole("super_admin");
+  await requirePermission("platform.schools.view");
   const schools = await getManagedSchools();
 
   return (

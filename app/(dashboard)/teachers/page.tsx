@@ -6,11 +6,10 @@ import { ReadOnlyNotice } from "@/components/academic/FormHelpers";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { TeachersManager } from "@/components/teachers/TeachersManager";
 import { Button } from "@/components/ui/button";
-import { requireSchoolRoleContext } from "@/lib/schools/context";
+import { requireSchoolPermissionContext } from "@/lib/schools/context";
 import {
   canManageTeachers,
   TEACHER_READ_ONLY_NOTICE,
-  TEACHER_VIEW_ROLES,
 } from "@/lib/teachers/access";
 import { getTeachersWithDetails } from "@/lib/teachers/queries";
 
@@ -21,8 +20,8 @@ export const metadata: Metadata = {
 };
 
 export default async function TeachersPage() {
-  const { user, schoolId } = await requireSchoolRoleContext(
-    TEACHER_VIEW_ROLES,
+  const { user, schoolId } = await requireSchoolPermissionContext(
+    "teacher.view",
   );
   const canManage = canManageTeachers(user);
   const teachers = await getTeachersWithDetails(schoolId);

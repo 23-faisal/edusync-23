@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { PermissionDeniedError } from "@/lib/auth/permissions";
 import {
   getOptionalSchoolContext,
   requireSchoolActionContext,
   requireSchoolContext,
+  requireSchoolPermissionActionContext,
+  requireSchoolPermissionContext,
   requireSchoolRoleContext,
 } from "@/lib/schools/context";
 import { ACTIVE_SCHOOL_COOKIE_NAME } from "@/lib/schools/constants";
@@ -70,6 +73,14 @@ const superAdmin = {
   username: "super",
   role: "super_admin" as const,
   schoolId: null,
+};
+const teacherA = {
+  id: "teacher-a",
+  name: "Teacher A",
+  email: "teacher-a@example.com",
+  username: "teacher-a",
+  role: "teacher" as const,
+  schoolId: SCHOOL_A,
 };
 const guestUser = {
   id: "guest-user",
@@ -277,6 +288,45 @@ describe("school context helpers", () => {
     const context = await requireSchoolRoleContext(["admin"]);
     expect(context.isGuest).toBe(true);
     expect(context.schoolId).toBe(SCHOOL_A);
+  });
+
+  it("enforces permission-based page guards using the active school", async () => {
+    mockedRequireUser.mockResolvedValueOnce(adminA);
+    mockSchoolLookup([schoolA]);
+
+    const allowed = await requireSchoolPermissionContext("academic.manage");
+    expect(allowed.schoolId).toBe(SCHOOL_A);
+
+    mockedRequireUser.mockResolvedValueOnce(teacherA);
+    mockSchoolLookup([schoolA]);
+
+    await expect(
+      requireSchoolPermissionContext("academic.manage"),
+    ).rejects.toThrow("NEXT_REDIRECT:/teacher");
+  });
+
+  it("enforces permission-based action guards and keeps guest actions read-only", async () => {
+    mockedGetOptionalUser.mockResolvedValueOnce(teacherA);
+    mockSchoolLookup([schoolA]);
+
+    await expect(
+      requireSchoolPermissionActionContext("academic.manage"),
+    ).rejects.toBeInstanceOf(PermissionDeniedError);
+
+    mockedGetOptionalUser.mockResolvedValueOnce(guestUser);
+    mockSchoolLookup([schoolA]);
+
+    const readContext = await requireSchoolPermissionActionContext(
+      "academic.view",
+    );
+    expect(readContext.isGuest).toBe(true);
+
+    mockedGetOptionalUser.mockResolvedValueOnce(guestUser);
+    mockSchoolLookup([schoolA]);
+
+    await expect(
+      requireSchoolPermissionActionContext("academic.manage"),
+    ).rejects.toBeInstanceOf(PermissionDeniedError);
   });
 
 });

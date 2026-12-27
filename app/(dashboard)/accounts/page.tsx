@@ -1,8 +1,10 @@
 import { PagePlaceholder } from "@/components/shared/PagePlaceholder";
-import { requireSchoolRoleContext } from "@/lib/schools/context";
+import { requireSchoolPermissionContext } from "@/lib/schools/context";
 
 export default async function AccountsDashboardPage() {
-  const { user, school } = await requireSchoolRoleContext("accounts");
+  const { user, school } = await requireSchoolPermissionContext(
+    "school.accounts_dashboard.view",
+  );
 
   return (
     <PagePlaceholder

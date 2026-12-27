@@ -4,7 +4,6 @@ import { AcademicAssignmentsManager } from "@/components/academic/AcademicAssign
 import { ReadOnlyNotice } from "@/components/academic/FormHelpers";
 import { PageHeader } from "@/components/shared/PageHeader";
 import {
-  ACADEMIC_VIEW_ROLES,
   canManageAcademics,
   READ_ONLY_NOTICE,
 } from "@/lib/academic/access";
@@ -16,7 +15,7 @@ import {
   getTeacherAssignmentsWithDetails,
   getTeacherOptions,
 } from "@/lib/academic/queries";
-import { requireSchoolRoleContext } from "@/lib/schools/context";
+import { requireSchoolPermissionContext } from "@/lib/schools/context";
 
 export const metadata: Metadata = {
   title: "Assignments | EduSync 23",
@@ -25,8 +24,8 @@ export const metadata: Metadata = {
 };
 
 export default async function AcademicAssignmentsPage() {
-  const { user, schoolId } = await requireSchoolRoleContext(
-    ACADEMIC_VIEW_ROLES,
+  const { user, schoolId } = await requireSchoolPermissionContext(
+    "academic.view",
   );
   const canManage = canManageAcademics(user);
   const [

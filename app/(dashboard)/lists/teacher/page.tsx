@@ -5,8 +5,8 @@ import { Settings } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { TeachersDirectoryTable } from "@/components/teachers/TeachersDirectoryTable";
 import { Button } from "@/components/ui/button";
-import { requireSchoolRoleContext } from "@/lib/schools/context";
 import { TEACHER_VIEW_ROLES } from "@/lib/teachers/access";
+import { requireSchoolPermissionContext } from "@/lib/schools/context";
 import { getTeachersWithDetails } from "@/lib/teachers/queries";
 
 export const metadata: Metadata = {
@@ -16,8 +16,8 @@ export const metadata: Metadata = {
 };
 
 export default async function TeachersListPage() {
-  const { user, schoolId } = await requireSchoolRoleContext(
-    TEACHER_VIEW_ROLES,
+  const { user, schoolId } = await requireSchoolPermissionContext(
+    "teacher.view",
   );
   const teachers = await getTeachersWithDetails(schoolId);
   const canViewProfiles = TEACHER_VIEW_ROLES.includes(user.role);

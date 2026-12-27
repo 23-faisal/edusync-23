@@ -16,11 +16,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { formatAcademicDate } from "@/lib/academic/display";
-import { requireSchoolRoleContext } from "@/lib/schools/context";
+import { requireSchoolPermissionContext } from "@/lib/schools/context";
 import {
   canManageStudents,
   STUDENT_READ_ONLY_NOTICE,
-  STUDENT_VIEW_ROLES,
 } from "@/lib/students/access";
 import {
   formatStudentStatus,
@@ -42,8 +41,8 @@ export default async function StudentProfilePage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { user, schoolId } = await requireSchoolRoleContext(
-    STUDENT_VIEW_ROLES,
+  const { user, schoolId } = await requireSchoolPermissionContext(
+    "student.view",
   );
   const { id } = await params;
   const student = await getStudentById(schoolId, id);

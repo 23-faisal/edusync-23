@@ -4,12 +4,11 @@ import { ReadOnlyNotice } from "@/components/academic/FormHelpers";
 import { AcademicSubjectsManager } from "@/components/academic/AcademicSubjectsManager";
 import { PageHeader } from "@/components/shared/PageHeader";
 import {
-  ACADEMIC_VIEW_ROLES,
   canManageAcademics,
   READ_ONLY_NOTICE,
 } from "@/lib/academic/access";
 import { getSubjectsWithDetails } from "@/lib/academic/queries";
-import { requireSchoolRoleContext } from "@/lib/schools/context";
+import { requireSchoolPermissionContext } from "@/lib/schools/context";
 
 export const metadata: Metadata = {
   title: "Subjects | EduSync 23",
@@ -17,8 +16,8 @@ export const metadata: Metadata = {
 };
 
 export default async function AcademicSubjectsPage() {
-  const { user, schoolId } = await requireSchoolRoleContext(
-    ACADEMIC_VIEW_ROLES,
+  const { user, schoolId } = await requireSchoolPermissionContext(
+    "academic.view",
   );
   const canManage = canManageAcademics(user);
   const subjects = await getSubjectsWithDetails(schoolId);

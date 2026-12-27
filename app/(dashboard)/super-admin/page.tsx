@@ -23,7 +23,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { requireRole } from "@/lib/auth/session";
+import { requirePermission } from "@/lib/auth/guards";
 import {
   formatSchoolStatus,
   getSchoolStatusBadgeVariant,
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
 };
 
 export default async function SuperAdminDashboardPage() {
-  const user = await requireRole("super_admin");
+  const user = await requirePermission("platform.schools.view");
 
   const [context, overview] = await Promise.all([
     getOptionalSchoolContext(),

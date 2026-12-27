@@ -1,5 +1,8 @@
 import { redirect } from "next/navigation";
 
-export default function AcademicPage() {
+import { requireSchoolPermissionContext } from "@/lib/schools/context";
+
+export default async function AcademicPage() {
+  await requireSchoolPermissionContext("academic.view");
   redirect("/academic/sessions");
 }

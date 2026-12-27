@@ -4,6 +4,11 @@ import { and, eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
+import {
+  can,
+  PermissionDeniedError,
+  type Permission,
+} from "@/lib/auth/permissions";
 import { getDashboardPathForRole } from "@/lib/auth/redirect";
 import {
   getOptionalUser,
@@ -246,6 +251,32 @@ export async function requireSchoolRoleContext(
 
   if (!isRoleAllowed(context.user.role, allowedRoles)) {
     redirect(getDashboardPathForRole(context.user.role));
+  }
+
+  return context;
+}
+
+export async function requireSchoolPermissionContext(
+  permission: Permission,
+  options?: { requestedSchoolId?: string | null },
+): Promise<SchoolContext> {
+  const context = await requireSchoolContext(options);
+
+  if (!can(context.user, permission)) {
+    redirect(getDashboardPathForRole(context.user.role));
+  }
+
+  return context;
+}
+
+export async function requireSchoolPermissionActionContext(
+  permission: Permission,
+  options?: { requestedSchoolId?: string | null },
+): Promise<SchoolContext> {
+  const context = await requireSchoolActionContext(options);
+
+  if (!can(context.user, permission)) {
+    throw new PermissionDeniedError(permission);
   }
 
   return context;
