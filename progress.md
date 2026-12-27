@@ -1,12 +1,12 @@
 # EduSync 23 — Development Progress
 
-_Last updated: 2026-12-27_
+_Last updated: 2026-12-28_
 
 ## Current Project Status
 
-**Phase:** Phase 6.5 — Multi-School and Role Foundation (retrofit) complete; next is Phase 7 parent management and portal (T7.1).
+**Phase:** Phase 7 — Parent management and portal in progress; T7.1 complete, next is T7.2. Parent profile creation, generated account provisioning, and staff read visibility are in place.
 
-Completed through **T6.5.8**:
+Completed through **T7.1**:
 
 - Phase 0 — Audit, documentation/config cleanup, dependencies, env validation, test tooling.
 - Phase 1 — PostgreSQL + Drizzle schemas, generated migrations `drizzle/0000`–`0008`, and idempotent seed script; migrations applied and seed verified live against the configured Neon PostgreSQL database.
@@ -24,15 +24,16 @@ Completed through **T6.5.8**:
 - T6.5.6 (complete) — Centralized permission matrix, server-side permission guards, and disabled self-service password changes.
 - T6.5.7 (complete) — Multi-school/all-role idempotent seed data, live backfill verification, and regression tests for school isolation, credentials login and `(school_id, username)` uniqueness, password-change authority, and guest preview read-only scope.
 - T6.5.8 (complete) — School-managed account provisioning: Admin/Super Admin account management page, Admin-created/removed Accounts users, school-scoped password changes for non-Administrator accounts with Super Admin-only Administrator password authority, and audited credential/account actions.
+- T7.1 (complete) — Parent profile creation and account linkage scoped to the active school: Admin/Super Admin-set initial passwords, generated parent username/email with collision retry (placeholder format centralized in `lib/parents/identity.ts`), audited creation, and read-only parent visibility for teachers and other authorized staff.
 
-**Next:** T7.1 — Parent profile creation and account linkage scoped to a school using the generated parent username/email (format finalized later) and Admin/Super Admin-set initial password (admin/super_admin manage; teachers can view all parents in their school). The product direction is a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
+**Next:** T7.2 — Parent list page backed by the database with search/filter/pagination within the active school and admin/teacher access rules. The product direction is a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
 
 Confirmed product decisions for Phase 6.5+:
 
 - Each non-super-admin user belongs to exactly one school. School IDs are globally unique and usernames are unique within each school.
 - School users sign in with **School ID + username + password**; the School ID identifies the school context. Super Admin signs in with the reserved platform School ID (`SUPER_ADMIN_SCHOOL_ID`, default `PLATFORM`).
 - Initial Super Admin is env-bootstrapped (`SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`); existing data backfills into **EduSync 23 Demo School** (`EDUSYNC23`) with the existing seeded admin as school Admin.
-- Student/parent usernames will be generated (tentative: `student_name+dob+random@school_name` and `parent_name+student_name+random@school_name`); exact format to finalize later.
+- Student/parent usernames will be generated (tentative: `student_name+dob+random@school_name` and `parent_name+student_name+random@school_name`); exact format to finalize later. Parent provisioning (T7.1) centralizes the placeholder format `parent.<parent-name-slug>.<random-hex>` with email `@<school-code>.parents.edusync23.local` in `lib/parents/identity.ts` so it can be finalized without changing actions/UI.
 - Accounts can read basic student/class info for billing; Admin is read-only for finance but can create/delete `accounts`-role users. No forced first-login password change. Admin changes passwords for all school accounts (staff, students, parents); Super Admin changes Admin passwords. No self-service password change or email reset.
 - **Continue as guest** stays available in production as a read-only preview; in multi-school mode it should be restricted to a designated demo/preview school so private real-school data is not exposed.
 - Every Admin and Accounts decision is recorded in an append-only **History** section that Admin cannot delete or modify.
@@ -53,16 +54,16 @@ Confirmed product decisions for Phase 6.5+:
 - Remote: `origin` → `git@github.com:23-faisal/edusync-23.git` (SSH; pushes working)
 - Package manager: `pnpm`
 - Environment: no committed `.env*`; `.env.example` documents required variables (including optional `SUPER_ADMIN_*` and `SEED_DEMO_PASSWORD` variables)
-- Unit tests: 44 test files / 269 tests passing
-- Build: production build passing (41 static/dynamic route entries including `/users`, proxy detected)
+- Unit tests: 49 test files / 292 tests passing
+- Build: production build passing (42 static/dynamic route entries including `/parents`, proxy detected)
 - Live database: migrations `0000`–`0010` applied; backfill verified on the configured PostgreSQL database with two active schools (`EDUSYNC23`, `GREENWOOD`), all six school-scoped roles (`admin`, `accounts`, `class_teacher`, `teacher`, `student`, `parent`) present in each seeded school, all non-super-admin users school-scoped with usernames, and no unexpected null `school_id` values in school-owned tables; no live Super Admin account exists until bootstrap env vars are provided
 
 ## Known Blockers / Open Items
 
-- **Live auth/manual browser flow:** login, school-managed password flows, and academic/student/teacher management forms are implemented and unit-tested; end-to-end manual browser verification is still pending.
+- **Live auth/manual browser flow:** login, school-managed password flows, and academic/student/teacher/parent management forms are implemented and unit-tested; end-to-end manual browser verification is still pending.
 - **Super Admin bootstrap:** no live Super Admin account exists locally until `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD` are supplied and the seed is rerun.
-- **Student/parent username format:** tentative generated-login pattern documented in `tasks.md`; exact normalization, domain/format, collision handling, and uniqueness to finalize before parent account provisioning (T7.1).
-- **Mock data:** non-academic list pages (attendance, exams, fees, etc.) still use `lib/data.ts` mock data until later phases replace them.
+- **Student/parent username format:** parent logins now use a centralized placeholder format (`parent.<name-slug>.<random-hex>@<school-code>.parents.edusync23.local`) with per-school collision retry; finalize the exact production format later. Student login generation remains pending.
+- **Mock data:** non-academic list pages (attendance, exams, fees, etc.) and the `/lists/parents` directory still use `lib/data.ts` mock data until later phases replace them (the `/lists/parents` database-backed list is T7.2).
 
 ## Implemented Features
 
@@ -192,6 +193,17 @@ Confirmed product decisions for Phase 6.5+:
 - `/lists/teacher`: replaced the mock teacher table with a database-backed directory featuring search, status/class-role/subject-role filters, subject badges, sorting, pagination, loading skeleton, and route error boundary; profile and management links are shown to admins/teachers.
 - Sidebar navigation adds a Teacher Management section with Manage teachers for admins and teachers.
 
+### Parent management (T7.1)
+
+- `lib/parents/identity.ts`: centralized parent login generator with a placeholder school-scoped format (`parent.<parent-name-slug>.<random-hex>` and `<username>@<school-code>.parents.edusync23.local`), name/code normalization, bounds protection, and random hex suffixes. The exact format remains easy to finalize later.
+- `lib/parents/validation.ts`: Zod parent profile validation (full name, optional phone/occupation/address) and initial password strength/confirmation validation.
+- `lib/parents/access.ts`: permission-backed access helpers (`canManageParents`, `requireParentManager`) and guest/read-only messages; only signed-in `admin`/`super_admin` users manage parents, while staff roles with `parent.directory.view` (including teachers and class teachers) can view all parents in the active school.
+- `lib/parents/actions.ts`: `createParentAction` creates a scoped `parent` user account plus linked `parents` profile inside the active school in one transaction, hashes the Admin/Super Admin-set initial password, retries generated username/email collisions within the school, records a `parent.created` audit log without password/hash data, and succeeds with the generated username for sharing.
+- `lib/parents/queries.ts`: `getParentsWithDetails(schoolId)` returns school-scoped parent profiles, generated logins, and grouped linked student summaries; invalid school IDs short-circuit without querying.
+- `/parents` page and `components/parents/ParentsManager.tsx`: database-backed parent management/directory surface with searchable/sortable `DataTable`; admins and super admins can add parents through a dialog, while teachers and other permitted staff see a read-only notice and all parents in their school.
+- Navigation/admin dashboard: added a Parent Management sidebar section with Manage parents and an admin dashboard link to `/parents`; added the `parent.created` audit action label.
+- Tests: added `test/parent-identity.test.ts`, `test/parent-domain.test.ts`, `test/parent-access.test.ts`, `test/parent-actions.test.ts`, and `test/parent-queries.test.ts` covering normalization, validation, role access, guest denial, school scoping, generated login/email creation and collision retry, audit logging, and linked-child grouping. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (49 files / 292 tests), production `pnpm build`, and a read-only live database query confirming seeded parent/child data.
+
 ## Roadmap Status
 
 - Phase 0: complete
@@ -202,7 +214,8 @@ Confirmed product decisions for Phase 6.5+:
 - Phase 5: complete (T5.1–T5.5)
 - Phase 6: complete (T6.1–T6.5)
 - Phase 6.5: complete (T6.5.1–T6.5.8 complete)
-- Phases 7–13: pending
+- Phase 7: in progress (T7.1 complete; T7.2–T7.6 pending)
+- Phases 8–13: pending
 
 ### Completed this pass
 
@@ -214,3 +227,4 @@ Confirmed product decisions for Phase 6.5+:
 - T6.5.6 centralized permission matrix and guards: added `lib/auth/permissions.ts`, `lib/auth/guards.ts`, and school permission context/action wrappers; migrated page/action/navigation checks to permission-based `can()` guards, encoded role hierarchy, finance, attendance, results, history immutability, password authority, and guest read-only policy, disabled self-service password changes, and added matrix/guard/context tests (39 files / 232 tests, production build passing).
 - T6.5.7 multi-school seed and regression coverage: extracted testable credentials authorization into `lib/auth/authorize.ts`, expanded `lib/db/seed.ts` to idempotently seed two schools with all roles and linked people records (with `SEED_DEMO_PASSWORD` handling), re-ran migrations/seed against the configured database and verified backfill invariants and seeded logins, and added auth-authorize, password-authority, school-isolation, and guest-preview regression tests; verified with 42 test files / 252 tests, typecheck, lint, and production build.
 - T6.5.8 school-managed account provisioning: added `/users` school account management page/manager, permission-guarded school account queries/actions for creating/removing Accounts users and changing passwords for non-Administrator school accounts, shared validation schemas, audit logging/labels, navigation/admin links, and action/query/validation tests; verified with 44 test files / 269 tests, typecheck, lint, production build, and live database/permission checks.
+- T7.1 parent profile creation and account linkage: added `lib/parents` identity/validation/access/action/query modules, `/parents` manager page with read-only staff view, generated school-scoped parent username/email with collision retry and audited creation, navigation/admin links, and identity/domain/access/action/query tests; verified with 49 test files / 292 tests, typecheck, lint, production build, and live read-only query checks.

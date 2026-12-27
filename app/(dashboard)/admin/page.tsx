@@ -194,6 +194,9 @@ export default async function AdminPage() {
               <Link href="/teachers">Manage teachers</Link>
             </Button>
             <Button asChild variant="outline" size="sm">
+              <Link href="/parents">Manage parents</Link>
+            </Button>
+            <Button asChild variant="outline" size="sm">
               <Link href="/lists/students">Student directory</Link>
             </Button>
             <Button asChild variant="outline" size="sm">

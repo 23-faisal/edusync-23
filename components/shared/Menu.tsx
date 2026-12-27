@@ -225,6 +225,17 @@ const MenuComponent = ({
       ],
     },
     {
+      title: "PARENT MANAGEMENT",
+      items: [
+        {
+          icon: Users2,
+          label: "Manage parents",
+          href: "/parents",
+          permission: "parent.directory.view",
+        },
+      ],
+    },
+    {
       title: "SCHOOL MANAGEMENT",
       items: [
         {

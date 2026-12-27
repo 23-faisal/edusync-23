@@ -63,6 +63,7 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   "accounts_user.created": "Accounts user created",
   "accounts_user.removed": "Accounts user removed",
   "school_user.password_changed": "School account password changed",
+  "parent.created": "Parent created",
 };
 
 export function formatAuditAction(action: string): string {
