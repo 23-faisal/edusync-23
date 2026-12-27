@@ -212,6 +212,30 @@ Confirmed product decisions for Phase 6.5+:
 - `/lists/parents` page guarded by `parent.directory.view` and scoped to the active school through `getParentsWithDetails`, with a Manage parents link and loading skeleton/route error boundary; admins, super admins, class teachers, and teachers can view, while accounts/students/parents are denied.
 - Tests: added `test/parent-directory.test.tsx` covering pagination, URL search/filter behavior across linked-child data, and filter updates; verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (50 files / 295 tests), and production `pnpm build`.
 
+### Parent-student links (T7.3)
+
+- `lib/db/schema/people.ts` + migration `0011`: added school-scoped unique index `student_parents_student_unique` on `(school_id, student_id)` so each child can have exactly one linked parent/guardian account, while a parent may link multiple children.
+- `lib/parents/validation.ts`: added `linkParentStudentSchema` (parent, student, relationship, primary flag) and `unlinkParentStudentSchema`; `lib/parents/display.ts` centralizes relationship labels/options.
+- `lib/parents/actions.ts`: added permission-guarded `linkParentStudentAction` and `unlinkParentStudentAction`. Both run in transactions scoped to the active school, validate that parent and student belong to that school, enforce the one-parent-per-child rule with a friendly field error and unique-violation fallback, and append `parent.link.created` / `parent.link.removed` audit logs (no password or sensitive data). Link/unlink revalidates `/parents`, `/lists/parents`, `/students/[id]`, and `/parent`.
+- `lib/parents/queries.ts`: added school-scoped `getUnlinkedStudentsForParentLink` for the link dialog, and audit labels in `lib/schools/display.ts`.
+- `components/parents/ParentsManager.tsx` and `/parents`: admins/super admins can link an unlinked student to any parent in their school, see relationship/primary details for linked children, and unlink a child after confirmation; teachers remain read-only.
+
+### Parent and student portals (T7.4–T7.5)
+
+- `lib/portal/queries.ts`: school- and relationship-scoped portal data queries: own parent profile, linked children list, per-child portal record with verified parent-child link, own student record resolution, and receipt authorization by role (`student` own account, `parent` verified linked child, `admin`/`accounts`/`super_admin` active school). Results and marks always join `exams` with `status = "published"`; attendance, fees, and payments filter by active `schoolId` and the target student.
+- `lib/portal/display.ts`: shared labels/badge variants for attendance, exam results, fees, and payment methods, plus portal currency formatting.
+- `/parent` and `/parent/children/[studentId]`: parent portal showing own profile and linked children overview cards with attendance/published-results/fee summaries, and full child detail pages containing attendance, published results, subject marks, fees, payments, and receipt links. Unlinked/cross-school child IDs return 404.
+- `/student`: student portal showing own profile plus attendance, published results, subject marks, fees, payments, and receipt links.
+- `/receipts/[id]`: permission-guarded receipt page (`finance.receipt.download`) with shared authorized receipt lookup; unauthorized family/school IDs return 404.
+- `components/portal/*`: reusable portal profile cards, child overview cards, and portal sections shared by parent child and student pages.
+
+### Portal access-control tests (T7.6)
+
+- `test/parent-link-actions.test.ts`: covers guest/role denial, validation, cross-school parent/student rejection, one-parent-per-child duplicate messages and unique-violation fallback, transactional audit logging, school-scoped queries, unlink behavior, and missing links.
+- `test/portal-queries.test.ts`: verifies invalid-ID short-circuits, school/student scoping on every portal query, published-results-only filtering for results and marks, sibling isolation for unlinked children and receipts, student own-account-only receipt access, parent receipt access through verified links only, invalid-role denial, and cross-school denial.
+- Updated `test/people-schema.test.ts` and `test/multi-school-schema.test.ts` for the `student_parents_student_unique` constraint; expanded `test/parent-domain.test.ts` and `test/parent-queries.test.ts` for link validation, relationship labels, and unlinked-student selection.
+- Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (52 files / 321 tests), production `pnpm build` (including `/parent/children/[studentId]` and `/receipts/[id]`), and live `pnpm db:migrate` applying migration `0011` successfully.
+
 ## Roadmap Status
 
 - Phase 0: complete
@@ -222,7 +246,7 @@ Confirmed product decisions for Phase 6.5+:
 - Phase 5: complete (T5.1–T5.5)
 - Phase 6: complete (T6.1–T6.5)
 - Phase 6.5: complete (T6.5.1–T6.5.8 complete)
-- Phase 7: in progress (T7.1–T7.2 complete; T7.3–T7.6 pending)
+- Phase 7: complete (T7.1–T7.6)
 - Phases 8–13: pending
 
 ### Completed this pass
@@ -237,3 +261,4 @@ Confirmed product decisions for Phase 6.5+:
 - T6.5.8 school-managed account provisioning: added `/users` school account management page/manager, permission-guarded school account queries/actions for creating/removing Accounts users and changing passwords for non-Administrator school accounts, shared validation schemas, audit logging/labels, navigation/admin links, and action/query/validation tests; verified with 44 test files / 269 tests, typecheck, lint, production build, and live database/permission checks.
 - T7.1 parent profile creation and account linkage: added `lib/parents` identity/validation/access/action/query modules, `/parents` manager page with read-only staff view, generated school-scoped parent username/email with collision retry and audited creation, navigation/admin links, and identity/domain/access/action/query tests; verified with 49 test files / 292 tests, typecheck, lint, production build, and live read-only query checks.
 - T7.2 database-backed parent directory: replaced `/lists/parents` mock table with a school-scoped DB-backed directory featuring linked-child summaries, search, status/link/primary-guardian filters, sorting, pagination, loading/error states, and admin/teacher access rules; added directory component tests and removed unused mock parent data; verified with 50 test files / 295 tests, typecheck, lint, and production build.
+- T7.3–T7.6 parent-student links, parent/student portals, and access-control tests: added the school-scoped one-parent-per-child unique index and migration `0011`, transactional link/unlink actions with audit logs and management UI, relationship-scoped portal queries and pages for `/parent`, `/parent/children/[studentId]`, `/student`, and `/receipts/[id]`, plus tests covering sibling isolation, one-parent-per-child enforcement, published-results-only visibility, receipt/finance isolation, and cross-school denial; verified with 52 test files / 321 tests, typecheck, lint, production build, and live migration application.
