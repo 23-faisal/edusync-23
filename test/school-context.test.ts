@@ -1,3 +1,4 @@
+import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PermissionDeniedError } from "@/lib/auth/permissions";
@@ -91,6 +92,14 @@ const guestUser = {
   schoolId: null,
   isGuest: true,
 };
+
+const dialect = new PgDialect();
+
+function paramsOf(condition: unknown): unknown[] {
+  return dialect.sqlToQuery(
+    condition as Parameters<PgDialect["sqlToQuery"]>[0],
+  ).params;
+}
 
 function mockSchoolLookup(result: unknown[]) {
   const limit = vi.fn().mockResolvedValue(result);
@@ -227,7 +236,7 @@ describe("school context helpers", () => {
   });
   it("scopes guest preview to the designated preview school", async () => {
     mockedRequireUser.mockResolvedValueOnce(guestUser);
-    mockSchoolLookup([schoolA]);
+    const lookup = mockSchoolLookup([schoolA]);
 
     const context = await requireSchoolContext({
       requestedSchoolId: SCHOOL_B,
@@ -239,6 +248,12 @@ describe("school context helpers", () => {
     expect(context.isSuperAdmin).toBe(false);
     expect(mockCookieStore.get).not.toHaveBeenCalledWith(
       ACTIVE_SCHOOL_COOKIE_NAME,
+    );
+    expect(paramsOf(lookup.where.mock.calls[0]?.[0])).toEqual(
+      expect.arrayContaining(["EDUSYNC23", "active"]),
+    );
+    expect(paramsOf(lookup.where.mock.calls[0]?.[0])).not.toContain(
+      SCHOOL_A,
     );
   });
 
