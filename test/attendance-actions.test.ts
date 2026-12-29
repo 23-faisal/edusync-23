@@ -30,7 +30,11 @@ import { INITIAL_ACADEMIC_FORM_STATE } from "@/lib/academic/action-state";
 import { ATTENDANCE_GUEST_READ_ONLY_MESSAGE } from "@/lib/attendance/access";
 import { PermissionDeniedError } from "@/lib/auth/permissions";
 import { markStudentAttendanceAction } from "@/lib/attendance/actions";
-import { auditLogs, studentAttendance } from "@/lib/db/schema";
+import {
+  attendanceAlerts,
+  auditLogs,
+  studentAttendance,
+} from "@/lib/db/schema";
 import type { UserRole } from "@/lib/db/schema/auth";
 
 const SCHOOL_ID = "11111111-1111-4111-8111-111111111111";
@@ -88,7 +92,7 @@ function makeThenable<T>(result: T, extra: Record<string, unknown> = {}) {
 
 function createTx(
   selectResults: unknown[][],
-  options: { insertError?: unknown } = {},
+  options: { insertError?: unknown; alertConflict?: boolean } = {},
 ) {
   const queue = [...selectResults];
   const records: SelectRecord[] = [];
@@ -131,6 +135,19 @@ function createTx(
       }
 
       inserts.push({ table, values });
+
+      if (table === attendanceAlerts) {
+        return {
+          onConflictDoNothing: vi.fn(() => ({
+            returning: vi
+              .fn()
+              .mockResolvedValue(
+                options.alertConflict ? [] : [{ id: "alert-1" }],
+              ),
+          })),
+        };
+      }
+
       return Promise.resolve([]);
     }),
   }));
@@ -188,7 +205,7 @@ function attendanceForm(
 
 function setupTransaction(
   selectResults: unknown[][],
-  options: { insertError?: unknown } = {},
+  options: { insertError?: unknown; alertConflict?: boolean } = {},
 ) {
   const context = createTx(selectResults, options);
   dbTransaction.mockImplementation(async (callback) => callback(context.tx));
@@ -493,8 +510,12 @@ describe("student attendance actions", () => {
       message: "Attendance corrected for 1 student.",
     });
 
-    // Administrators do not need a class teacher assignment.
-    expect(records).toHaveLength(4);
+    // Administrators do not need a class teacher assignment; the extra select
+    // is the absence-alert evaluation for the corrected absent student.
+    expect(records).toHaveLength(5);
+    expect(paramsOfRecord(records[4])).toEqual(
+      expect.arrayContaining([SCHOOL_ID, STUDENT_ID]),
+    );
     expect(updates).toHaveLength(1);
     expect(updates[0]?.table).toBe(studentAttendance);
     expect(updates[0]?.values).toMatchObject({
@@ -613,6 +634,91 @@ describe("student attendance actions", () => {
     expect(records).toHaveLength(3);
     expect(paramsOfRecord(records[2])).toContain(SCHOOL_ID);
     expect(inserts).toHaveLength(0);
+  });
+
+  it("evaluates absence alerts in the same transaction after saving an absent student", async () => {
+    requireSchoolActionContext.mockResolvedValueOnce(actorContext("admin"));
+    const alertStudent = {
+      id: STUDENT_ID,
+      name: "Sara Khan",
+      admissionNumber: "ADM-2026-0001",
+      classId: CLASS_ID,
+      sectionId: SECTION_ID,
+    };
+    const { inserts } = setupTransaction([
+      [classRow],
+      [sectionRow],
+      [studentRows[0]],
+      [],
+      [alertStudent],
+      [{ userId: "99999999-9999-4999-8999-999999999999", name: "Class Teacher" }],
+      [
+        {
+          workingDays: [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+          ],
+        },
+      ],
+      [],
+      [
+        { date: "2026-09-11", status: "absent" },
+        { date: DATE, status: "absent" },
+      ],
+    ]);
+
+    const result = await markStudentAttendanceAction(
+      INITIAL_ACADEMIC_FORM_STATE,
+      attendanceForm([{ studentId: STUDENT_ID, status: "absent" }]),
+    );
+
+    expect(result).toEqual({
+      status: "success",
+      message: "Attendance marked for 1 student.",
+    });
+    const alertInsert = inserts.find(
+      (record) => record.table === attendanceAlerts,
+    );
+    expect(alertInsert?.values).toEqual(
+      expect.objectContaining({
+        schoolId: SCHOOL_ID,
+        studentId: STUDENT_ID,
+        recipientUserId: "99999999-9999-4999-8999-999999999999",
+        classId: CLASS_ID,
+        sectionId: SECTION_ID,
+        rule: "consecutive",
+        month: "2026-09",
+        threshold: 2,
+        absenceCount: 2,
+        triggerDate: DATE,
+      }),
+    );
+    const alertAudit = inserts
+      .filter((record) => record.table === auditLogs)
+      .flatMap((record) =>
+        Array.isArray(record.values) ? record.values : [record.values],
+      )
+      .find(
+        (entry) =>
+          (entry as { action?: string }).action ===
+          "attendance.absence_alert.created",
+      ) as Record<string, unknown> | undefined;
+    expect(alertAudit).toMatchObject({
+      schoolId: SCHOOL_ID,
+      actorId: ACTOR_ID,
+      entityType: "attendance_alert",
+      entityId: "alert-1",
+      metadata: expect.objectContaining({
+        rule: "consecutive",
+        threshold: 2,
+        absenceCount: 2,
+        triggerDate: DATE,
+      }),
+    });
+    expect(revalidatePath).toHaveBeenCalledWith("/teacher");
   });
 
   it("handles unique attendance violations as duplicate prevention", async () => {

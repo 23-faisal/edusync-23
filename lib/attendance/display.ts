@@ -1,3 +1,4 @@
+import type { AttendanceAlertRule } from "@/lib/db/schema";
 import type { AttendanceStatusValue } from "./validation";
 import { ATTENDANCE_STATUSES } from "./validation";
 
@@ -35,4 +36,37 @@ export function getAttendanceStatusBadgeVariant(
   }
 
   return "secondary";
+}
+
+export const ATTENDANCE_ALERT_RULE_LABELS: Record<
+  AttendanceAlertRule,
+  string
+> = {
+  consecutive: "2 consecutive school days absent",
+  monthly: "3 absent school days in the month",
+};
+
+export function formatAttendanceAlertRule(rule: string): string {
+  return (
+    ATTENDANCE_ALERT_RULE_LABELS[rule as AttendanceAlertRule] ?? rule
+  );
+}
+
+export function formatAttendanceMonth(month: string): string {
+  if (!/^\d{4}-\d{2}$/.test(month)) {
+    return month;
+  }
+
+  const [year, monthNumber] = month.split("-").map(Number);
+  const date = new Date(Date.UTC(year, monthNumber - 1, 1));
+
+  if (Number.isNaN(date.getTime())) {
+    return month;
+  }
+
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
 }

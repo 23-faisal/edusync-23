@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { ReadOnlyNotice } from "@/components/academic/FormHelpers";
+import { AttendanceAlertsPanel } from "@/components/attendance/AttendanceAlertsPanel";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { getAttendanceAlertsForUser } from "@/lib/attendance/alert-queries";
 import { getAdminDashboardSummary } from "@/lib/dashboard/queries";
 import { requireSchoolPermissionContext } from "@/lib/schools/context";
 
@@ -33,10 +35,12 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminPage() {
-  const { school, schoolId, isGuest } = await requireSchoolPermissionContext(
-    "school.dashboard.view",
-  );
-  const summary = await getAdminDashboardSummary(schoolId);
+  const { user, school, schoolId, isGuest } =
+    await requireSchoolPermissionContext("school.dashboard.view");
+  const [summary, alerts] = await Promise.all([
+    getAdminDashboardSummary(schoolId),
+    getAttendanceAlertsForUser(schoolId, user),
+  ]);
 
   const stats = [
     {
@@ -141,6 +145,13 @@ export default async function AdminPage() {
           );
         })}
       </div>
+
+      <AttendanceAlertsPanel
+        alerts={alerts}
+        title="School absence alerts"
+        description="Consecutive and monthly student absence alerts for classes assigned to class teachers in this school."
+        readOnly={isGuest}
+      />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="bg-white">

@@ -3,6 +3,8 @@ import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 
 import {
+  attendanceAlertRuleEnum,
+  attendanceAlerts,
   attendanceStatusEnum,
   staffAttendance,
   studentAttendance,
@@ -65,5 +67,37 @@ describe("attendance schema", () => {
         (index) => index.config.name,
       ),
     ).toContain("staff_attendance_school_user_date_unique");
+  });
+
+  it("defines absence alert rules and deduplicated alert records", () => {
+    expect(attendanceAlertRuleEnum.enumValues).toEqual([
+      "consecutive",
+      "monthly",
+    ]);
+    expect(Object.keys(getTableColumns(attendanceAlerts))).toEqual(
+      expect.arrayContaining([
+        "schoolId",
+        "studentId",
+        "recipientUserId",
+        "classId",
+        "sectionId",
+        "rule",
+        "month",
+        "threshold",
+        "absenceCount",
+        "triggerDate",
+        "readAt",
+      ]),
+    );
+    expect(
+      getTableConfig(attendanceAlerts).indexes.map(
+        (index) => index.config.name,
+      ),
+    ).toEqual(
+      expect.arrayContaining([
+        "attendance_alerts_student_rule_month_unique",
+        "attendance_alerts_recipient_read_idx",
+      ]),
+    );
   });
 });

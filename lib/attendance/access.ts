@@ -27,6 +27,9 @@ export const STAFF_ATTENDANCE_GUEST_READ_ONLY_MESSAGE =
 export const STAFF_ATTENDANCE_ROLE_READ_ONLY_MESSAGE =
   "Staff attendance is available to school staff accounts: administrators, accounts users, class teachers, and teachers.";
 
+export const ATTENDANCE_ALERT_GUEST_READ_ONLY_MESSAGE =
+  "Guest preview mode is read-only. Sign in as a class teacher or administrator to update absence alerts.";
+
 export function canMarkStudentAttendance(user: {
   role: UserRole;
   isGuest?: boolean;

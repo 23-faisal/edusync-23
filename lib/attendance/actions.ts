@@ -11,6 +11,7 @@ import {
   validationErrorState,
 } from "@/lib/academic/action-utils";
 import type { AcademicFormState } from "@/lib/academic/action-state";
+import { evaluateStudentAbsenceAlertsInTransaction } from "@/lib/attendance/absence-alerts";
 import {
   ATTENDANCE_GUEST_READ_ONLY_MESSAGE,
   canCorrectStudentAttendance,
@@ -354,6 +355,19 @@ export async function markStudentAttendanceAction(
 
       if (auditRows.length > 0) {
         await tx.insert(auditLogs).values(auditRows);
+      }
+
+      for (const entry of parsed.data.entries) {
+        if (entry.status !== "absent") {
+          continue;
+        }
+
+        await evaluateStudentAbsenceAlertsInTransaction(tx, {
+          schoolId,
+          studentId: entry.studentId,
+          date,
+          actorId: actor.id,
+        });
       }
 
       if (updatedEntries.length > 0 && newEntries.length > 0) {

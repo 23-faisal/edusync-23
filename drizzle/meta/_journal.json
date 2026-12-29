@@ -92,6 +92,13 @@
       "when": 1798518202814,
       "tag": "0012_long_misty_knight",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798518880155,
+      "tag": "0013_slippery_weapon_omega",
+      "breakpoints": true
     }
   ]
 }

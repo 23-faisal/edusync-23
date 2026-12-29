@@ -2,6 +2,7 @@ import { relations } from "drizzle-orm";
 import {
   date,
   index,
+  integer,
   pgEnum,
   pgTable,
   text,
@@ -20,6 +21,11 @@ export const attendanceStatusEnum = pgEnum("attendance_status", [
   "absent",
   "late",
   "excused",
+]);
+
+export const attendanceAlertRuleEnum = pgEnum("attendance_alert_rule", [
+  "consecutive",
+  "monthly",
 ]);
 
 export const studentAttendance = pgTable(
@@ -139,6 +145,56 @@ export const staffAttendance = pgTable(
   ],
 );
 
+export const attendanceAlerts = pgTable(
+  "attendance_alerts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    recipientUserId: uuid("recipient_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    classId: uuid("class_id").references(() => classes.id, {
+      onDelete: "set null",
+    }),
+    sectionId: uuid("section_id").references(() => sections.id, {
+      onDelete: "set null",
+    }),
+    rule: attendanceAlertRuleEnum("rule").notNull(),
+    month: text("month").notNull(),
+    threshold: integer("threshold").notNull(),
+    absenceCount: integer("absence_count").notNull(),
+    triggerDate: date("trigger_date").notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("attendance_alerts_student_rule_month_unique").on(
+      table.schoolId,
+      table.studentId,
+      table.rule,
+      table.month,
+    ),
+    index("attendance_alerts_school_id_idx").on(table.schoolId),
+    index("attendance_alerts_recipient_read_idx").on(
+      table.recipientUserId,
+      table.readAt,
+    ),
+    index("attendance_alerts_student_id_idx").on(table.studentId),
+    index("attendance_alerts_created_at_idx").on(table.createdAt),
+  ],
+);
+
 export const studentAttendanceRelations = relations(
   studentAttendance,
   ({ one }) => ({
@@ -175,6 +231,28 @@ export const teacherAttendanceRelations = relations(
   }),
 );
 
+export const attendanceAlertsRelations = relations(
+  attendanceAlerts,
+  ({ one }) => ({
+    student: one(students, {
+      fields: [attendanceAlerts.studentId],
+      references: [students.id],
+    }),
+    recipient: one(users, {
+      fields: [attendanceAlerts.recipientUserId],
+      references: [users.id],
+    }),
+    class: one(classes, {
+      fields: [attendanceAlerts.classId],
+      references: [classes.id],
+    }),
+    section: one(sections, {
+      fields: [attendanceAlerts.sectionId],
+      references: [sections.id],
+    }),
+  }),
+);
+
 export const staffAttendanceRelations = relations(
   staffAttendance,
   ({ one }) => ({
@@ -190,6 +268,9 @@ export const staffAttendanceRelations = relations(
 );
 
 export type AttendanceStatus = (typeof attendanceStatusEnum.enumValues)[number];
+export type AttendanceAlertRule = (typeof attendanceAlertRuleEnum.enumValues)[number];
+export type AttendanceAlert = typeof attendanceAlerts.$inferSelect;
+export type NewAttendanceAlert = typeof attendanceAlerts.$inferInsert;
 export type StudentAttendance = typeof studentAttendance.$inferSelect;
 export type NewStudentAttendance = typeof studentAttendance.$inferInsert;
 export type TeacherAttendance = typeof teacherAttendance.$inferSelect;
