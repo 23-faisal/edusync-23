@@ -4,9 +4,9 @@ _Last updated: 2026-12-29_
 
 ## Current Project Status
 
-**Phase:** Phase 9 — Examination and Results in progress; T9.1 complete, next is T9.2. School-scoped examination and exam schedule management is live for administrators with read-only access for teachers and other roles scoped to assigned classes. Student and staff attendance, scoped history reports, class-teacher absence alerts, parent contact follow-up, and role-scoped attendance statistics are live.
+**Phase:** Phase 9 — Examination and Results in progress; T9.2 complete, next is T9.3. School-scoped grading scales and grade bands are live for administrators with read-only access for all other roles, alongside school-scoped examination and exam schedule management. Student and staff attendance, scoped history reports, class-teacher absence alerts, parent contact follow-up, and role-scoped attendance statistics are live.
 
-Completed through **T9.1**:
+Completed through **T9.2**:
 
 - Phase 0 — Audit, documentation/config cleanup, dependencies, env validation, test tooling.
 - Phase 1 — PostgreSQL + Drizzle schemas, generated migrations `drizzle/0000`–`0008`, and idempotent seed script; migrations applied and seed verified live against the configured Neon PostgreSQL database.
@@ -35,8 +35,9 @@ Completed through **T9.1**:
 - T8.6 (complete) — Role-scoped attendance statistics/summary views: platform-wide per-school student/staff statistics for super admin, school-wide statistics for admin/accounts, assigned-section student plus own staff statistics for class teachers/teachers, and personal/linked-child summaries for students and parents on their dashboards.
 - T8.7 (complete) — Attendance permission, scope, and notification regression coverage across roles, guest preview, cross-school denial, and absence-alert behavior.
 - T9.1 (complete) — School-scoped examination and exam schedule management at `/lists/exams`: Zod-validated exam CRUD and class/subject schedule CRUD for admins and super admins, assigned-class exam/schedule visibility for teachers and class teachers, read-only guest preview, duplicate handling, audit logs, and DB-backed tabs with loading/error states.
+- T9.2 (complete) — School-scoped grading scale and grade band configuration at `/academic/grading`: Zod-validated scale/band CRUD and activation for admins and super admins with read-only visibility for all roles, non-overlapping percentage ranges and duplicate prevention, single-active-scale semantics, audit logs, and DB-backed tabs with loading/error states.
 
-**Next:** T9.2 — Grading scale/configuration per school. The product direction is a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
+**Next:** T9.3 — Subject-wise marks entry with validation and permissions for assigned subject teachers, class teachers, admin, and super_admin. The product direction is a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
 
 Confirmed product decisions for Phase 6.5+:
 
@@ -64,8 +65,8 @@ Confirmed product decisions for Phase 6.5+:
 - Remote: `origin` → `git@github.com:23-faisal/edusync-23.git` (SSH; pushes working)
 - Package manager: `pnpm`
 - Environment: no committed `.env*`; `.env.example` documents required variables (including optional `SUPER_ADMIN_*` and `SEED_DEMO_PASSWORD` variables)
-- Unit tests: 76 test files / 559 tests passing
-- Build: production build passing (45 route entries including `/lists/attendances`, `/staff-attendance`, `/attendance-reports`, `/attendance-follow-up`, `/teacher`, and `/admin`)
+- Unit tests: 80 test files / 610 tests passing
+- Build: production build passing (46 route entries including `/academic/grading`, `/lists/attendances`, `/staff-attendance`, `/attendance-reports`, `/attendance-follow-up`, `/teacher`, and `/admin`)
 - Live database: migrations `0000`–`0014` applied; backfill verified on the configured PostgreSQL database with two active schools (`EDUSYNC23`, `GREENWOOD`), all six school-scoped roles (`admin`, `accounts`, `class_teacher`, `teacher`, `student`, `parent`) present in each seeded school, all non-super-admin users school-scoped with usernames, and no unexpected null `school_id` values in school-owned tables; no live Super Admin account exists until bootstrap env vars are provided
 
 ## Known Blockers / Open Items
@@ -320,6 +321,17 @@ Confirmed product decisions for Phase 6.5+:
 - `components/exams/ExamsManager.tsx` and `/lists/exams`: replaced the mock exam table with a DB-backed examination and schedule workspace with separate examinations/schedules tabs, searchable/filterable/sortable tables, create/edit dialogs, delete confirmations, read-only messaging, audited manager actions, loading/error boundaries, and removed unused mock `ExamTable`/`examsData`.
 - Tests: added `test/exam-access.test.ts`, `test/exam-domain.test.ts`, `test/exam-queries.test.ts`, and `test/exam-actions.test.ts`; expanded `test/permissions.test.ts` for `exam.manage`/`exam.view` across all roles and guest preview. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (76 files / 559 tests), and production `pnpm build`.
 
+### Grading scale configuration (T9.2)
+
+- `lib/auth/permissions.ts`: added read-only `grading.view` for all roles and non-read-only `grading.manage` for `admin` and `super_admin` only; guest preview retains read-only grading visibility.
+- `lib/grading/validation.ts`: Zod schemas for grading scales (trimmed name, active flag) and grade bands (grading scale, trimmed grade label, 0–100 percentage range with maximum-not-below-minimum check, optional 0–100 grade point).
+- `lib/grading/access.ts`: `canManageGrading` and `requireGradingManager` guard returning `null` for guest preview, enforcing `grading.manage` for mutations, and exposing only a school-scoped actor.
+- `lib/grading/queries.ts` + `lib/grading/types.ts`: school-scoped `getGradingScalesWithBands` returning active-first scales with band counts and grade bands ordered by grading scale and descending minimum percentage (joined through school-scoped grading scales), with invalid UUID short-circuits.
+- `lib/grading/actions.ts`: transactional `createGradingScaleAction`, `updateGradingScaleAction`, `activateGradingScaleAction`, `deleteGradingScaleAction`, `createGradeBandAction`, `updateGradeBandAction`, and `deleteGradeBandAction` with active-school checks on every referenced scale/band, duplicate scale-name and grade-label prevention with unique-violation fallback, inclusive range-overlap prevention within a scale (excluding the edited band), single-active-scale enforcement when activating/creating/updating with active enabled, append-only audit logs (`grading_scale.created/updated/activated/deleted`, `grade_band.created/updated/deleted`), and path revalidation.
+- `lib/grading/display.ts` + `lib/schools/display.ts`: percentage/range and grade-point formatters plus grading audit action labels.
+- `components/grading/GradingScalesManager.tsx`, `/academic/grading`, loading/error routes, and sidebar navigation: DB-backed grading scale and grade band tabs with searchable/filterable/sortable tables, create/edit dialogs, delete confirmations, scale activation control, read-only messaging, and empty states.
+- Tests: added `test/grading-access.test.ts`, `test/grading-domain.test.ts`, `test/grading-queries.test.ts`, and `test/grading-actions.test.ts`; expanded `test/permissions.test.ts` for `grading.view`/`grading.manage` across all roles and guest preview. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (80 files / 610 tests), and production `pnpm build` (46 routes).
+
 ## Roadmap Status
 
 - Phase 0: complete
@@ -332,7 +344,7 @@ Confirmed product decisions for Phase 6.5+:
 - Phase 6.5: complete (T6.5.1–T6.5.8 complete)
 - Phase 7: complete (T7.1–T7.6)
 - Phase 8: complete (T8.1–T8.7)
-- Phase 9: in progress (T9.1 complete; T9.2–T9.6 pending)
+- Phase 9: in progress (T9.1–T9.2 complete; T9.3–T9.6 pending)
 - Phases 10–13: pending
 
 ### Completed this pass
@@ -356,3 +368,4 @@ Confirmed product decisions for Phase 6.5+:
 - T8.6 attendance statistics: added role-scoped school/personal/platform attendance statistics queries and reusable statistics panels, wired summaries into admin/accounts/teacher/student/parent/super-admin dashboards, and added statistics/component tests; verified with 71 test files / 473 tests, typecheck, lint, and production build.
 - T8.7 attendance permission and notification tests: hardened attendance role/scope guards (student/parent staff-report denial, unsupported section-option roles, invalid scoped user IDs), added the attendance permission matrix and cross-school denial suite, and expanded admin/super-admin override and unmarked-school-day absence-alert regressions; verified with 72 test files / 495 tests, typecheck, lint, and production build.
 - T9.1 examination and exam schedule management: added `exam.manage` permissions, school-scoped exam/schedule queries with teacher assigned-class and student/parent class visibility, transactional exam/schedule CRUD actions with audit logs and duplicate/published-state protections, DB-backed `/lists/exams` tabs/forms/tables, loading/error routes, display/audit labels, and access/domain/query/action/permission tests; verified with 76 test files / 559 tests, typecheck, lint, and production build.
+- T9.2 grading scale configuration: added `grading.view`/`grading.manage` permissions, school-scoped grading scale and grade band queries, transactional scale/band CRUD and activation actions with single-active-scale enforcement, duplicate/overlap validation, audit logs, DB-backed `/academic/grading` tabs/forms/tables, loading/error routes, display/audit labels, sidebar navigation, and access/domain/query/action/permission tests; verified with 80 test files / 610 tests, typecheck, lint, and production build.

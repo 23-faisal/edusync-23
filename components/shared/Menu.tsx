@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Award,
   Book,
   BookOpen,
   Building2,
@@ -218,6 +219,12 @@ const MenuComponent = ({
           label: "Class routine",
           href: "/academic/routine",
           permission: "academic.view",
+        },
+        {
+          icon: Award,
+          label: "Grading scales",
+          href: "/academic/grading",
+          permission: "grading.view",
         },
       ],
     },

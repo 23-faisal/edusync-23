@@ -191,6 +191,18 @@ export const PERMISSION_DEFINITIONS = {
     readOnly: false,
     roles: ["admin", "super_admin"],
   },
+  "grading.view": {
+    description:
+      "View grading scales and grade bands configured for the active school.",
+    readOnly: true,
+    roles: ALL_ROLES,
+  },
+  "grading.manage": {
+    description:
+      "Create, update, activate, and delete grading scales and grade bands in the active school.",
+    readOnly: false,
+    roles: ["admin", "super_admin"],
+  },
   "result.view": {
     description:
       "View published results for the actor's school and permitted students.",

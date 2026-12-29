@@ -78,6 +78,13 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   "exam_schedule.created": "Exam schedule added",
   "exam_schedule.updated": "Exam schedule updated",
   "exam_schedule.deleted": "Exam schedule deleted",
+  "grading_scale.created": "Grading scale created",
+  "grading_scale.updated": "Grading scale updated",
+  "grading_scale.activated": "Grading scale activated",
+  "grading_scale.deleted": "Grading scale deleted",
+  "grade_band.created": "Grade band created",
+  "grade_band.updated": "Grade band updated",
+  "grade_band.deleted": "Grade band deleted",
 };
 
 export function formatAuditAction(action: string): string {

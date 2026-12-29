@@ -47,6 +47,8 @@ describe("central permission matrix", () => {
     expect(can(actor, "result.publish")).toBe(true);
     expect(can(actor, "exam.view")).toBe(true);
     expect(can(actor, "exam.manage")).toBe(true);
+    expect(can(actor, "grading.view")).toBe(true);
+    expect(can(actor, "grading.manage")).toBe(true);
     expect(can(actor, "attendance.student.correct")).toBe(true);
     expect(can(actor, "attendance.staff.correct")).toBe(true);
   });
@@ -71,11 +73,15 @@ describe("central permission matrix", () => {
     expect(can(role("admin"), "result.publish")).toBe(true);
     expect(can(role("admin"), "exam.view")).toBe(true);
     expect(can(role("admin"), "exam.manage")).toBe(true);
+    expect(can(role("admin"), "grading.view")).toBe(true);
+    expect(can(role("admin"), "grading.manage")).toBe(true);
     expect(can(role("admin"), "attendance.student.correct")).toBe(true);
 
     expect(can(role("accounts"), "school.accounts_dashboard.view")).toBe(true);
     expect(can(role("accounts"), "exam.view")).toBe(true);
     expect(can(role("accounts"), "exam.manage")).toBe(false);
+    expect(can(role("accounts"), "grading.view")).toBe(true);
+    expect(can(role("accounts"), "grading.manage")).toBe(false);
     expect(can(role("accounts"), "finance.view")).toBe(true);
     expect(can(role("accounts"), "finance.manage")).toBe(true);
     expect(can(role("accounts"), "finance.payment.record")).toBe(true);
@@ -115,6 +121,8 @@ describe("central permission matrix", () => {
     expect(can(role("class_teacher"), "result.publish")).toBe(true);
     expect(can(role("class_teacher"), "exam.view")).toBe(true);
     expect(can(role("class_teacher"), "exam.manage")).toBe(false);
+    expect(can(role("class_teacher"), "grading.view")).toBe(true);
+    expect(can(role("class_teacher"), "grading.manage")).toBe(false);
     expect(can(role("class_teacher"), "finance.view")).toBe(false);
     expect(can(role("class_teacher"), "school.history.view")).toBe(false);
 
@@ -124,6 +132,8 @@ describe("central permission matrix", () => {
     expect(can(role("teacher"), "result.publish")).toBe(false);
     expect(can(role("teacher"), "exam.view")).toBe(true);
     expect(can(role("teacher"), "exam.manage")).toBe(false);
+    expect(can(role("teacher"), "grading.view")).toBe(true);
+    expect(can(role("teacher"), "grading.manage")).toBe(false);
     expect(can(role("teacher"), "parent.directory.view")).toBe(true);
     expect(can(role("teacher"), "finance.view")).toBe(false);
 
@@ -131,6 +141,8 @@ describe("central permission matrix", () => {
     expect(can(role("student"), "result.view")).toBe(true);
     expect(can(role("student"), "exam.view")).toBe(true);
     expect(can(role("student"), "exam.manage")).toBe(false);
+    expect(can(role("student"), "grading.view")).toBe(true);
+    expect(can(role("student"), "grading.manage")).toBe(false);
     expect(can(role("student"), "finance.view")).toBe(true);
     expect(can(role("student"), "finance.receipt.download")).toBe(true);
     expect(can(role("student"), "finance.payment.record")).toBe(false);
@@ -141,6 +153,8 @@ describe("central permission matrix", () => {
     expect(can(role("parent"), "result.view")).toBe(true);
     expect(can(role("parent"), "exam.view")).toBe(true);
     expect(can(role("parent"), "exam.manage")).toBe(false);
+    expect(can(role("parent"), "grading.view")).toBe(true);
+    expect(can(role("parent"), "grading.manage")).toBe(false);
     expect(can(role("parent"), "finance.view")).toBe(true);
     expect(can(role("parent"), "finance.receipt.download")).toBe(true);
     expect(can(role("parent"), "parent.directory.view")).toBe(false);
@@ -170,6 +184,7 @@ describe("central permission matrix", () => {
     expect(can(guest, "school.dashboard.view")).toBe(true);
     expect(can(guest, "academic.view")).toBe(true);
     expect(can(guest, "exam.view")).toBe(true);
+    expect(can(guest, "grading.view")).toBe(true);
     expect(can(guest, "student.view")).toBe(true);
     expect(can(guest, "student.directory.view")).toBe(true);
     expect(can(guest, "teacher.view")).toBe(true);
@@ -180,6 +195,7 @@ describe("central permission matrix", () => {
 
     expect(can(guest, "academic.manage")).toBe(false);
     expect(can(guest, "exam.manage")).toBe(false);
+    expect(can(guest, "grading.manage")).toBe(false);
     expect(can(guest, "student.manage")).toBe(false);
     expect(can(guest, "teacher.manage")).toBe(false);
     expect(can(guest, "account.accounts_user.manage")).toBe(false);
@@ -195,13 +211,16 @@ describe("central permission matrix", () => {
     }
     expect(getGuestPreviewPermissions()).toContain("academic.view");
     expect(getGuestPreviewPermissions()).toContain("exam.view");
+    expect(getGuestPreviewPermissions()).toContain("grading.view");
     expect(getGuestPreviewPermissions()).not.toContain("academic.manage");
     expect(getGuestPreviewPermissions()).not.toContain("exam.manage");
+    expect(getGuestPreviewPermissions()).not.toContain("grading.manage");
   });
 
   it("exposes derived helpers for permissions and roles", () => {
     expect(PERMISSIONS).toContain("academic.manage");
     expect(PERMISSIONS).toContain("exam.manage");
+    expect(PERMISSIONS).toContain("grading.manage");
     expect(rolesWithPermission("academic.manage")).toEqual([
       "admin",
       "super_admin",
@@ -210,10 +229,16 @@ describe("central permission matrix", () => {
       "admin",
       "super_admin",
     ]);
+    expect(rolesWithPermission("grading.manage")).toEqual([
+      "admin",
+      "super_admin",
+    ]);
     expect(isReadOnlyPermission("academic.view")).toBe(true);
     expect(isReadOnlyPermission("academic.manage")).toBe(false);
     expect(isReadOnlyPermission("exam.view")).toBe(true);
     expect(isReadOnlyPermission("exam.manage")).toBe(false);
+    expect(isReadOnlyPermission("grading.view")).toBe(true);
+    expect(isReadOnlyPermission("grading.manage")).toBe(false);
     expect(permissionsForActor(role("student"))).toContain("result.view");
     expect(permissionsForActor(role("student"))).not.toContain(
       "academic.view",
