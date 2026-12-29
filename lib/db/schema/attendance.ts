@@ -13,7 +13,7 @@ import {
 
 import { classes, sections } from "./academics";
 import { users } from "./auth";
-import { students, teachers } from "./people";
+import { parents, students, teachers } from "./people";
 import { DEFAULT_SCHOOL_ID, schools } from "./schools";
 
 export const attendanceStatusEnum = pgEnum("attendance_status", [
@@ -27,6 +27,11 @@ export const attendanceAlertRuleEnum = pgEnum("attendance_alert_rule", [
   "consecutive",
   "monthly",
 ]);
+
+export const attendanceParentContactMethodEnum = pgEnum(
+  "attendance_parent_contact_method",
+  ["call", "sms", "meeting", "other"],
+);
 
 export const studentAttendance = pgTable(
   "student_attendance",
@@ -195,6 +200,46 @@ export const attendanceAlerts = pgTable(
   ],
 );
 
+export const attendanceParentContacts = pgTable(
+  "attendance_parent_contacts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    parentId: uuid("parent_id").references(() => parents.id, {
+      onDelete: "set null",
+    }),
+    alertId: uuid("alert_id").references(() => attendanceAlerts.id, {
+      onDelete: "set null",
+    }),
+    method: attendanceParentContactMethodEnum("method")
+      .notNull()
+      .default("call"),
+    contactedAt: timestamp("contacted_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    note: text("note").notNull(),
+    recordedById: uuid("recorded_by_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("attendance_parent_contacts_school_id_idx").on(table.schoolId),
+    index("attendance_parent_contacts_student_id_idx").on(table.studentId),
+    index("attendance_parent_contacts_parent_id_idx").on(table.parentId),
+    index("attendance_parent_contacts_alert_id_idx").on(table.alertId),
+    index("attendance_parent_contacts_created_at_idx").on(table.createdAt),
+  ],
+);
+
 export const studentAttendanceRelations = relations(
   studentAttendance,
   ({ one }) => ({
@@ -253,6 +298,28 @@ export const attendanceAlertsRelations = relations(
   }),
 );
 
+export const attendanceParentContactsRelations = relations(
+  attendanceParentContacts,
+  ({ one }) => ({
+    student: one(students, {
+      fields: [attendanceParentContacts.studentId],
+      references: [students.id],
+    }),
+    parent: one(parents, {
+      fields: [attendanceParentContacts.parentId],
+      references: [parents.id],
+    }),
+    alert: one(attendanceAlerts, {
+      fields: [attendanceParentContacts.alertId],
+      references: [attendanceAlerts.id],
+    }),
+    recordedBy: one(users, {
+      fields: [attendanceParentContacts.recordedById],
+      references: [users.id],
+    }),
+  }),
+);
+
 export const staffAttendanceRelations = relations(
   staffAttendance,
   ({ one }) => ({
@@ -269,8 +336,14 @@ export const staffAttendanceRelations = relations(
 
 export type AttendanceStatus = (typeof attendanceStatusEnum.enumValues)[number];
 export type AttendanceAlertRule = (typeof attendanceAlertRuleEnum.enumValues)[number];
+export type AttendanceParentContactMethod =
+  (typeof attendanceParentContactMethodEnum.enumValues)[number];
 export type AttendanceAlert = typeof attendanceAlerts.$inferSelect;
 export type NewAttendanceAlert = typeof attendanceAlerts.$inferInsert;
+export type AttendanceParentContact =
+  typeof attendanceParentContacts.$inferSelect;
+export type NewAttendanceParentContact =
+  typeof attendanceParentContacts.$inferInsert;
 export type StudentAttendance = typeof studentAttendance.$inferSelect;
 export type NewStudentAttendance = typeof studentAttendance.$inferInsert;
 export type TeacherAttendance = typeof teacherAttendance.$inferSelect;

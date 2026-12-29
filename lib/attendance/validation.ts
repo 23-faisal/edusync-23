@@ -11,12 +11,41 @@ export const ATTENDANCE_STATUSES = [
 
 export type AttendanceStatusValue = (typeof ATTENDANCE_STATUSES)[number];
 
+export const PARENT_CONTACT_METHODS = [
+  "call",
+  "sms",
+  "meeting",
+  "other",
+] as const;
+
+export type ParentContactMethod = (typeof PARENT_CONTACT_METHODS)[number];
+
+export const PARENT_CONTACT_NOTE_MAX_LENGTH = 2000;
+
 export const attendanceStatusSchema = z.enum(ATTENDANCE_STATUSES, {
   error: "Select a valid attendance status.",
 });
 
 export const ATTENDANCE_REMARKS_MAX_LENGTH = 300;
 export const ATTENDANCE_MAX_ENTRIES = 500;
+
+export const parentContactMethodSchema = z.enum(PARENT_CONTACT_METHODS, {
+  error: "Select a valid contact method.",
+});
+
+export const logParentContactSchema = z.object({
+  studentId: z.uuid("Select a valid student."),
+  alertId: z.uuid("Select a valid absence alert.").optional(),
+  method: parentContactMethodSchema,
+  note: z
+    .string()
+    .trim()
+    .min(1, "Enter a note describing the parent contact attempt.")
+    .max(
+      PARENT_CONTACT_NOTE_MAX_LENGTH,
+      `Contact notes must be at most ${PARENT_CONTACT_NOTE_MAX_LENGTH} characters.`,
+    ),
+});
 
 export const attendanceRemarksSchema = z
   .string()
@@ -87,3 +116,4 @@ export type MarkOwnStaffAttendanceInput = z.infer<
 export type MarkStaffAttendanceInput = z.infer<
   typeof markStaffAttendanceSchema
 >;
+export type LogParentContactInput = z.infer<typeof logParentContactSchema>;

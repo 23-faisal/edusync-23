@@ -19,6 +19,7 @@ import {
   Megaphone,
   MessageSquareMore,
   NotebookPen,
+  PhoneCall,
   Presentation,
   School,
   Settings,
@@ -146,6 +147,12 @@ const MenuComponent = ({
           label: "Attendance reports",
           href: "/attendance-reports",
           permission: "attendance.report.view",
+        },
+        {
+          icon: PhoneCall,
+          label: "Attendance follow-up",
+          href: "/attendance-follow-up",
+          permission: "attendance.parent_contact.view",
         },
         {
           icon: CalendarRange,

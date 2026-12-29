@@ -1,6 +1,6 @@
 import type { AttendanceAlertRule } from "@/lib/db/schema";
-import type { AttendanceStatusValue } from "./validation";
-import { ATTENDANCE_STATUSES } from "./validation";
+import type { AttendanceStatusValue, ParentContactMethod } from "./validation";
+import { ATTENDANCE_STATUSES, PARENT_CONTACT_METHODS } from "./validation";
 
 export const ATTENDANCE_STATUS_LABELS: Record<AttendanceStatusValue, string> = {
   present: "Present",
@@ -36,6 +36,50 @@ export function getAttendanceStatusBadgeVariant(
   }
 
   return "secondary";
+}
+
+export const ATTENDANCE_PARENT_CONTACT_METHOD_LABELS: Record<
+  ParentContactMethod,
+  string
+> = {
+  call: "Phone call",
+  sms: "SMS",
+  meeting: "In-person meeting",
+  other: "Other",
+};
+
+export const ATTENDANCE_PARENT_CONTACT_METHOD_OPTIONS =
+  PARENT_CONTACT_METHODS.map((value) => ({
+    value,
+    label: ATTENDANCE_PARENT_CONTACT_METHOD_LABELS[value],
+  }));
+
+export function formatAttendanceParentContactMethod(method: string): string {
+  return (
+    ATTENDANCE_PARENT_CONTACT_METHOD_LABELS[
+      method as ParentContactMethod
+    ] ?? method
+  );
+}
+
+export function getTelHref(phone: string | null | undefined): string | null {
+  if (!phone) {
+    return null;
+  }
+
+  const trimmed = phone.trim();
+
+  if (!trimmed) {
+    return null;
+  }
+
+  const normalized = trimmed.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "");
+
+  if (!/\d/.test(normalized)) {
+    return null;
+  }
+
+  return `tel:${normalized}`;
 }
 
 export const ATTENDANCE_ALERT_RULE_LABELS: Record<

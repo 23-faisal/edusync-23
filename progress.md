@@ -4,9 +4,9 @@ _Last updated: 2026-12-29_
 
 ## Current Project Status
 
-**Phase:** Phase 8 — Attendance management in progress; T8.1–T8.4 complete, next is T8.5. Student and staff attendance, scoped history reports, and class-teacher absence alerts are live.
+**Phase:** Phase 8 — Attendance management in progress; T8.1–T8.5 complete, next is T8.6. Student and staff attendance, scoped history reports, class-teacher absence alerts, and parent contact follow-up are live.
 
-Completed through **T8.4**:
+Completed through **T8.5**:
 
 - Phase 0 — Audit, documentation/config cleanup, dependencies, env validation, test tooling.
 - Phase 1 — PostgreSQL + Drizzle schemas, generated migrations `drizzle/0000`–`0008`, and idempotent seed script; migrations applied and seed verified live against the configured Neon PostgreSQL database.
@@ -31,8 +31,9 @@ Completed through **T8.4**:
 - T8.2 (complete) — Staff attendance for admins, accounts, class teachers, and teachers with self check-in, duplicate prevention, Admin/Super Admin on-behalf marking and corrections with previous-value audit logs, staff directory/history queries, and `/staff-attendance` UI including guest read-only preview.
 - T8.3 (complete) — Scoped attendance history and reports at `/attendance-reports` with date range, class, section, student/staff, and status filters for admins, accounts, class teachers, and teachers, with full-school, assigned-section, and self-only staff scope plus summary cards.
 - T8.4 (complete) — Working-day/holiday-aware absence alert engine for assigned class teachers: separate consecutive (2 school days) and monthly (3 school days) thresholds, per-student/rule/month deduplication, read/unread state actions, class-teacher dashboard alerts, admin school-wide alerts, and audit logs.
+- T8.5 (complete) — Class-teacher parent contact workflow at `/attendance-follow-up` linked from absence alerts and attendance reports: stored parent phone display with optional `tel:` links, manual contact method/note logging, scoped communication history, append-only records, audit logs, and guest read-only preview.
 
-**Next:** T8.5 — Class-teacher parent contact workflow from absence alerts/attendance views: show the parent's stored phone number, optional `tel:` link, and log manual contact attempts/notes with communication history. The product direction is a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
+**Next:** T8.6 — Attendance statistics/summary views for role dashboards (super_admin across schools; school-scoped for admin/accounts/teacher; personal for student/parent). The product direction is a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
 
 Confirmed product decisions for Phase 6.5+:
 
@@ -60,9 +61,9 @@ Confirmed product decisions for Phase 6.5+:
 - Remote: `origin` → `git@github.com:23-faisal/edusync-23.git` (SSH; pushes working)
 - Package manager: `pnpm`
 - Environment: no committed `.env*`; `.env.example` documents required variables (including optional `SUPER_ADMIN_*` and `SEED_DEMO_PASSWORD` variables)
-- Unit tests: 65 test files / 429 tests passing
-- Build: production build passing (44 route entries including `/lists/attendances`, `/staff-attendance`, `/attendance-reports`, `/teacher`, and `/admin`)
-- Live database: migrations `0000`–`0013` applied; backfill verified on the configured PostgreSQL database with two active schools (`EDUSYNC23`, `GREENWOOD`), all six school-scoped roles (`admin`, `accounts`, `class_teacher`, `teacher`, `student`, `parent`) present in each seeded school, all non-super-admin users school-scoped with usernames, and no unexpected null `school_id` values in school-owned tables; no live Super Admin account exists until bootstrap env vars are provided
+- Unit tests: 69 test files / 456 tests passing
+- Build: production build passing (45 route entries including `/lists/attendances`, `/staff-attendance`, `/attendance-reports`, `/attendance-follow-up`, `/teacher`, and `/admin`)
+- Live database: migrations `0000`–`0014` applied; backfill verified on the configured PostgreSQL database with two active schools (`EDUSYNC23`, `GREENWOOD`), all six school-scoped roles (`admin`, `accounts`, `class_teacher`, `teacher`, `student`, `parent`) present in each seeded school, all non-super-admin users school-scoped with usernames, and no unexpected null `school_id` values in school-owned tables; no live Super Admin account exists until bootstrap env vars are provided
 
 ## Known Blockers / Open Items
 
@@ -76,7 +77,7 @@ Confirmed product decisions for Phase 6.5+:
 ### Database foundation
 
 - `drizzle.config.ts`, `lib/db/index.ts` (server-only PG/Drizzle client), validated `lib/env.ts`.
-- Schemas for auth, academics, people, attendance (including staff attendance and absence alerts), examinations, fees, communication, routine, class assignments, schools, school holidays, and audit tables (35 tables).
+- Schemas for auth, academics, people, attendance (including staff attendance, absence alerts, and parent contact logs), examinations, fees, communication, routine, class assignments, schools, school holidays, and audit tables (36 tables).
 - Multi-school foundation: `schools` (unique code, status, contact/branding details, configurable working days defaulting to Mon–Fri) and `school_holidays`; `school_id` columns with cascade foreign keys and indexes on all school-owned tables; nullable/global `school_id` on users and audit logs; school-scoped composite uniqueness including `(school_id, username)` and `(school_id, email)`; school-scoped domain constraints and indexes across academics, people, attendance, exams, fees, and routines.
 - Migration `0008` creates the multi-school schema, inserts the default **EduSync 23 Demo School** (`EDUSYNC23`), and backfills existing records and usernames from email.
 - Migration `0009` expands the `user_role` enum to `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent` while preserving existing role data; applied live.
@@ -282,6 +283,16 @@ Confirmed product decisions for Phase 6.5+:
 - `components/attendance/AttendanceAlertsPanel.tsx`: read/unread alert panel with unread count, rule/month/absence details, mark read/unread controls, empty state, and guest read-only mode; wired into the teacher dashboard for class teachers and the admin dashboard school-wide. Guest previews stay read-only.
 - Tests: added `test/attendance-school-days.test.ts`, `test/absence-alerts.test.ts`, `test/attendance-alert-queries.test.ts`, `test/attendance-alert-actions.test.ts`, and `test/attendance-alerts-panel.test.tsx`; updated schema and attendance-action integration tests. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (65 files / 429 tests), production `pnpm build`, and live migration `0013`.
 
+### Parent contact follow-up (T8.5)
+
+- `lib/db/schema/attendance.ts` + migration `0014`: added `attendance_parent_contact_method` enum (`call`, `sms`, `meeting`, `other`) and append-only `attendance_parent_contacts` table storing school, student, optional linked parent/alert references, method, contacted timestamp, note, and recording staff user, with school/student/parent/alert/created indexes.
+- `lib/attendance/validation.ts`: added parent contact method constants/type, note length cap, and `logParentContactSchema`; `lib/attendance/display.ts` adds method labels/options, formatter, and optional `tel:` link normalization; `lib/attendance/access.ts` adds guest/role messages and permission helpers, and `lib/schools/display.ts` adds the `attendance.parent_contact.logged` label.
+- `lib/attendance/parent-contact-queries.ts`: role/school-scoped active student contact directory and student detail query with linked parent name/relationship/phone and descending communication history; class teachers are restricted to students in assigned class sections via class-assignment/teacher joins while admins and super admins see the active school.
+- `lib/attendance/parent-contact-actions.ts`: permission-guarded `logParentContactAction` (`attendance.parent_contact.log`) validates input, resolves the active-school student and linked parent server-side, enforces class-teacher assignment ownership (and alert recipient ownership when an alert is referenced), allows admin/super-admin override, inserts the contact attempt, appends an audit log, revalidates follow-up/report/dashboard paths, and rejects guest writes.
+- `/attendance-follow-up` page + `components/attendance/ParentContactForm.tsx`: server-rendered student follow-up directory and student detail with stored parent phone and optional `tel:` links, manual contact method/note form for signed-in staff, communication history timeline, back navigation, empty/out-of-scope states, and read-only guest mode.
+- Links added from the absence alert panel ("Contact parent") and attendance report student rows to the selected student's follow-up page, plus teacher/admin dashboard actions and a permission-filtered sidebar navigation entry.
+- Tests: added `test/attendance-parent-contact-queries.test.ts`, `test/attendance-parent-contact-actions.test.ts`, `test/attendance-parent-contact-form.test.tsx`, and `test/attendance-display.test.ts`; updated schema, alert-panel, and follow-up link coverage. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (69 files / 456 tests), production `pnpm build`, and live migration `0014`.
+
 ## Roadmap Status
 
 - Phase 0: complete
@@ -293,7 +304,7 @@ Confirmed product decisions for Phase 6.5+:
 - Phase 6: complete (T6.1–T6.5)
 - Phase 6.5: complete (T6.5.1–T6.5.8 complete)
 - Phase 7: complete (T7.1–T7.6)
-- Phase 8: in progress (T8.1–T8.4 complete; T8.5–T8.7 pending)
+- Phase 8: in progress (T8.1–T8.5 complete; T8.6–T8.7 pending)
 - Phases 9–13: pending
 
 ### Completed this pass
@@ -313,3 +324,4 @@ Confirmed product decisions for Phase 6.5+:
 - T8.2 staff attendance: added the school-scoped `staff_attendance` table and migration `0012`, shared staff-role/access helpers, self check-in and admin/super-admin on-behalf/correction actions with audit logs, directory/history queries, `/staff-attendance` forms/history UI and navigation, and access/action/query tests; verified with 59 test files / 376 tests, typecheck, lint, production build, and live migration application.
 - T8.3 attendance history and reports: added scoped report queries for students and staff, the `/attendance-reports` filterable history workspace with summary cards, navigation entry, and report-query scope/filter tests; verified with 60 test files / 392 tests, typecheck, lint, and production build.
 - T8.4 absence alerts: added the `attendance_alerts` table and migration `0013`, working-days/holiday-aware consecutive and monthly alert engine with unique deduplication and audit logs, read/unread action and scoped queries, class-teacher/admin alert panels, and school-day/engine/query/action/panel tests; verified with 65 test files / 429 tests, typecheck, lint, production build, and live migration application.
+- T8.5 parent contact follow-up: added the `attendance_parent_contacts` table and migration `0014`, scoped parent contact directory/detail queries, permission-guarded contact logging action with audit logs and scope enforcement, `/attendance-follow-up` page/form/history UI with phone `tel:` links, alert/report/dashboard/navigation links, and query/action/form/display tests; verified with 69 test files / 456 tests, typecheck, lint, production build, and live migration application.

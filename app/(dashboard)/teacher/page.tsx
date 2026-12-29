@@ -5,6 +5,7 @@ import {
   CalendarCheck,
   Clock,
   NotebookPen,
+  PhoneCall,
 } from "lucide-react";
 
 import { AttendanceAlertsPanel } from "@/components/attendance/AttendanceAlertsPanel";
@@ -45,12 +46,20 @@ export default async function TeacherDashboardPage() {
         actions={
           <>
             {user.role === "class_teacher" ? (
-              <Button asChild size="sm">
-                <Link href="/lists/attendances">
-                  <CalendarCheck aria-hidden="true" />
-                  Mark attendance
-                </Link>
-              </Button>
+              <>
+                <Button asChild size="sm">
+                  <Link href="/lists/attendances">
+                    <CalendarCheck aria-hidden="true" />
+                    Mark attendance
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/attendance-follow-up">
+                    <PhoneCall aria-hidden="true" />
+                    Parent follow-up
+                  </Link>
+                </Button>
+              </>
             ) : null}
             <Button asChild variant="outline" size="sm">
               <Link href="/attendance-reports">
@@ -83,9 +92,17 @@ export default async function TeacherDashboardPage() {
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
           {user.role === "class_teacher" ? (
-            <Button asChild variant="outline" size="sm">
-              <Link href="/lists/attendances">Student attendance</Link>
-            </Button>
+            <>
+              <Button asChild variant="outline" size="sm">
+                <Link href="/lists/attendances">Student attendance</Link>
+              </Button>
+              <Button asChild variant="outline" size="sm">
+                <Link href="/attendance-follow-up">
+                  <PhoneCall aria-hidden="true" />
+                  Parent follow-up
+                </Link>
+              </Button>
+            </>
           ) : null}
           <Button asChild variant="outline" size="sm">
             <Link href="/attendance-reports">Attendance reports</Link>

@@ -83,6 +83,12 @@ describe("AttendanceAlertsPanel", () => {
     expect(screen.getByText(/September 2026/)).toBeInTheDocument();
     expect(screen.getByText(/Assigned to Class Teacher/)).toBeInTheDocument();
     expect(screen.getByText("1 unread")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Contact parent" }),
+    ).toHaveAttribute(
+      "href",
+      `/attendance-follow-up?studentId=${buildAlert().studentId}&alertId=${ALERT_ID}`,
+    );
 
     await user.click(screen.getByRole("button", { name: "Mark read" }));
 

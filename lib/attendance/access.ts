@@ -30,6 +30,26 @@ export const STAFF_ATTENDANCE_ROLE_READ_ONLY_MESSAGE =
 export const ATTENDANCE_ALERT_GUEST_READ_ONLY_MESSAGE =
   "Guest preview mode is read-only. Sign in as a class teacher or administrator to update absence alerts.";
 
+export const PARENT_CONTACT_GUEST_READ_ONLY_MESSAGE =
+  "Guest preview mode is read-only. Sign in as a class teacher or administrator to log parent contact.";
+
+export const PARENT_CONTACT_ROLE_READ_ONLY_MESSAGE =
+  "Parent contact follow-up is available to assigned class teachers, administrators, and super admins.";
+
+export function canViewParentContact(user: {
+  role: UserRole;
+  isGuest?: boolean;
+}): boolean {
+  return can(user, "attendance.parent_contact.view");
+}
+
+export function canLogParentContact(user: {
+  role: UserRole;
+  isGuest?: boolean;
+}): boolean {
+  return can(user, "attendance.parent_contact.log");
+}
+
 export function canMarkStudentAttendance(user: {
   role: UserRole;
   isGuest?: boolean;

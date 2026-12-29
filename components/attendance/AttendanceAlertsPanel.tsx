@@ -6,6 +6,7 @@ import {
   Circle,
   Loader2,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -139,31 +140,40 @@ export function AttendanceAlertsPanel({
                       </p>
                     </div>
 
-                    {readOnly ? null : (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={isPending}
-                        onClick={() => void toggleReadState(alert)}
-                      >
-                        {isPending ? (
-                          <Loader2
-                            className="animate-spin"
-                            aria-hidden="true"
-                          />
-                        ) : isUnread ? (
-                          <CheckCircle2 aria-hidden="true" />
-                        ) : (
-                          <Circle aria-hidden="true" />
-                        )}
-                        {isPending
-                          ? "Updating..."
-                          : isUnread
-                            ? "Mark read"
-                            : "Mark unread"}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button asChild variant="outline" size="sm">
+                        <Link
+                          href={`/attendance-follow-up?studentId=${alert.studentId}&alertId=${alert.id}`}
+                        >
+                          Contact parent
+                        </Link>
                       </Button>
-                    )}
+                      {readOnly ? null : (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={isPending}
+                          onClick={() => void toggleReadState(alert)}
+                        >
+                          {isPending ? (
+                            <Loader2
+                              className="animate-spin"
+                              aria-hidden="true"
+                            />
+                          ) : isUnread ? (
+                            <CheckCircle2 aria-hidden="true" />
+                          ) : (
+                            <Circle aria-hidden="true" />
+                          )}
+                          {isPending
+                            ? "Updating..."
+                            : isUnread
+                              ? "Mark read"
+                              : "Mark unread"}
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 </li>
               );

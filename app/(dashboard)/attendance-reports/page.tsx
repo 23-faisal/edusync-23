@@ -49,6 +49,7 @@ import {
   type AttendanceStatusValue,
 } from "@/lib/attendance/validation";
 import { getRoleLabel } from "@/lib/auth/roles";
+import { can } from "@/lib/auth/permissions";
 import { formatSchoolDateTime } from "@/lib/schools/display";
 import { requireSchoolPermissionContext } from "@/lib/schools/context";
 import type { UserRole } from "@/lib/db/schema/auth";
@@ -100,6 +101,7 @@ export default async function AttendanceReportsPage({
   const toDate = validDateValue(getSearchParam(params.to));
   const status = validStatusValue(getSearchParam(params.status));
   const canViewAllStaff = FULL_REPORT_ROLES.includes(user.role);
+  const canContactParent = can(user, "attendance.parent_contact.view");
 
   const sections = await getAttendanceReportSections(schoolId, user);
   const classOptions = [
@@ -407,6 +409,9 @@ export default async function AttendanceReportsPage({
                       <TableHead>Status</TableHead>
                       <TableHead>Remarks</TableHead>
                       <TableHead>Recorded by</TableHead>
+                      {canContactParent ? (
+                        <TableHead>Follow-up</TableHead>
+                      ) : null}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -443,6 +448,17 @@ export default async function AttendanceReportsPage({
                             {formatSchoolDateTime(record.updatedAt)}
                           </p>
                         </TableCell>
+                        {canContactParent ? (
+                          <TableCell>
+                            <Button asChild variant="outline" size="sm">
+                              <Link
+                                href={`/attendance-follow-up?studentId=${record.studentId}`}
+                              >
+                                Contact parent
+                              </Link>
+                            </Button>
+                          </TableCell>
+                        ) : null}
                       </TableRow>
                     ))}
                   </TableBody>

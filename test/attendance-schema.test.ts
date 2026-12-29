@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 import {
   attendanceAlertRuleEnum,
   attendanceAlerts,
+  attendanceParentContactMethodEnum,
+  attendanceParentContacts,
   attendanceStatusEnum,
   staffAttendance,
   studentAttendance,
@@ -97,6 +99,39 @@ describe("attendance schema", () => {
       expect.arrayContaining([
         "attendance_alerts_student_rule_month_unique",
         "attendance_alerts_recipient_read_idx",
+      ]),
+    );
+  });
+
+  it("defines append-only parent contact attempts with parent and alert links", () => {
+    expect(attendanceParentContactMethodEnum.enumValues).toEqual([
+      "call",
+      "sms",
+      "meeting",
+      "other",
+    ]);
+    expect(Object.keys(getTableColumns(attendanceParentContacts))).toEqual(
+      expect.arrayContaining([
+        "schoolId",
+        "studentId",
+        "parentId",
+        "alertId",
+        "method",
+        "contactedAt",
+        "note",
+        "recordedById",
+      ]),
+    );
+    expect(
+      getTableConfig(attendanceParentContacts).indexes.map(
+        (index) => index.config.name,
+      ),
+    ).toEqual(
+      expect.arrayContaining([
+        "attendance_parent_contacts_school_id_idx",
+        "attendance_parent_contacts_student_id_idx",
+        "attendance_parent_contacts_parent_id_idx",
+        "attendance_parent_contacts_alert_id_idx",
       ]),
     );
   });

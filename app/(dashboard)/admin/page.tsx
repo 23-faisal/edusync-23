@@ -6,6 +6,7 @@ import {
   CalendarClock,
   GraduationCap,
   Layers,
+  PhoneCall,
   School,
   Users,
   Users2,
@@ -97,6 +98,12 @@ export default async function AdminPage() {
               <Link href="/students">
                 Students
                 <ArrowRight aria-hidden="true" />
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/attendance-follow-up">
+                <PhoneCall aria-hidden="true" />
+                Attendance follow-up
               </Link>
             </Button>
             <Button asChild size="sm">
