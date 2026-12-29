@@ -72,6 +72,12 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   "staff_attendance.corrected": "Staff attendance corrected",
   "attendance.absence_alert.created": "Student absence alert created",
   "attendance.parent_contact.logged": "Parent contact logged",
+  "exam.created": "Examination created",
+  "exam.updated": "Examination updated",
+  "exam.deleted": "Examination deleted",
+  "exam_schedule.created": "Exam schedule added",
+  "exam_schedule.updated": "Exam schedule updated",
+  "exam_schedule.deleted": "Exam schedule deleted",
 };
 
 export function formatAuditAction(action: string): string {

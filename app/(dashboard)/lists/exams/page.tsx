@@ -1,43 +1,92 @@
+import type { Metadata } from "next";
+
+import { ReadOnlyNotice } from "@/components/academic/FormHelpers";
+import { ExamsManager } from "@/components/exams/ExamsManager";
+import { PageHeader } from "@/components/shared/PageHeader";
+import {
+  getAcademicSessions,
+  getClassesWithDetails,
+  getSubjectsWithDetails,
+} from "@/lib/academic/queries";
+import {
+  canManageExams,
+  EXAM_GUEST_READ_ONLY_MESSAGE,
+  EXAM_READ_ONLY_NOTICE,
+} from "@/lib/exams/access";
+import { getExamsWithSchedules } from "@/lib/exams/queries";
+import type {
+  ExamClassOption,
+  ExamSessionOption,
+  ExamSubjectOption,
+} from "@/lib/exams/types";
 import { requireSchoolPermissionContext } from "@/lib/schools/context";
-import ExamTable from "@/components/shared/ExamTable";
-import { TeacherPagination } from "@/components/shared/Pagination";
-import TableSearch from "@/components/shared/TableSearch";
-import { Button } from "@/components/ui/button";
-import { ArrowDownWideNarrow, Funnel, ListFilterPlus } from "lucide-react";
 
-const ExamsPage = async () => {
-  await requireSchoolPermissionContext("exam.view");
-
-  return (
-    <div className=" rounded-md bg-white p-4 flex-1 m-4 ml-0 ">
-      {/* TOP */}
-      <div className="flex flex-col md:flex-row items-center justify-between ">
-        <div className="py-4 md:py-0 font-semibold ">All Exams</div>
-        <div className="flex flex-col md:flex-row  items-center gap-2 w-full md:w-auto">
-          <TableSearch />
-          <div className="flex items-center gap-4">
-            <Button className="bg-amber-300 hover:bg-amber-400">
-              <Funnel />
-            </Button>
-            <Button className="bg-amber-300 hover:bg-amber-400">
-              <ArrowDownWideNarrow />
-            </Button>
-            <Button className="bg-amber-300 hover:bg-amber-400">
-              <ListFilterPlus />
-            </Button>
-          </div>
-        </div>
-      </div>
-      {/* LIST */}
-      <div className="">
-        <ExamTable />
-      </div>
-      {/* BOTTOM */}
-      <div className="">
-        <TeacherPagination />
-      </div>
-    </div>
-  );
+export const metadata: Metadata = {
+  title: "Examinations | EduSync 23",
+  description:
+    "Create examinations and manage exam schedules for classes and subjects.",
 };
 
-export default ExamsPage;
+export default async function ExamsPage() {
+  const { user, schoolId, isGuest } = await requireSchoolPermissionContext(
+    "exam.view",
+  );
+  const canManage = canManageExams(user);
+  const { exams, schedules } = await getExamsWithSchedules(schoolId, user);
+
+  let sessions: ExamSessionOption[] = [];
+  let classes: ExamClassOption[] = [];
+  let subjects: ExamSubjectOption[] = [];
+
+  if (canManage) {
+    const [sessionRows, classRows, subjectRows] = await Promise.all([
+      getAcademicSessions(schoolId),
+      getClassesWithDetails(schoolId),
+      getSubjectsWithDetails(schoolId),
+    ]);
+
+    sessions = sessionRows.map((session) => ({
+      id: session.id,
+      name: session.name,
+      isActive: session.isActive,
+    }));
+    classes = classRows.map((schoolClass) => ({
+      id: schoolClass.id,
+      name: schoolClass.name,
+      academicSessionId: schoolClass.academicSessionId,
+      academicSessionName: schoolClass.academicSessionName,
+    }));
+    subjects = subjectRows.map((subject) => ({
+      id: subject.id,
+      name: subject.name,
+      code: subject.code,
+    }));
+  }
+
+  return (
+    <div className="space-y-6 p-4">
+      <PageHeader
+        eyebrow="Examination management"
+        title="Examinations"
+        description="Create examinations, schedule class subjects, and review exam dates and marks."
+      />
+
+      {!canManage ? (
+        <ReadOnlyNotice
+          message={
+            isGuest ? EXAM_GUEST_READ_ONLY_MESSAGE : EXAM_READ_ONLY_NOTICE
+          }
+        />
+      ) : null}
+
+      <ExamsManager
+        exams={exams}
+        schedules={schedules}
+        sessions={sessions}
+        classes={classes}
+        subjects={subjects}
+        canManage={canManage}
+      />
+    </div>
+  );
+}

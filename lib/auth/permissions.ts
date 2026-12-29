@@ -185,6 +185,12 @@ export const PERMISSION_DEFINITIONS = {
     readOnly: true,
     roles: ALL_ROLES,
   },
+  "exam.manage": {
+    description:
+      "Create, update, schedule, and delete examinations in the active school.",
+    readOnly: false,
+    roles: ["admin", "super_admin"],
+  },
   "result.view": {
     description:
       "View published results for the actor's school and permitted students.",

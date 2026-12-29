@@ -4,9 +4,9 @@ _Last updated: 2026-12-29_
 
 ## Current Project Status
 
-**Phase:** Phase 8 — Attendance management in progress; T8.1–T8.6 complete, next is T8.7. Student and staff attendance, scoped history reports, class-teacher absence alerts, parent contact follow-up, and role-scoped attendance statistics are live.
+**Phase:** Phase 9 — Examination and Results in progress; T9.1 complete, next is T9.2. School-scoped examination and exam schedule management is live for administrators with read-only access for teachers and other roles scoped to assigned classes. Student and staff attendance, scoped history reports, class-teacher absence alerts, parent contact follow-up, and role-scoped attendance statistics are live.
 
-Completed through **T8.6**:
+Completed through **T9.1**:
 
 - Phase 0 — Audit, documentation/config cleanup, dependencies, env validation, test tooling.
 - Phase 1 — PostgreSQL + Drizzle schemas, generated migrations `drizzle/0000`–`0008`, and idempotent seed script; migrations applied and seed verified live against the configured Neon PostgreSQL database.
@@ -33,8 +33,10 @@ Completed through **T8.6**:
 - T8.4 (complete) — Working-day/holiday-aware absence alert engine for assigned class teachers: separate consecutive (2 school days) and monthly (3 school days) thresholds, per-student/rule/month deduplication, read/unread state actions, class-teacher dashboard alerts, admin school-wide alerts, and audit logs.
 - T8.5 (complete) — Class-teacher parent contact workflow at `/attendance-follow-up` linked from absence alerts and attendance reports: stored parent phone display with optional `tel:` links, manual contact method/note logging, scoped communication history, append-only records, audit logs, and guest read-only preview.
 - T8.6 (complete) — Role-scoped attendance statistics/summary views: platform-wide per-school student/staff statistics for super admin, school-wide statistics for admin/accounts, assigned-section student plus own staff statistics for class teachers/teachers, and personal/linked-child summaries for students and parents on their dashboards.
+- T8.7 (complete) — Attendance permission, scope, and notification regression coverage across roles, guest preview, cross-school denial, and absence-alert behavior.
+- T9.1 (complete) — School-scoped examination and exam schedule management at `/lists/exams`: Zod-validated exam CRUD and class/subject schedule CRUD for admins and super admins, assigned-class exam/schedule visibility for teachers and class teachers, read-only guest preview, duplicate handling, audit logs, and DB-backed tabs with loading/error states.
 
-**Next:** T8.7 — Attendance permission and notification tests covering class-teacher assigned scope, admin/super-admin override, staff attendance permissions, working-days/holiday exclusion, both absence thresholds and duplicate suppression, recipient targeting, parent contact logging, student/parent own-only visibility, and cross-school denial. The product direction is a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
+**Next:** T9.2 — Grading scale/configuration per school. The product direction is a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
 
 Confirmed product decisions for Phase 6.5+:
 
@@ -62,7 +64,7 @@ Confirmed product decisions for Phase 6.5+:
 - Remote: `origin` → `git@github.com:23-faisal/edusync-23.git` (SSH; pushes working)
 - Package manager: `pnpm`
 - Environment: no committed `.env*`; `.env.example` documents required variables (including optional `SUPER_ADMIN_*` and `SEED_DEMO_PASSWORD` variables)
-- Unit tests: 71 test files / 473 tests passing
+- Unit tests: 76 test files / 559 tests passing
 - Build: production build passing (45 route entries including `/lists/attendances`, `/staff-attendance`, `/attendance-reports`, `/attendance-follow-up`, `/teacher`, and `/admin`)
 - Live database: migrations `0000`–`0014` applied; backfill verified on the configured PostgreSQL database with two active schools (`EDUSYNC23`, `GREENWOOD`), all six school-scoped roles (`admin`, `accounts`, `class_teacher`, `teacher`, `student`, `parent`) present in each seeded school, all non-super-admin users school-scoped with usernames, and no unexpected null `school_id` values in school-owned tables; no live Super Admin account exists until bootstrap env vars are provided
 
@@ -71,7 +73,7 @@ Confirmed product decisions for Phase 6.5+:
 - **Live auth/manual browser flow:** login, school-managed password flows, and academic/student/teacher/parent management forms are implemented and unit-tested; end-to-end manual browser verification is still pending.
 - **Super Admin bootstrap:** no live Super Admin account exists locally until `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD` are supplied and the seed is rerun.
 - **Student/parent username format:** parent logins now use a centralized placeholder format (`parent.<name-slug>.<random-hex>@<school-code>.parents.edusync23.local`) with per-school collision retry; finalize the exact production format later. Student login generation remains pending.
-- **Mock data:** remaining non-academic list pages (exams, fees, etc.) still use `lib/data.ts` mock data until later phases replace them.
+- **Mock data:** remaining non-academic list pages (fees, etc.) still use `lib/data.ts` mock data until later phases replace them; the exams page is now database-backed.
 
 ## Implemented Features
 
@@ -307,6 +309,17 @@ Confirmed product decisions for Phase 6.5+:
 - Added `test/attendance-permission-notifications.test.ts` covering the full attendance permission matrix across all roles and guest preview (including read-only guest denial of every attendance write), student/parent read-only restrictions, explicit cross-school denial for every school-scoped role, and super-admin active-school switching.
 - Expanded existing regression suites: admin/super-admin student attendance marking and correction overrides, admin/super-admin staff attendance on-behalf marking and correction, and unmarked expected school days breaking consecutive streaks and never counting as absences. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (72 files / 495 tests), and production `pnpm build`.
 
+### Examination management (T9.1)
+
+- `lib/auth/permissions.ts`: added non-read-only `exam.manage` permission for `admin` and `super_admin` only; `exam.view` remains read-only for all roles.
+- `lib/exams/validation.ts`: Zod schemas for examination creation/update (session, name, optional description/dates, management statuses, date-order check) and exam schedules (exam/class/subject, exam date, optional start time/duration/room, required integer max/passing marks with passing-not-above-max validation).
+- `lib/exams/access.ts`: `canManageExams` and `requireExamManager` guard returning `null` for guest preview, enforcing `exam.manage` for mutations, and exposing only a school-scoped actor.
+- `lib/exams/queries.ts` + `lib/exams/types.ts`: school-scoped `getExamsWithSchedules` with full active-school visibility for admin/super_admin/accounts, assigned-class visibility via class or subject assignments for class_teacher/teacher, own-class visibility for students, linked-children class visibility for parents, schedule counts, invalid UUID short-circuits, and guest-preview read access.
+- `lib/exams/actions.ts`: transactional `createExamAction`, `updateExamAction`, `deleteExamAction`, `createExamScheduleAction`, `updateExamScheduleAction`, and `deleteExamScheduleAction` with active-school checks on every referenced record, duplicate exam-name and exam/class/subject schedule prevention with unique-violation fallback, published-exam modification locks, session-change blocking once schedules exist, class/session consistency checks, append-only audit logs (`exam.created/updated/deleted`, `exam_schedule.created/updated/deleted`), and path revalidation.
+- `lib/exams/display.ts` + `lib/schools/display.ts`: exam status labels/badge variants, date-range/time formatting, time-input normalization, and audit action labels.
+- `components/exams/ExamsManager.tsx` and `/lists/exams`: replaced the mock exam table with a DB-backed examination and schedule workspace with separate examinations/schedules tabs, searchable/filterable/sortable tables, create/edit dialogs, delete confirmations, read-only messaging, audited manager actions, loading/error boundaries, and removed unused mock `ExamTable`/`examsData`.
+- Tests: added `test/exam-access.test.ts`, `test/exam-domain.test.ts`, `test/exam-queries.test.ts`, and `test/exam-actions.test.ts`; expanded `test/permissions.test.ts` for `exam.manage`/`exam.view` across all roles and guest preview. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (76 files / 559 tests), and production `pnpm build`.
+
 ## Roadmap Status
 
 - Phase 0: complete
@@ -319,7 +332,8 @@ Confirmed product decisions for Phase 6.5+:
 - Phase 6.5: complete (T6.5.1–T6.5.8 complete)
 - Phase 7: complete (T7.1–T7.6)
 - Phase 8: complete (T8.1–T8.7)
-- Phases 9–13: pending
+- Phase 9: in progress (T9.1 complete; T9.2–T9.6 pending)
+- Phases 10–13: pending
 
 ### Completed this pass
 
@@ -341,3 +355,4 @@ Confirmed product decisions for Phase 6.5+:
 - T8.5 parent contact follow-up: added the `attendance_parent_contacts` table and migration `0014`, scoped parent contact directory/detail queries, permission-guarded contact logging action with audit logs and scope enforcement, `/attendance-follow-up` page/form/history UI with phone `tel:` links, alert/report/dashboard/navigation links, and query/action/form/display tests; verified with 69 test files / 456 tests, typecheck, lint, production build, and live migration application.
 - T8.6 attendance statistics: added role-scoped school/personal/platform attendance statistics queries and reusable statistics panels, wired summaries into admin/accounts/teacher/student/parent/super-admin dashboards, and added statistics/component tests; verified with 71 test files / 473 tests, typecheck, lint, and production build.
 - T8.7 attendance permission and notification tests: hardened attendance role/scope guards (student/parent staff-report denial, unsupported section-option roles, invalid scoped user IDs), added the attendance permission matrix and cross-school denial suite, and expanded admin/super-admin override and unmarked-school-day absence-alert regressions; verified with 72 test files / 495 tests, typecheck, lint, and production build.
+- T9.1 examination and exam schedule management: added `exam.manage` permissions, school-scoped exam/schedule queries with teacher assigned-class and student/parent class visibility, transactional exam/schedule CRUD actions with audit logs and duplicate/published-state protections, DB-backed `/lists/exams` tabs/forms/tables, loading/error routes, display/audit labels, and access/domain/query/action/permission tests; verified with 76 test files / 559 tests, typecheck, lint, and production build.
