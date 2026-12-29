@@ -502,6 +502,26 @@ describe("student absence alert engine", () => {
     });
   });
 
+  it("treats unmarked expected school days as gaps and never counts them as absences", async () => {
+    const { tx, inserts } = setup([
+      { date: "2026-09-10", status: "absent" },
+      // 2026-09-11 (Friday) is an expected school day but has no attendance row.
+      { date: DATE, status: "absent" },
+    ]);
+
+    const result = await evaluateStudentAbsenceAlertsInTransaction(
+      tx as unknown as Tx,
+      {
+        schoolId: SCHOOL_ID,
+        studentId: STUDENT_ID,
+        date: DATE,
+      },
+    );
+
+    expect(result).toEqual([]);
+    expect(inserts).toHaveLength(0);
+  });
+
   it("creates a monthly alert for 3 absences in the same month even when not consecutive", async () => {
     const { tx, inserts } = setup(
       [

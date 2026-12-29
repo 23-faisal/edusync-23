@@ -172,6 +172,13 @@ export async function getAttendanceReportSections(
     return [];
   }
 
+  if (
+    (actor.role === "class_teacher" || actor.role === "teacher") &&
+    !isUuid(actor.id)
+  ) {
+    return [];
+  }
+
   if (isFullReportRole(actor.role)) {
     return selectReportSections(schoolId)
       .where(eq(sections.schoolId, schoolId))
@@ -490,6 +497,14 @@ export async function getStaffAttendanceReport(
   if (
     filters.status !== undefined &&
     !isValidStatus(filters.status)
+  ) {
+    return empty;
+  }
+
+  if (
+    !isFullReportRole(actor.role) &&
+    actor.role !== "class_teacher" &&
+    actor.role !== "teacher"
   ) {
     return empty;
   }

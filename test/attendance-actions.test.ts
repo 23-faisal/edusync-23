@@ -482,8 +482,63 @@ describe("student attendance actions", () => {
     expect(updates).toHaveLength(0);
   });
 
-  it("lets admins correct existing attendance and audits previous values", async () => {
-    requireSchoolActionContext.mockResolvedValueOnce(actorContext("admin"));
+  it.each(["admin", "super_admin"] as const)(
+    "lets %s mark attendance for any class and section without an assignment",
+    async (role) => {
+      requireSchoolActionContext.mockResolvedValueOnce(actorContext(role));
+      const { records, inserts } = setupTransaction([
+        [classRow],
+        [sectionRow],
+        [studentRows[0]],
+        [],
+      ]);
+
+      const result = await markStudentAttendanceAction(
+        INITIAL_ACADEMIC_FORM_STATE,
+        attendanceForm([{ studentId: STUDENT_ID, status: "present" }]),
+      );
+
+      expect(result).toEqual({
+        status: "success",
+        message: "Attendance marked for 1 student.",
+      });
+      expect(records).toHaveLength(4);
+      expect(records[0]?.conditions.flatMap(paramsOf)).toEqual(
+        expect.arrayContaining([SCHOOL_ID, CLASS_ID]),
+      );
+      expect(records[1]?.conditions.flatMap(paramsOf)).toEqual(
+        expect.arrayContaining([SCHOOL_ID, SECTION_ID]),
+      );
+      expect(records[2]?.conditions.flatMap(paramsOf)).toEqual(
+        expect.arrayContaining([
+          SCHOOL_ID,
+          CLASS_ID,
+          SECTION_ID,
+          "active",
+          STUDENT_ID,
+        ]),
+      );
+      expect(records[3]?.conditions.flatMap(paramsOf)).toEqual(
+        expect.arrayContaining([SCHOOL_ID, DATE, STUDENT_ID]),
+      );
+      const attendanceInsert = inserts.find(
+        (record) => record.table === studentAttendance,
+      );
+      expect(attendanceInsert?.values).toEqual([
+        expect.objectContaining({
+          schoolId: SCHOOL_ID,
+          studentId: STUDENT_ID,
+          status: "present",
+          recordedById: ACTOR_ID,
+        }),
+      ]);
+    },
+  );
+
+  it.each(["admin", "super_admin"] as const)(
+    "lets %s correct existing attendance and audits previous values",
+    async (role) => {
+    requireSchoolActionContext.mockResolvedValueOnce(actorContext(role));
     const { records, inserts, updates } = setupTransaction([
       [classRow],
       [sectionRow],
@@ -549,7 +604,8 @@ describe("student attendance actions", () => {
       }),
     ]);
     expect(revalidatePath).toHaveBeenCalledWith("/lists/attendances");
-  });
+    },
+  );
 
   it("lets admins create and correct entries together in one save", async () => {
     requireSchoolActionContext.mockResolvedValueOnce(actorContext("admin"));

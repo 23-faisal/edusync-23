@@ -379,114 +379,118 @@ describe("staff attendance actions", () => {
     expect(inserts).toHaveLength(0);
   });
 
-  it("lets admins mark attendance on behalf of another staff member", async () => {
-    requireSchoolActionContext.mockResolvedValueOnce(actorContext("admin"));
-    const target = {
-      id: STAFF_ID,
-      name: "Omar Teacher",
-      username: "omar.teacher",
-      role: "class_teacher",
-    };
-    const { records, inserts } = setupTransaction([[target], []]);
+  it.each(["admin", "super_admin"] as const)(
+    "lets %s mark attendance on behalf of another staff member",
+    async (role) => {
+      requireSchoolActionContext.mockResolvedValueOnce(actorContext(role));
+      const target = {
+        id: STAFF_ID,
+        name: "Omar Teacher",
+        username: "omar.teacher",
+        role: "class_teacher",
+      };
+      const { records, inserts } = setupTransaction([[target], []]);
 
-    const result = await markStaffAttendanceAction(
-      INITIAL_ACADEMIC_FORM_STATE,
-      formData({
+      const result = await markStaffAttendanceAction(
+        INITIAL_ACADEMIC_FORM_STATE,
+        formData({
+          userId: STAFF_ID,
+          date: DATE,
+          status: "present",
+          remarks: "Cover class",
+        }),
+      );
+
+      expect(result).toEqual({
+        status: "success",
+        message: `Attendance marked for Omar Teacher on ${DATE}.`,
+      });
+      expect(paramsOfRecord(records[0])).toEqual(
+        expect.arrayContaining([STAFF_ID, SCHOOL_ID, true]),
+      );
+      expect(paramsOfRecord(records[0])).not.toContain(OTHER_SCHOOL_ID);
+      const attendanceInsert = inserts.find(
+        (record) => record.table === staffAttendance,
+      );
+      expect(attendanceInsert?.values).toMatchObject({
+        schoolId: SCHOOL_ID,
         userId: STAFF_ID,
         date: DATE,
         status: "present",
-        remarks: "Cover class",
-      }),
-    );
+        recordedById: ACTOR_ID,
+      });
+      const auditInsert = inserts.find((record) => record.table === auditLogs);
+      expect(auditInsert?.values).toMatchObject({
+        action: "staff_attendance.marked",
+        entityId: STAFF_ID,
+        metadata: expect.objectContaining({
+          markedOnBehalf: true,
+          staffName: "Omar Teacher",
+        }),
+      });
+      expect(revalidatePath).toHaveBeenCalledWith("/staff-attendance");
+    },
+  );
 
-    expect(result).toEqual({
-      status: "success",
-      message: `Attendance marked for Omar Teacher on ${DATE}.`,
-    });
-    expect(paramsOfRecord(records[0])).toEqual(
-      expect.arrayContaining([STAFF_ID, SCHOOL_ID, true]),
-    );
-    expect(paramsOfRecord(records[0])).not.toContain(OTHER_SCHOOL_ID);
-    const attendanceInsert = inserts.find(
-      (record) => record.table === staffAttendance,
-    );
-    expect(attendanceInsert?.values).toMatchObject({
-      schoolId: SCHOOL_ID,
-      userId: STAFF_ID,
-      date: DATE,
-      status: "present",
-      recordedById: ACTOR_ID,
-    });
-    const auditInsert = inserts.find((record) => record.table === auditLogs);
-    expect(auditInsert?.values).toMatchObject({
-      action: "staff_attendance.marked",
-      entityId: STAFF_ID,
-      metadata: expect.objectContaining({
-        markedOnBehalf: true,
-        staffName: "Omar Teacher",
-      }),
-    });
-    expect(revalidatePath).toHaveBeenCalledWith("/staff-attendance");
-  });
+  it.each(["admin", "super_admin"] as const)(
+    "lets %s correct existing staff attendance and audits previous values",
+    async (role) => {
+      requireSchoolActionContext.mockResolvedValueOnce(actorContext(role));
+      const target = {
+        id: STAFF_ID,
+        name: "Omar Teacher",
+        username: "omar.teacher",
+        role: "teacher",
+      };
+      const { inserts, updates } = setupTransaction([
+        [target],
+        [
+          {
+            id: ATTENDANCE_ID,
+            status: "present",
+            remarks: null,
+          },
+        ],
+      ]);
 
-  it("lets super admins correct existing staff attendance and audits previous values", async () => {
-    requireSchoolActionContext.mockResolvedValueOnce(
-      actorContext("super_admin"),
-    );
-    const target = {
-      id: STAFF_ID,
-      name: "Omar Teacher",
-      username: "omar.teacher",
-      role: "teacher",
-    };
-    const { inserts, updates } = setupTransaction([
-      [target],
-      [
-        {
-          id: ATTENDANCE_ID,
-          status: "present",
-          remarks: null,
-        },
-      ],
-    ]);
+      const result = await markStaffAttendanceAction(
+        INITIAL_ACADEMIC_FORM_STATE,
+        formData({
+          userId: STAFF_ID,
+          date: DATE,
+          status: "absent",
+          remarks: "Unapproved leave",
+        }),
+      );
 
-    const result = await markStaffAttendanceAction(
-      INITIAL_ACADEMIC_FORM_STATE,
-      formData({
-        userId: STAFF_ID,
-        date: DATE,
+      expect(result).toEqual({
+        status: "success",
+        message: `Attendance corrected for Omar Teacher on ${DATE}.`,
+      });
+      expect(updates).toHaveLength(1);
+      expect(updates[0]?.table).toBe(staffAttendance);
+      expect(updates[0]?.values).toMatchObject({
         status: "absent",
         remarks: "Unapproved leave",
-      }),
-    );
-
-    expect(result).toEqual({
-      status: "success",
-      message: `Attendance corrected for Omar Teacher on ${DATE}.`,
-    });
-    expect(updates).toHaveLength(1);
-    expect(updates[0]?.table).toBe(staffAttendance);
-    expect(updates[0]?.values).toMatchObject({
-      status: "absent",
-      remarks: "Unapproved leave",
-      recordedById: ACTOR_ID,
-    });
-    expect(paramsOf(updates[0]?.condition)).toEqual(
-      expect.arrayContaining([ATTENDANCE_ID, SCHOOL_ID]),
-    );
-    const auditInsert = inserts.find((record) => record.table === auditLogs);
-    expect(auditInsert?.values).toMatchObject({
-      action: "staff_attendance.corrected",
-      entityId: STAFF_ID,
-      metadata: expect.objectContaining({
-        previousStatus: "present",
-        previousRemarks: null,
-        status: "absent",
-        remarks: "Unapproved leave",
-      }),
-    });
-    expect(revalidatePath).toHaveBeenCalledWith("/staff-attendance");
-  });
+        recordedById: ACTOR_ID,
+      });
+      expect(paramsOf(updates[0]?.condition)).toEqual(
+        expect.arrayContaining([ATTENDANCE_ID, SCHOOL_ID]),
+      );
+      const auditInsert = inserts.find((record) => record.table === auditLogs);
+      expect(auditInsert?.values).toMatchObject({
+        action: "staff_attendance.corrected",
+        entityId: STAFF_ID,
+        metadata: expect.objectContaining({
+          previousStatus: "present",
+          previousRemarks: null,
+          status: "absent",
+          remarks: "Unapproved leave",
+        }),
+      });
+      expect(revalidatePath).toHaveBeenCalledWith("/staff-attendance");
+    },
+  );
 
   it("returns up to date without writing when admin submits unchanged data", async () => {
     requireSchoolActionContext.mockResolvedValueOnce(actorContext("admin"));

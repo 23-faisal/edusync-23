@@ -110,6 +110,27 @@ describe("attendance queries", () => {
       }),
     ).resolves.toEqual([]);
 
+    for (const role of [
+      "accounts",
+      "teacher",
+      "student",
+      "parent",
+    ] as const) {
+      await expect(
+        getAttendanceSectionOptions(SCHOOL_ID, {
+          id: USER_ID,
+          role,
+        }),
+      ).resolves.toEqual([]);
+    }
+
+    await expect(
+      getAttendanceSectionOptions(SCHOOL_ID, {
+        id: "not-a-uuid",
+        role: "class_teacher",
+      }),
+    ).resolves.toEqual([]);
+
     await expect(
       getAttendanceRoster(SCHOOL_ID, "bad-class", SECTION_ID, DATE),
     ).resolves.toEqual([]);

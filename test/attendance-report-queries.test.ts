@@ -291,6 +291,56 @@ describe("attendance report queries", () => {
     expect(dbSelect).not.toHaveBeenCalled();
   });
 
+  it("denies student and parent roles across all report queries without querying", async () => {
+    for (const role of ["student", "parent"] as const) {
+      await expect(
+        getAttendanceReportSections(SCHOOL_ID, actor(role)),
+      ).resolves.toEqual([]);
+      await expect(
+        getAttendanceReportStudents(SCHOOL_ID, actor(role)),
+      ).resolves.toEqual([]);
+      await expect(
+        getStudentAttendanceReport(SCHOOL_ID, actor(role)),
+      ).resolves.toEqual({
+        records: [],
+        summary: { total: 0, present: 0, absent: 0, late: 0, excused: 0 },
+      });
+      await expect(
+        getStaffAttendanceReport(SCHOOL_ID, actor(role)),
+      ).resolves.toEqual({
+        records: [],
+        summary: { total: 0, present: 0, absent: 0, late: 0, excused: 0 },
+      });
+    }
+
+    expect(dbSelect).not.toHaveBeenCalled();
+  });
+
+  it.each(["class_teacher", "teacher"] as const)(
+    "returns no report scope when %s has an invalid user id",
+    async (role) => {
+      await expect(
+        getAttendanceReportSections(SCHOOL_ID, actor(role, "bad-user")),
+      ).resolves.toEqual([]);
+      await expect(
+        getAttendanceReportStudents(SCHOOL_ID, actor(role, "bad-user")),
+      ).resolves.toEqual([]);
+      await expect(
+        getStudentAttendanceReport(SCHOOL_ID, actor(role, "bad-user")),
+      ).resolves.toEqual({
+        records: [],
+        summary: { total: 0, present: 0, absent: 0, late: 0, excused: 0 },
+      });
+      await expect(
+        getStaffAttendanceReport(SCHOOL_ID, actor(role, "bad-user")),
+      ).resolves.toEqual({
+        records: [],
+        summary: { total: 0, present: 0, absent: 0, late: 0, excused: 0 },
+      });
+      expect(dbSelect).not.toHaveBeenCalled();
+    },
+  );
+
   it("lists school-scoped report students for full-access roles with filters", async () => {
     const records = setupSelects([
       [

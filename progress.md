@@ -301,6 +301,12 @@ Confirmed product decisions for Phase 6.5+:
 - Dashboard integration: `/admin` and `/accounts` show school-wide student/staff attendance statistics; `/teacher` shows assigned-section student statistics and the signed-in teacher's own staff attendance; `/student` shows own personal attendance summary; `/parent` shows linked-child attendance summaries and overall rate; `/super-admin` shows platform-wide attendance totals and per-school rows.
 - Tests: added `test/attendance-statistics.test.ts` covering summary helpers, invalid/role short-circuits, full-school staff/admin/accounts/super-admin scope, class-teacher/teacher assigned-section and self-staff scope, no-section fallback, student own-only scope, parent linked-child aggregation, platform per-school aggregation, and cross-school exclusion; added `test/attendance-statistics-panel.test.tsx` for rendered summaries/empty states/links. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (71 files / 473 tests), and production `pnpm build`.
 
+### Attendance permission and notification tests (T8.7)
+
+- Hardened attendance scoping: `getAttendanceSectionOptions` now returns no sections for unsupported roles and rejects invalid class-teacher identifiers; `getAttendanceReportSections` rejects invalid scoped user IDs; `getStaffAttendanceReport` now denies `student` and `parent` roles instead of treating them as self-scoped staff.
+- Added `test/attendance-permission-notifications.test.ts` covering the full attendance permission matrix across all roles and guest preview (including read-only guest denial of every attendance write), student/parent read-only restrictions, explicit cross-school denial for every school-scoped role, and super-admin active-school switching.
+- Expanded existing regression suites: admin/super-admin student attendance marking and correction overrides, admin/super-admin staff attendance on-behalf marking and correction, and unmarked expected school days breaking consecutive streaks and never counting as absences. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (72 files / 495 tests), and production `pnpm build`.
+
 ## Roadmap Status
 
 - Phase 0: complete
@@ -312,7 +318,7 @@ Confirmed product decisions for Phase 6.5+:
 - Phase 6: complete (T6.1–T6.5)
 - Phase 6.5: complete (T6.5.1–T6.5.8 complete)
 - Phase 7: complete (T7.1–T7.6)
-- Phase 8: in progress (T8.1–T8.6 complete; T8.7 pending)
+- Phase 8: complete (T8.1–T8.7)
 - Phases 9–13: pending
 
 ### Completed this pass
@@ -334,3 +340,4 @@ Confirmed product decisions for Phase 6.5+:
 - T8.4 absence alerts: added the `attendance_alerts` table and migration `0013`, working-days/holiday-aware consecutive and monthly alert engine with unique deduplication and audit logs, read/unread action and scoped queries, class-teacher/admin alert panels, and school-day/engine/query/action/panel tests; verified with 65 test files / 429 tests, typecheck, lint, production build, and live migration application.
 - T8.5 parent contact follow-up: added the `attendance_parent_contacts` table and migration `0014`, scoped parent contact directory/detail queries, permission-guarded contact logging action with audit logs and scope enforcement, `/attendance-follow-up` page/form/history UI with phone `tel:` links, alert/report/dashboard/navigation links, and query/action/form/display tests; verified with 69 test files / 456 tests, typecheck, lint, production build, and live migration application.
 - T8.6 attendance statistics: added role-scoped school/personal/platform attendance statistics queries and reusable statistics panels, wired summaries into admin/accounts/teacher/student/parent/super-admin dashboards, and added statistics/component tests; verified with 71 test files / 473 tests, typecheck, lint, and production build.
+- T8.7 attendance permission and notification tests: hardened attendance role/scope guards (student/parent staff-report denial, unsupported section-option roles, invalid scoped user IDs), added the attendance permission matrix and cross-school denial suite, and expanded admin/super-admin override and unmarked-school-day absence-alert regressions; verified with 72 test files / 495 tests, typecheck, lint, and production build.

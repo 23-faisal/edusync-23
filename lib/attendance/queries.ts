@@ -59,6 +59,13 @@ export async function getAttendanceSectionOptions(
 
   const hasFullAccess = user.role === "admin" || user.role === "super_admin";
 
+  if (
+    !hasFullAccess &&
+    (user.role !== "class_teacher" || !z.uuid().safeParse(user.id).success)
+  ) {
+    return [];
+  }
+
   if (hasFullAccess) {
     return selectAttendanceSectionOptions(schoolId)
       .where(eq(sections.schoolId, schoolId))

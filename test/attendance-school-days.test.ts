@@ -141,6 +141,15 @@ describe("attendance school day helpers", () => {
       ),
     ).toBe(0);
 
+    // An unmarked expected school day breaks the streak.
+    expect(
+      countConsecutiveAbsentSchoolDays(
+        "2026-09-14",
+        { "2026-09-10": "absent", "2026-09-14": "absent" },
+        MONDAY_TO_FRIDAY,
+      ),
+    ).toBe(1);
+
     expect(
       countConsecutiveAbsentSchoolDays(
         "2026-09-13",
