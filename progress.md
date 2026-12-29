@@ -251,6 +251,17 @@ Confirmed product decisions for Phase 6.5+:
 - Tests: added `test/attendance-access.test.ts`, `test/attendance-actions.test.ts`, `test/attendance-queries.test.ts`, and `test/attendance-roster-form.test.tsx` covering role permissions, guest read-only behavior, validation, class-teacher assignment enforcement, admin/super-admin overrides and corrections, duplicate prevention including unique-violation fallback, audit logging, school scoping, and roster UI states.
 - Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (56 files / 351 tests), and production `pnpm build` (including `/lists/attendances`).
 
+### Staff attendance (T8.2)
+
+- `lib/db/schema/attendance.ts` + migration `0012`: added school-scoped `staff_attendance` table keyed by `(school_id, user_id, date)` for all school staff roles, with status, remarks, recorder, timestamps, uniqueness, and indexes.
+- `lib/attendance/roles.ts` and `lib/attendance/access.ts`: centralized attendable staff roles (`admin`, `accounts`, `class_teacher`, `teacher`), self-mark and correction/on-behalf permission helpers, and guest read-only/role messages.
+- `lib/attendance/validation.ts`: staff self-mark and on-behalf/correction Zod schemas sharing attendance status, date, and remark bounds.
+- `lib/attendance/staff-actions.ts`: self check-in action restricting duplicate self marks and recording `staff_attendance.marked`; admin/super-admin on-behalf marking and correction action with previous-value audit logs (`staff_attendance.marked` / `staff_attendance.corrected`), unique-violation handling, school-scoped active staff validation, and path revalidation.
+- `lib/attendance/staff-queries.ts`: active school staff directory options, school-scoped staff attendance history with staff/date/status filters and limit clamping, and own-date lookup with invalid identifier short-circuits.
+- `/staff-attendance` page and `components/attendance/StaffAttendanceForms.tsx`: self check-in form, admin/super-admin on-behalf/correction form, today status, school or own history table, guest read-only preview, and navigation entry.
+- `lib/schools/display.ts`: added `staff_attendance.marked` and `staff_attendance.corrected` audit action labels.
+- Tests: added `test/staff-attendance-access.test.ts`, `test/staff-attendance-actions.test.ts`, and `test/staff-attendance-queries.test.ts`; updated attendance schema coverage. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (59 files / 376 tests), production `pnpm build` (43 routes), and live migration `0012`.
+
 ## Roadmap Status
 
 - Phase 0: complete
@@ -262,7 +273,7 @@ Confirmed product decisions for Phase 6.5+:
 - Phase 6: complete (T6.1–T6.5)
 - Phase 6.5: complete (T6.5.1–T6.5.8 complete)
 - Phase 7: complete (T7.1–T7.6)
-- Phase 8: in progress (T8.1 complete; T8.2–T8.7 pending)
+- Phase 8: in progress (T8.1–T8.2 complete; T8.3–T8.7 pending)
 - Phases 9–13: pending
 
 ### Completed this pass
@@ -279,3 +290,4 @@ Confirmed product decisions for Phase 6.5+:
 - T7.2 database-backed parent directory: replaced `/lists/parents` mock table with a school-scoped DB-backed directory featuring linked-child summaries, search, status/link/primary-guardian filters, sorting, pagination, loading/error states, and admin/teacher access rules; added directory component tests and removed unused mock parent data; verified with 50 test files / 295 tests, typecheck, lint, and production build.
 - T7.3–T7.6 parent-student links, parent/student portals, and access-control tests: added the school-scoped one-parent-per-child unique index and migration `0011`, transactional link/unlink actions with audit logs and management UI, relationship-scoped portal queries and pages for `/parent`, `/parent/children/[studentId]`, `/student`, and `/receipts/[id]`, plus tests covering sibling isolation, one-parent-per-child enforcement, published-results-only visibility, receipt/finance isolation, and cross-school denial; verified with 52 test files / 321 tests, typecheck, lint, production build, and live migration application.
 - T8.1 student attendance marking: added attendance validation/access/display/query/action modules, the `/lists/attendances` class-section-date workspace and roster form, audit action labels, shared portal display re-exports, and access/action/query/component tests covering role permissions, assigned class-teacher scope, admin/super-admin overrides and corrections, duplicate prevention, audit logging, school scoping, and guest read-only preview; verified with 56 test files / 351 tests, typecheck, lint, and production build.
+- T8.2 staff attendance: added the school-scoped `staff_attendance` table and migration `0012`, shared staff-role/access helpers, self check-in and admin/super-admin on-behalf/correction actions with audit logs, directory/history queries, `/staff-attendance` forms/history UI and navigation, and access/action/query tests; verified with 59 test files / 376 tests, typecheck, lint, production build, and live migration application.

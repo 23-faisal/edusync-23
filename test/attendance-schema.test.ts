@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   attendanceStatusEnum,
+  staffAttendance,
   studentAttendance,
   teacherAttendance,
 } from "@/lib/db/schema";
@@ -50,5 +51,19 @@ describe("attendance schema", () => {
         (index) => index.config.name,
       ),
     ).toContain("teacher_attendance_teacher_date_unique");
+    expect(Object.keys(getTableColumns(staffAttendance))).toEqual(
+      expect.arrayContaining([
+        "userId",
+        "date",
+        "status",
+        "remarks",
+        "recordedById",
+      ]),
+    );
+    expect(
+      getTableConfig(staffAttendance).indexes.map(
+        (index) => index.config.name,
+      ),
+    ).toContain("staff_attendance_school_user_date_unique");
   });
 });

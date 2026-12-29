@@ -136,6 +136,12 @@ const MenuComponent = ({
           permission: "attendance.view",
         },
         {
+          icon: Clock,
+          label: "Staff attendance",
+          href: "/staff-attendance",
+          permission: "attendance.report.view",
+        },
+        {
           icon: CalendarRange,
           label: "Events",
           href: "/lists/events",

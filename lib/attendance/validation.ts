@@ -18,7 +18,7 @@ export const attendanceStatusSchema = z.enum(ATTENDANCE_STATUSES, {
 export const ATTENDANCE_REMARKS_MAX_LENGTH = 300;
 export const ATTENDANCE_MAX_ENTRIES = 500;
 
-const attendanceRemarksSchema = z
+export const attendanceRemarksSchema = z
   .string()
   .trim()
   .max(
@@ -64,7 +64,26 @@ export const markStudentAttendanceSchema = z
     });
   });
 
+export const markOwnStaffAttendanceSchema = z.object({
+  date: isoDateSchema,
+  status: attendanceStatusSchema,
+  remarks: attendanceRemarksSchema,
+});
+
+export const markStaffAttendanceSchema = z.object({
+  userId: z.uuid("Select a valid staff member."),
+  date: isoDateSchema,
+  status: attendanceStatusSchema,
+  remarks: attendanceRemarksSchema,
+});
+
 export type MarkStudentAttendanceInput = z.infer<
   typeof markStudentAttendanceSchema
 >;
 export type AttendanceEntryInput = z.infer<typeof attendanceEntrySchema>;
+export type MarkOwnStaffAttendanceInput = z.infer<
+  typeof markOwnStaffAttendanceSchema
+>;
+export type MarkStaffAttendanceInput = z.infer<
+  typeof markStaffAttendanceSchema
+>;

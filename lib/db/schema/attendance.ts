@@ -103,6 +103,42 @@ export const teacherAttendance = pgTable(
   ],
 );
 
+export const staffAttendance = pgTable(
+  "staff_attendance",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" })
+      .default(DEFAULT_SCHOOL_ID),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    date: date("date").notNull(),
+    status: attendanceStatusEnum("status").notNull().default("present"),
+    remarks: text("remarks"),
+    recordedById: uuid("recorded_by_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("staff_attendance_school_user_date_unique").on(
+      table.schoolId,
+      table.userId,
+      table.date,
+    ),
+    index("staff_attendance_school_id_idx").on(table.schoolId),
+    index("staff_attendance_date_idx").on(table.date),
+    index("staff_attendance_user_idx").on(table.userId),
+  ],
+);
+
 export const studentAttendanceRelations = relations(
   studentAttendance,
   ({ one }) => ({
@@ -139,8 +175,24 @@ export const teacherAttendanceRelations = relations(
   }),
 );
 
+export const staffAttendanceRelations = relations(
+  staffAttendance,
+  ({ one }) => ({
+    user: one(users, {
+      fields: [staffAttendance.userId],
+      references: [users.id],
+    }),
+    recordedBy: one(users, {
+      fields: [staffAttendance.recordedById],
+      references: [users.id],
+    }),
+  }),
+);
+
 export type AttendanceStatus = (typeof attendanceStatusEnum.enumValues)[number];
 export type StudentAttendance = typeof studentAttendance.$inferSelect;
 export type NewStudentAttendance = typeof studentAttendance.$inferInsert;
 export type TeacherAttendance = typeof teacherAttendance.$inferSelect;
 export type NewTeacherAttendance = typeof teacherAttendance.$inferInsert;
+export type StaffAttendance = typeof staffAttendance.$inferSelect;
+export type NewStaffAttendance = typeof staffAttendance.$inferInsert;

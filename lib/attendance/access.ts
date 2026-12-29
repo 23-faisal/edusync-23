@@ -15,6 +15,18 @@ export const ATTENDANCE_GUEST_READ_ONLY_MESSAGE =
 export const ATTENDANCE_ROLE_READ_ONLY_MESSAGE =
   "Attendance marking is available to assigned class teachers, administrators, and super admins. Students and parents can view attendance in their portal.";
 
+export {
+  ATTENDANCE_STAFF_ROLES,
+  isAttendanceStaffRole,
+  type AttendanceStaffRole,
+} from "./roles";
+
+export const STAFF_ATTENDANCE_GUEST_READ_ONLY_MESSAGE =
+  "Guest preview mode is read-only. Sign in as a staff member to mark staff attendance.";
+
+export const STAFF_ATTENDANCE_ROLE_READ_ONLY_MESSAGE =
+  "Staff attendance is available to school staff accounts: administrators, accounts users, class teachers, and teachers.";
+
 export function canMarkStudentAttendance(user: {
   role: UserRole;
   isGuest?: boolean;
@@ -27,6 +39,20 @@ export function canCorrectStudentAttendance(user: {
   isGuest?: boolean;
 }): boolean {
   return can(user, "attendance.student.correct");
+}
+
+export function canSelfMarkStaffAttendance(user: {
+  role: UserRole;
+  isGuest?: boolean;
+}): boolean {
+  return can(user, "attendance.staff.self_mark");
+}
+
+export function canCorrectStaffAttendance(user: {
+  role: UserRole;
+  isGuest?: boolean;
+}): boolean {
+  return can(user, "attendance.staff.correct");
 }
 
 export type AttendanceMarkerActor = ScopedActor & {
@@ -42,6 +68,40 @@ export async function requireStudentAttendanceMarker(): Promise<AttendanceMarker
 
   if (!can(context.user, "attendance.student.mark")) {
     throw new PermissionDeniedError("attendance.student.mark");
+  }
+
+  return {
+    ...toScopedActor(context),
+    school: context.school,
+  };
+}
+
+export async function requireStaffSelfAttendanceMarker(): Promise<AttendanceMarkerActor | null> {
+  const context = await requireSchoolActionContext();
+
+  if (context.isGuest) {
+    return null;
+  }
+
+  if (!can(context.user, "attendance.staff.self_mark")) {
+    throw new PermissionDeniedError("attendance.staff.self_mark");
+  }
+
+  return {
+    ...toScopedActor(context),
+    school: context.school,
+  };
+}
+
+export async function requireStaffAttendanceManager(): Promise<AttendanceMarkerActor | null> {
+  const context = await requireSchoolActionContext();
+
+  if (context.isGuest) {
+    return null;
+  }
+
+  if (!can(context.user, "attendance.staff.correct")) {
+    throw new PermissionDeniedError("attendance.staff.correct");
   }
 
   return {
