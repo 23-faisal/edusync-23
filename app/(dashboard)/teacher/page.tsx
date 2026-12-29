@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 
 import { AttendanceAlertsPanel } from "@/components/attendance/AttendanceAlertsPanel";
+import { AttendanceStatisticsPanel } from "@/components/attendance/AttendanceStatisticsPanel";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +20,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { getAttendanceAlertsForUser } from "@/lib/attendance/alert-queries";
+import { getSchoolAttendanceStatistics } from "@/lib/attendance/statistics";
 import { getRoleLabel } from "@/lib/auth/roles";
 import { requireSchoolPermissionContext } from "@/lib/schools/context";
 
@@ -32,10 +34,12 @@ export default async function TeacherDashboardPage() {
   const { user, schoolId, school } = await requireSchoolPermissionContext(
     "school.teacher_dashboard.view",
   );
-  const alerts =
+  const [alerts, attendanceStatistics] = await Promise.all([
     user.role === "class_teacher"
-      ? await getAttendanceAlertsForUser(schoolId, user)
-      : [];
+      ? getAttendanceAlertsForUser(schoolId, user)
+      : Promise.resolve([]),
+    getSchoolAttendanceStatistics(schoolId, user),
+  ]);
 
   return (
     <div className="space-y-6 p-4">
@@ -77,6 +81,23 @@ export default async function TeacherDashboardPage() {
           description="Students in your assigned classes who reached 2 consecutive absent school days or 3 absent school days in the same month."
         />
       ) : null}
+
+      <AttendanceStatisticsPanel
+        student={attendanceStatistics.student}
+        staff={attendanceStatistics.staff}
+        title="Attendance statistics"
+        description={
+          user.role === "class_teacher"
+            ? "Student attendance for your assigned class sections and your own staff attendance in the active school."
+            : "Student attendance for your assigned subject sections and your own staff attendance in the active school."
+        }
+        studentLabel={
+          user.role === "class_teacher"
+            ? "Assigned student attendance"
+            : "Assigned section student attendance"
+        }
+        staffLabel="My staff attendance"
+      />
 
       <Card className="bg-white">
         <CardHeader>

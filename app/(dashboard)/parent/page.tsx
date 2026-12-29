@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Settings } from "lucide-react";
 
+import { ParentAttendanceStatisticsPanel } from "@/components/attendance/AttendanceStatisticsPanel";
 import { ParentProfileCard } from "@/components/portal/PortalCards";
 import {
   ParentChildrenOverview,
@@ -10,6 +11,7 @@ import {
 import { ErrorState } from "@/components/shared/ErrorState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
+import { getParentChildrenAttendanceStatistics } from "@/lib/attendance/statistics";
 import {
   getLinkedChildrenForParent,
   getParentChildPortalData,
@@ -28,9 +30,10 @@ export default async function ParentDashboardPage() {
     "school.parent_dashboard.view",
   );
 
-  const [profile, children] = await Promise.all([
+  const [profile, children, attendanceStatistics] = await Promise.all([
     getParentPortalProfile(schoolId, user.id),
     getLinkedChildrenForParent(schoolId, user.id),
+    getParentChildrenAttendanceStatistics(schoolId, user.id),
   ]);
 
   const childOverviews: ParentChildOverview[] = await Promise.all(
@@ -79,6 +82,9 @@ export default async function ParentDashboardPage() {
               </p>
             </div>
             <ParentChildrenOverview items={childOverviews} />
+            <ParentAttendanceStatisticsPanel
+              statistics={attendanceStatistics}
+            />
           </section>
         </div>
       ) : (

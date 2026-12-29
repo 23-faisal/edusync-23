@@ -4,9 +4,9 @@ _Last updated: 2026-12-29_
 
 ## Current Project Status
 
-**Phase:** Phase 8 — Attendance management in progress; T8.1–T8.5 complete, next is T8.6. Student and staff attendance, scoped history reports, class-teacher absence alerts, and parent contact follow-up are live.
+**Phase:** Phase 8 — Attendance management in progress; T8.1–T8.6 complete, next is T8.7. Student and staff attendance, scoped history reports, class-teacher absence alerts, parent contact follow-up, and role-scoped attendance statistics are live.
 
-Completed through **T8.5**:
+Completed through **T8.6**:
 
 - Phase 0 — Audit, documentation/config cleanup, dependencies, env validation, test tooling.
 - Phase 1 — PostgreSQL + Drizzle schemas, generated migrations `drizzle/0000`–`0008`, and idempotent seed script; migrations applied and seed verified live against the configured Neon PostgreSQL database.
@@ -32,8 +32,9 @@ Completed through **T8.5**:
 - T8.3 (complete) — Scoped attendance history and reports at `/attendance-reports` with date range, class, section, student/staff, and status filters for admins, accounts, class teachers, and teachers, with full-school, assigned-section, and self-only staff scope plus summary cards.
 - T8.4 (complete) — Working-day/holiday-aware absence alert engine for assigned class teachers: separate consecutive (2 school days) and monthly (3 school days) thresholds, per-student/rule/month deduplication, read/unread state actions, class-teacher dashboard alerts, admin school-wide alerts, and audit logs.
 - T8.5 (complete) — Class-teacher parent contact workflow at `/attendance-follow-up` linked from absence alerts and attendance reports: stored parent phone display with optional `tel:` links, manual contact method/note logging, scoped communication history, append-only records, audit logs, and guest read-only preview.
+- T8.6 (complete) — Role-scoped attendance statistics/summary views: platform-wide per-school student/staff statistics for super admin, school-wide statistics for admin/accounts, assigned-section student plus own staff statistics for class teachers/teachers, and personal/linked-child summaries for students and parents on their dashboards.
 
-**Next:** T8.6 — Attendance statistics/summary views for role dashboards (super_admin across schools; school-scoped for admin/accounts/teacher; personal for student/parent). The product direction is a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
+**Next:** T8.7 — Attendance permission and notification tests covering class-teacher assigned scope, admin/super-admin override, staff attendance permissions, working-days/holiday exclusion, both absence thresholds and duplicate suppression, recipient targeting, parent contact logging, student/parent own-only visibility, and cross-school denial. The product direction is a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
 
 Confirmed product decisions for Phase 6.5+:
 
@@ -61,7 +62,7 @@ Confirmed product decisions for Phase 6.5+:
 - Remote: `origin` → `git@github.com:23-faisal/edusync-23.git` (SSH; pushes working)
 - Package manager: `pnpm`
 - Environment: no committed `.env*`; `.env.example` documents required variables (including optional `SUPER_ADMIN_*` and `SEED_DEMO_PASSWORD` variables)
-- Unit tests: 69 test files / 456 tests passing
+- Unit tests: 71 test files / 473 tests passing
 - Build: production build passing (45 route entries including `/lists/attendances`, `/staff-attendance`, `/attendance-reports`, `/attendance-follow-up`, `/teacher`, and `/admin`)
 - Live database: migrations `0000`–`0014` applied; backfill verified on the configured PostgreSQL database with two active schools (`EDUSYNC23`, `GREENWOOD`), all six school-scoped roles (`admin`, `accounts`, `class_teacher`, `teacher`, `student`, `parent`) present in each seeded school, all non-super-admin users school-scoped with usernames, and no unexpected null `school_id` values in school-owned tables; no live Super Admin account exists until bootstrap env vars are provided
 
@@ -293,6 +294,13 @@ Confirmed product decisions for Phase 6.5+:
 - Links added from the absence alert panel ("Contact parent") and attendance report student rows to the selected student's follow-up page, plus teacher/admin dashboard actions and a permission-filtered sidebar navigation entry.
 - Tests: added `test/attendance-parent-contact-queries.test.ts`, `test/attendance-parent-contact-actions.test.ts`, `test/attendance-parent-contact-form.test.tsx`, and `test/attendance-display.test.ts`; updated schema, alert-panel, and follow-up link coverage. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (69 files / 456 tests), production `pnpm build`, and live migration `0014`.
 
+### Attendance statistics (T8.6)
+
+- `lib/attendance/statistics.ts`: pure status-count summarization/merge helpers with present-rate rounding plus role-scoped query functions: school-wide student/staff counts for admin/accounts/super admin in the active school, assigned-section student counts and self staff counts for class teachers/teachers (reusing report section scope), own-account student attendance counts, linked-child parent attendance totals, and platform-wide per-school aggregation for super admin.
+- `components/attendance/AttendanceStatisticsPanel.tsx`: reusable server-rendered statistics cards and panels for student/staff metric grids, personal summaries, linked-child parent summaries, and a super-admin per-school attendance table with student/staff record breakdowns and rates.
+- Dashboard integration: `/admin` and `/accounts` show school-wide student/staff attendance statistics; `/teacher` shows assigned-section student statistics and the signed-in teacher's own staff attendance; `/student` shows own personal attendance summary; `/parent` shows linked-child attendance summaries and overall rate; `/super-admin` shows platform-wide attendance totals and per-school rows.
+- Tests: added `test/attendance-statistics.test.ts` covering summary helpers, invalid/role short-circuits, full-school staff/admin/accounts/super-admin scope, class-teacher/teacher assigned-section and self-staff scope, no-section fallback, student own-only scope, parent linked-child aggregation, platform per-school aggregation, and cross-school exclusion; added `test/attendance-statistics-panel.test.tsx` for rendered summaries/empty states/links. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (71 files / 473 tests), and production `pnpm build`.
+
 ## Roadmap Status
 
 - Phase 0: complete
@@ -304,7 +312,7 @@ Confirmed product decisions for Phase 6.5+:
 - Phase 6: complete (T6.1–T6.5)
 - Phase 6.5: complete (T6.5.1–T6.5.8 complete)
 - Phase 7: complete (T7.1–T7.6)
-- Phase 8: in progress (T8.1–T8.5 complete; T8.6–T8.7 pending)
+- Phase 8: in progress (T8.1–T8.6 complete; T8.7 pending)
 - Phases 9–13: pending
 
 ### Completed this pass
@@ -325,3 +333,4 @@ Confirmed product decisions for Phase 6.5+:
 - T8.3 attendance history and reports: added scoped report queries for students and staff, the `/attendance-reports` filterable history workspace with summary cards, navigation entry, and report-query scope/filter tests; verified with 60 test files / 392 tests, typecheck, lint, and production build.
 - T8.4 absence alerts: added the `attendance_alerts` table and migration `0013`, working-days/holiday-aware consecutive and monthly alert engine with unique deduplication and audit logs, read/unread action and scoped queries, class-teacher/admin alert panels, and school-day/engine/query/action/panel tests; verified with 65 test files / 429 tests, typecheck, lint, production build, and live migration application.
 - T8.5 parent contact follow-up: added the `attendance_parent_contacts` table and migration `0014`, scoped parent contact directory/detail queries, permission-guarded contact logging action with audit logs and scope enforcement, `/attendance-follow-up` page/form/history UI with phone `tel:` links, alert/report/dashboard/navigation links, and query/action/form/display tests; verified with 69 test files / 456 tests, typecheck, lint, production build, and live migration application.
+- T8.6 attendance statistics: added role-scoped school/personal/platform attendance statistics queries and reusable statistics panels, wired summaries into admin/accounts/teacher/student/parent/super-admin dashboards, and added statistics/component tests; verified with 71 test files / 473 tests, typecheck, lint, and production build.

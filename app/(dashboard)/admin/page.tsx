@@ -14,6 +14,7 @@ import {
 
 import { ReadOnlyNotice } from "@/components/academic/FormHelpers";
 import { AttendanceAlertsPanel } from "@/components/attendance/AttendanceAlertsPanel";
+import { AttendanceStatisticsPanel } from "@/components/attendance/AttendanceStatisticsPanel";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { getAttendanceAlertsForUser } from "@/lib/attendance/alert-queries";
+import { getSchoolAttendanceStatistics } from "@/lib/attendance/statistics";
 import { getAdminDashboardSummary } from "@/lib/dashboard/queries";
 import { requireSchoolPermissionContext } from "@/lib/schools/context";
 
@@ -38,9 +40,10 @@ export const metadata: Metadata = {
 export default async function AdminPage() {
   const { user, school, schoolId, isGuest } =
     await requireSchoolPermissionContext("school.dashboard.view");
-  const [summary, alerts] = await Promise.all([
+  const [summary, alerts, attendanceStatistics] = await Promise.all([
     getAdminDashboardSummary(schoolId),
     getAttendanceAlertsForUser(schoolId, user),
+    getSchoolAttendanceStatistics(schoolId, user),
   ]);
 
   const stats = [
@@ -152,6 +155,13 @@ export default async function AdminPage() {
           );
         })}
       </div>
+
+      <AttendanceStatisticsPanel
+        student={attendanceStatistics.student}
+        staff={attendanceStatistics.staff}
+        title="School attendance statistics"
+        description="Recorded student and staff attendance counts and present rates for the active school."
+      />
 
       <AttendanceAlertsPanel
         alerts={alerts}

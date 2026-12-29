@@ -11,6 +11,7 @@ import {
   Users,
 } from "lucide-react";
 
+import { PlatformAttendanceStatisticsPanel } from "@/components/attendance/AttendanceStatisticsPanel";
 import { AuditLogTable } from "@/components/schools/AuditLogTable";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +29,7 @@ import {
   formatSchoolStatus,
   getSchoolStatusBadgeVariant,
 } from "@/lib/schools/display";
+import { getPlatformAttendanceStatistics } from "@/lib/attendance/statistics";
 import { getSuperAdminOverview } from "@/lib/schools/management-queries";
 import { getOptionalSchoolContext } from "@/lib/schools/context";
 
@@ -40,9 +42,10 @@ export const metadata: Metadata = {
 export default async function SuperAdminDashboardPage() {
   const user = await requirePermission("platform.schools.view");
 
-  const [context, overview] = await Promise.all([
+  const [context, overview, attendanceStatistics] = await Promise.all([
     getOptionalSchoolContext(),
     getSuperAdminOverview(),
+    getPlatformAttendanceStatistics(),
   ]);
 
   const stats = [
@@ -156,6 +159,8 @@ export default async function SuperAdminDashboardPage() {
           );
         })}
       </div>
+
+      <PlatformAttendanceStatisticsPanel statistics={attendanceStatistics} />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <Card className="bg-white">
