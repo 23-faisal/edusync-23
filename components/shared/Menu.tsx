@@ -143,6 +143,12 @@ const MenuComponent = ({
         },
         {
           icon: CalendarRange,
+          label: "Attendance reports",
+          href: "/attendance-reports",
+          permission: "attendance.report.view",
+        },
+        {
+          icon: CalendarRange,
           label: "Events",
           href: "/lists/events",
           permission: "event.view",

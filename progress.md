@@ -262,6 +262,13 @@ Confirmed product decisions for Phase 6.5+:
 - `lib/schools/display.ts`: added `staff_attendance.marked` and `staff_attendance.corrected` audit action labels.
 - Tests: added `test/staff-attendance-access.test.ts`, `test/staff-attendance-actions.test.ts`, and `test/staff-attendance-queries.test.ts`; updated attendance schema coverage. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (59 files / 376 tests), production `pnpm build` (43 routes), and live migration `0012`.
 
+### Attendance history and reports (T8.3)
+
+- `lib/attendance/report-queries.ts`: school- and role-scoped attendance report queries: full-school report scope for admins/super admins/accounts, class-assignment scope for class teachers, subject-assignment scope for teachers, and self-only staff history for non-admin roles; scoped student options; filtered student attendance records (date range, class, section, student, status) with joined class/section/recorder details; staff report reuse with forced own-staff scope; status summaries and invalid-identifier short-circuits.
+- `/attendance-reports` page: GET-filtered report workspace with student/staff report switch, date range, class, section, student, staff, and status filters, summary cards, responsive history tables, empty states, and scoped filter options sourced from the query layer.
+- Added "Attendance reports" navigation entry for roles with `attendance.report.view`.
+- Tests: added `test/attendance-report-queries.test.ts` covering status summaries, invalid short-circuits, full/class-teacher/teacher scope, student option scoping, filtered student/staff queries, limit clamping, forced own-staff scope, and cross-school exclusion; verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (60 files / 392 tests), and production `pnpm build` (44 routes).
+
 ## Roadmap Status
 
 - Phase 0: complete
@@ -273,7 +280,7 @@ Confirmed product decisions for Phase 6.5+:
 - Phase 6: complete (T6.1–T6.5)
 - Phase 6.5: complete (T6.5.1–T6.5.8 complete)
 - Phase 7: complete (T7.1–T7.6)
-- Phase 8: in progress (T8.1–T8.2 complete; T8.3–T8.7 pending)
+- Phase 8: in progress (T8.1–T8.3 complete; T8.4–T8.7 pending)
 - Phases 9–13: pending
 
 ### Completed this pass
@@ -291,3 +298,4 @@ Confirmed product decisions for Phase 6.5+:
 - T7.3–T7.6 parent-student links, parent/student portals, and access-control tests: added the school-scoped one-parent-per-child unique index and migration `0011`, transactional link/unlink actions with audit logs and management UI, relationship-scoped portal queries and pages for `/parent`, `/parent/children/[studentId]`, `/student`, and `/receipts/[id]`, plus tests covering sibling isolation, one-parent-per-child enforcement, published-results-only visibility, receipt/finance isolation, and cross-school denial; verified with 52 test files / 321 tests, typecheck, lint, production build, and live migration application.
 - T8.1 student attendance marking: added attendance validation/access/display/query/action modules, the `/lists/attendances` class-section-date workspace and roster form, audit action labels, shared portal display re-exports, and access/action/query/component tests covering role permissions, assigned class-teacher scope, admin/super-admin overrides and corrections, duplicate prevention, audit logging, school scoping, and guest read-only preview; verified with 56 test files / 351 tests, typecheck, lint, and production build.
 - T8.2 staff attendance: added the school-scoped `staff_attendance` table and migration `0012`, shared staff-role/access helpers, self check-in and admin/super-admin on-behalf/correction actions with audit logs, directory/history queries, `/staff-attendance` forms/history UI and navigation, and access/action/query tests; verified with 59 test files / 376 tests, typecheck, lint, production build, and live migration application.
+- T8.3 attendance history and reports: added scoped report queries for students and staff, the `/attendance-reports` filterable history workspace with summary cards, navigation entry, and report-query scope/filter tests; verified with 60 test files / 392 tests, typecheck, lint, and production build.
