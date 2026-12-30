@@ -37,6 +37,10 @@ const STUDENT_ONE_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const STUDENT_TWO_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const EXISTING_RESULT_ID = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 const SCALE_ID = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+const OTHER_SECTION_ID = "99999999-9999-4999-8999-999999999999";
+const OTHER_SCHOOL_EXAM_ID = "12121212-1212-4121-8121-121212121212";
+const OTHER_SCHOOL_CLASS_ID = "23232323-2323-4232-8232-232323232323";
+const OTHER_SCHOOL_SECTION_ID = "34343434-3434-4343-8343-343434343434";
 
 const dialect = new PgDialect();
 
@@ -506,6 +510,60 @@ describe("results actions", () => {
     );
     expect(transaction.selects).toHaveLength(3);
     expect(transaction.inserts).toHaveLength(0);
+  });
+
+  it("blocks a class teacher from publishing outside their assigned class section", async () => {
+    requireResultPublisher.mockResolvedValueOnce(actor("class_teacher"));
+    const transaction = createTx([
+      [{ id: TEACHER_ID }],
+      [{ classId: CLASS_ID, sectionId: OTHER_SECTION_ID }],
+      [{ classId: CLASS_ID, sectionId: SECTION_ID }],
+    ]);
+    mockTransaction(transaction);
+
+    const state = await publishResultsAction(
+      INITIAL_ACADEMIC_FORM_STATE,
+      resultForm({ sectionId: SECTION_ID }),
+    );
+
+    expect(state.status).toBe("error");
+    expect(state.message).toBe(
+      "You can only calculate or publish results for your assigned class section.",
+    );
+    expect(state.fieldErrors?.sectionId).toContain(
+      "not assigned as the class teacher",
+    );
+    expect(transaction.selects).toHaveLength(3);
+    expect(transaction.inserts).toHaveLength(0);
+    expect(transaction.updates).toHaveLength(0);
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("keeps an admin's result publication scoped to their active school", async () => {
+    requireResultPublisher.mockResolvedValueOnce(actor("admin", SCHOOL_ID));
+    const transaction = createTx([[]]);
+    mockTransaction(transaction);
+
+    const state = await publishResultsAction(
+      INITIAL_ACADEMIC_FORM_STATE,
+      resultForm({
+        examId: OTHER_SCHOOL_EXAM_ID,
+        classId: OTHER_SCHOOL_CLASS_ID,
+        sectionId: OTHER_SCHOOL_SECTION_ID,
+      }),
+    );
+
+    expect(state.status).toBe("error");
+    expect(state.message).toBe("Select a valid examination.");
+    expect(transaction.selects).toHaveLength(1);
+    const params = paramsOfSelect(transaction.selects[0]);
+    expect(params).toEqual(
+      expect.arrayContaining([OTHER_SCHOOL_EXAM_ID, SCHOOL_ID]),
+    );
+    expect(params).not.toContain(OTHER_SCHOOL_ID);
+    expect(transaction.inserts).toHaveLength(0);
+    expect(transaction.updates).toHaveLength(0);
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   it("blocks recalculation when published results already exist", async () => {

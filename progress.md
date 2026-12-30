@@ -4,9 +4,9 @@ _Last updated: 2026-12-30_
 
 ## Current Project Status
 
-**Phase:** Phase 9 — Examination and Results in progress; T9.5 complete, next is T9.6. Report cards are live with published-only self/linked-child access for students and parents and school-scoped visibility for staff, backed by draft/published result calculation and publication at `/academic/results`. Subject-wise marks entry is live for assigned teachers and class teachers with admin/super-admin override, alongside school-scoped examination management and grading configuration. Student and staff attendance, scoped history reports, class-teacher absence alerts, parent contact follow-up, and role-scoped attendance statistics are live.
+**Phase:** Phase 9 — Examination and Results complete (T9.1–T9.6), next is T10.1. Result publication permission coverage is complete across the permission matrix, actor scope resolution, publication actions, report card queries, and portal queries. Report cards are live with published-only self/linked-child access for students and parents and school-scoped visibility for staff, backed by draft/published result calculation and publication at `/academic/results`. Subject-wise marks entry is live for assigned teachers and class teachers with admin/super-admin override, alongside school-scoped examination management and grading configuration. Student and staff attendance, scoped history reports, class-teacher absence alerts, parent contact follow-up, and role-scoped attendance statistics are live.
 
-Completed through **T9.5**:
+Completed through **T9.6**:
 
 - Phase 0 — Audit, documentation/config cleanup, dependencies, env validation, test tooling.
 - Phase 1 — PostgreSQL + Drizzle schemas, generated migrations `drizzle/0000`–`0008`, and idempotent seed script; migrations applied and seed verified live against the configured Neon PostgreSQL database.
@@ -39,8 +39,9 @@ Completed through **T9.5**:
 - T9.3 (complete) — Subject-wise marks entry at `/academic/marks`: Zod-validated marks entry per exam schedule and class section with marks range and absence validation, assigned subject-teacher and class-teacher class/subject/section scoping, admin/super-admin override, published-exam locks, audit logs, and DB-backed roster UI with loading/error states and guest read-only preview.
 - T9.4 (complete) — Draft/published result calculation and publication at `/academic/results`: active grading-scale calculation, class-teacher section-authority publication, admin/super-admin school override, published-result locks, portal published-only filtering, and audit logs.
 - T9.5 (complete) — Report card view at `/lists/result`: students see only their own published report cards, parents see only linked children's published report cards, and staff see school-scoped results with admin/super-admin draft visibility and teacher draft visibility limited to assigned sections; portal results link directly to report cards.
+- T9.6 (complete) — Result publication permission and isolation regression tests covering the exact result role matrix, guest read-only write denial, class-teacher assigned-section publication limits, admin active-school scoping, and student/parent denial of other families' and draft results across report cards and portals.
 
-**Next:** T9.6 — Result publication permission tests: teachers cannot publish, class teachers are limited to assigned class/section, admins are limited to their school, and students/parents cannot view other families or drafts. The product direction is a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
+**Next:** T10.1 — Fee categories and fee structures per school: admission fee, monthly fee, cultural fee, and other fee. Only `accounts` (with `super_admin` override) can create/modify; `admin` is read-only. The product direction is a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
 
 Confirmed product decisions for Phase 6.5+:
 
@@ -68,7 +69,7 @@ Confirmed product decisions for Phase 6.5+:
 - Remote: `origin` → `git@github.com:23-faisal/edusync-23.git` (SSH; pushes working)
 - Package manager: `pnpm`
 - Environment: no committed `.env*`; `.env.example` documents required variables (including optional `SUPER_ADMIN_*` and `SEED_DEMO_PASSWORD` variables)
-- Unit tests: 92 test files / 714 tests passing
+- Unit tests: 93 test files / 734 tests passing
 - Build: production build passing (48 route entries including `/academic/grading`, `/academic/marks`, `/academic/results`, `/lists/result`, `/lists/attendances`, `/staff-attendance`, `/attendance-reports`, `/attendance-follow-up`, `/teacher`, and `/admin`)
 - Live database: migrations `0000`–`0014` applied; backfill verified on the configured PostgreSQL database with two active schools (`EDUSYNC23`, `GREENWOOD`), all six school-scoped roles (`admin`, `accounts`, `class_teacher`, `teacher`, `student`, `parent`) present in each seeded school, all non-super-admin users school-scoped with usernames, and no unexpected null `school_id` values in school-owned tables; no live Super Admin account exists until bootstrap env vars are provided
 
@@ -367,6 +368,13 @@ Confirmed product decisions for Phase 6.5+:
 - Removed the unused mock `ResultTable` component and `resultsData` fixture.
 - Tests: added `test/report-cards-queries.test.ts` covering invalid IDs, student self-only and draft denial, parent linked-child isolation, admin/super-admin school-scoped draft and published visibility, cross-school exclusion, accounts published-only behavior, teacher assigned-section draft scope, class-teacher draft visibility, and guest preview; added `test/report-card-components.test.tsx` covering report card rendering (published/draft/incomplete/subject outcomes) and portal report card links. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (92 files / 714 tests), and production `pnpm build` (48 routes).
 
+### Result publication permission tests (T9.6)
+
+- Added `test/results-permissions.test.ts` covering the exact result permission matrix for all roles, teacher/accounts/student/parent publication denial, guest read-only write denial, `resolveResultsActorScope` school scoping and role handling, class-teacher separation of publishable class sections from subject-only view assignments, teacher role publication denial even when class assignments exist, empty scopes for non-staff roles and missing teacher profiles, and admin active-school cross-school denial.
+- Expanded `test/results-actions.test.ts`: a class teacher with only another section's class assignment (plus subject assignment in the selected section) is blocked from publishing that section, and an admin publishing with another school's IDs is refused with all transaction queries scoped to the active school and no writes or revalidation.
+- Expanded `test/report-cards-queries.test.ts` and `test/portal-queries.test.ts`: parents cannot select unpublished exams, and parent child-portal result/mark queries enforce published-only filtering.
+- No production behavior changes were required. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (93 files / 734 tests), and production `pnpm build` (48 routes).
+
 ## Roadmap Status
 
 - Phase 0: complete
@@ -379,7 +387,7 @@ Confirmed product decisions for Phase 6.5+:
 - Phase 6.5: complete (T6.5.1–T6.5.8 complete)
 - Phase 7: complete (T7.1–T7.6)
 - Phase 8: complete (T8.1–T8.7)
-- Phase 9: in progress (T9.1–T9.5 complete; T9.6 pending)
+- Phase 9: complete (T9.1–T9.6)
 - Phases 10–13: pending
 
 ### Completed this pass
@@ -407,3 +415,4 @@ Confirmed product decisions for Phase 6.5+:
 - T9.3 subject-wise marks entry: added teacher/class-teacher scoped marks queries and transactional save action with marks/absence validation, published-exam locking, admin/super-admin override, audit logs, DB-backed `/academic/marks` roster form with loading/error routes, sidebar navigation, display/audit labels, and domain/access/query/action/component/permission tests; verified with 85 test files / 654 tests, typecheck, lint, and production build.
 - T9.4 result calculation and publication: added result publication-state schema migration `0015`, pure calculation engine using active grading scales, role-scoped results workspace queries, transactional draft-calculation/publication actions with class-teacher section authority, admin/super-admin school override, published locks, audit logs, `/academic/results` workspace UI, portal published-only filtering, marks locks for published results, and domain/access/query/action/component/schema/portal tests; verified with 90 test files / 696 tests, typecheck, lint, production build (48 routes), and live migration application.
 - T9.5 student report card view: replaced `/lists/result` mock table with role-scoped report card workspaces, added published-only self/linked-child queries for students/parents, school-scoped staff results and teacher assigned-section draft scope, reusable report card UI, portal result links, loading/error routes, and report card query/component tests; verified with 92 test files / 714 tests, typecheck, lint, and production build (48 routes).
+- T9.6 result publication permission tests: added the result permission/actor-scope regression suite, class-teacher assigned-section action denial, admin cross-school publication scoping, parent draft report-card denial, and parent child-portal published-only result/mark assertions; verified with 93 test files / 734 tests, typecheck, lint, and production build (48 routes).

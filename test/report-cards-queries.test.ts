@@ -354,6 +354,31 @@ describe("report card queries", () => {
     expect(workspace.reportCard).toBeNull();
     expect(records).toHaveLength(2);
     expect(conditionParams(records[1]!)).toContain("published");
+    expect(conditionParams(records[1]!)).not.toContain("draft");
+  });
+
+  it("does not expose an unpublished exam requested by a parent", async () => {
+    const records = setupSelects([[studentRow()], []]);
+
+    const workspace = await getReportCardsWorkspace(
+      SCHOOL_ID,
+      { id: PARENT_USER_ID, role: "parent" },
+      { examId: OTHER_EXAM_ID },
+    );
+
+    expect(workspace.hasUnavailableSelection).toBe(true);
+    expect(workspace.selectedStudent?.id).toBe(STUDENT_ID);
+    expect(workspace.selectedExam).toBeNull();
+    expect(workspace.reportCard).toBeNull();
+    expect(workspace.exams).toEqual([]);
+    expect(records).toHaveLength(2);
+    expect(conditionParams(records[0]!)).toEqual(
+      expect.arrayContaining([SCHOOL_ID, PARENT_USER_ID]),
+    );
+    expect(conditionParams(records[1]!)).toEqual(
+      expect.arrayContaining([SCHOOL_ID, STUDENT_ID, "published"]),
+    );
+    expect(conditionParams(records[1]!)).not.toContain("draft");
   });
 
   it("loads a parent's linked child report card and publishes only official results", async () => {

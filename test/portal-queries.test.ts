@@ -403,6 +403,50 @@ describe("portal queries access control", () => {
     }
   });
 
+  it("keeps parent child portal results and marks published-only", async () => {
+    const records = setupSelects([
+      [
+        {
+          studentId: STUDENT_ID,
+          relationship: "mother",
+          isPrimary: true,
+        },
+      ],
+      [profileRow],
+      [],
+      [],
+      [],
+      [],
+      [],
+    ]);
+
+    const result = await getParentChildPortalData(
+      SCHOOL_ID,
+      PARENT_USER_ID,
+      STUDENT_ID,
+    );
+
+    expect(result?.record.profile.id).toBe(STUDENT_ID);
+    expect(records).toHaveLength(7);
+
+    const resultQuery = records.find(
+      (record) => record.fromTable === "exam_results",
+    );
+    const marksQuery = records.find((record) => record.fromTable === "marks");
+
+    expect(resultQuery).toBeDefined();
+    expect(conditionParams(resultQuery!)).toEqual(
+      expect.arrayContaining([SCHOOL_ID, STUDENT_ID, "published"]),
+    );
+    expect(conditionParams(resultQuery!)).not.toContain("draft");
+    expect(marksQuery).toBeDefined();
+    expect(marksQuery?.joinTables).toContain("exam_results");
+    expect(conditionParams(marksQuery!)).toEqual(
+      expect.arrayContaining([SCHOOL_ID, STUDENT_ID, "published"]),
+    );
+    expect(conditionParams(marksQuery!)).not.toContain("draft");
+  });
+
   it("returns null when a linked child's profile is missing from the active school", async () => {
     setupSelects([
       [
