@@ -38,6 +38,7 @@ import {
   getFeeStatusBadgeVariant,
 } from "@/lib/portal/display";
 import type { PortalStudentRecord } from "@/lib/portal/queries";
+import { getReportCardHref } from "@/lib/results/links";
 import { formatSchoolDateTime } from "@/lib/schools/display";
 
 function SectionEmptyState({
@@ -205,6 +206,7 @@ export function StudentPortalSections({
                     <TableHead>Percentage</TableHead>
                     <TableHead>Grade</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Report card</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -237,6 +239,18 @@ export function StudentPortalSections({
                         >
                           {formatExamResultStatus(result.status)}
                         </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button asChild variant="outline" size="sm">
+                          <Link
+                            href={getReportCardHref(
+                              profile.id,
+                              result.examId,
+                            )}
+                          >
+                            View report card
+                          </Link>
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))}
