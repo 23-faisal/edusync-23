@@ -1,12 +1,12 @@
 # EduSync 23 — Development Progress
 
-_Last updated: 2026-12-29_
+_Last updated: 2026-12-30_
 
 ## Current Project Status
 
-**Phase:** Phase 9 — Examination and Results in progress; T9.2 complete, next is T9.3. School-scoped grading scales and grade bands are live for administrators with read-only access for all other roles, alongside school-scoped examination and exam schedule management. Student and staff attendance, scoped history reports, class-teacher absence alerts, parent contact follow-up, and role-scoped attendance statistics are live.
+**Phase:** Phase 9 — Examination and Results in progress; T9.3 complete, next is T9.4. Subject-wise marks entry is live for assigned teachers and class teachers with admin/super-admin override, alongside school-scoped examination management and grading configuration. School-scoped grading scales and grade bands are live for administrators with read-only access for all other roles. Student and staff attendance, scoped history reports, class-teacher absence alerts, parent contact follow-up, and role-scoped attendance statistics are live.
 
-Completed through **T9.2**:
+Completed through **T9.3**:
 
 - Phase 0 — Audit, documentation/config cleanup, dependencies, env validation, test tooling.
 - Phase 1 — PostgreSQL + Drizzle schemas, generated migrations `drizzle/0000`–`0008`, and idempotent seed script; migrations applied and seed verified live against the configured Neon PostgreSQL database.
@@ -36,8 +36,9 @@ Completed through **T9.2**:
 - T8.7 (complete) — Attendance permission, scope, and notification regression coverage across roles, guest preview, cross-school denial, and absence-alert behavior.
 - T9.1 (complete) — School-scoped examination and exam schedule management at `/lists/exams`: Zod-validated exam CRUD and class/subject schedule CRUD for admins and super admins, assigned-class exam/schedule visibility for teachers and class teachers, read-only guest preview, duplicate handling, audit logs, and DB-backed tabs with loading/error states.
 - T9.2 (complete) — School-scoped grading scale and grade band configuration at `/academic/grading`: Zod-validated scale/band CRUD and activation for admins and super admins with read-only visibility for all roles, non-overlapping percentage ranges and duplicate prevention, single-active-scale semantics, audit logs, and DB-backed tabs with loading/error states.
+- T9.3 (complete) — Subject-wise marks entry at `/academic/marks`: Zod-validated marks entry per exam schedule and class section with marks range and absence validation, assigned subject-teacher and class-teacher class/subject/section scoping, admin/super-admin override, published-exam locks, audit logs, and DB-backed roster UI with loading/error states and guest read-only preview.
 
-**Next:** T9.3 — Subject-wise marks entry with validation and permissions for assigned subject teachers, class teachers, admin, and super_admin. The product direction is a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
+**Next:** T9.4 — Result calculation/storage with draft and published states; only assigned `class_teacher` (for their class/section) and `admin` (within their school) can publish results, with `super_admin` override and audit logs. The product direction is a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
 
 Confirmed product decisions for Phase 6.5+:
 
@@ -65,8 +66,8 @@ Confirmed product decisions for Phase 6.5+:
 - Remote: `origin` → `git@github.com:23-faisal/edusync-23.git` (SSH; pushes working)
 - Package manager: `pnpm`
 - Environment: no committed `.env*`; `.env.example` documents required variables (including optional `SUPER_ADMIN_*` and `SEED_DEMO_PASSWORD` variables)
-- Unit tests: 80 test files / 610 tests passing
-- Build: production build passing (46 route entries including `/academic/grading`, `/lists/attendances`, `/staff-attendance`, `/attendance-reports`, `/attendance-follow-up`, `/teacher`, and `/admin`)
+- Unit tests: 85 test files / 654 tests passing
+- Build: production build passing (47 route entries including `/academic/grading`, `/academic/marks`, `/lists/attendances`, `/staff-attendance`, `/attendance-reports`, `/attendance-follow-up`, `/teacher`, and `/admin`)
 - Live database: migrations `0000`–`0014` applied; backfill verified on the configured PostgreSQL database with two active schools (`EDUSYNC23`, `GREENWOOD`), all six school-scoped roles (`admin`, `accounts`, `class_teacher`, `teacher`, `student`, `parent`) present in each seeded school, all non-super-admin users school-scoped with usernames, and no unexpected null `school_id` values in school-owned tables; no live Super Admin account exists until bootstrap env vars are provided
 
 ## Known Blockers / Open Items
@@ -74,7 +75,7 @@ Confirmed product decisions for Phase 6.5+:
 - **Live auth/manual browser flow:** login, school-managed password flows, and academic/student/teacher/parent management forms are implemented and unit-tested; end-to-end manual browser verification is still pending.
 - **Super Admin bootstrap:** no live Super Admin account exists locally until `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD` are supplied and the seed is rerun.
 - **Student/parent username format:** parent logins now use a centralized placeholder format (`parent.<name-slug>.<random-hex>@<school-code>.parents.edusync23.local`) with per-school collision retry; finalize the exact production format later. Student login generation remains pending.
-- **Mock data:** remaining non-academic list pages (fees, etc.) still use `lib/data.ts` mock data until later phases replace them; the exams page is now database-backed.
+- **Mock data:** remaining non-academic list pages (fees, etc.) still use `lib/data.ts` mock data until later phases replace them; the exams, grading, and marks entry pages are now database-backed.
 
 ## Implemented Features
 
@@ -332,6 +333,17 @@ Confirmed product decisions for Phase 6.5+:
 - `components/grading/GradingScalesManager.tsx`, `/academic/grading`, loading/error routes, and sidebar navigation: DB-backed grading scale and grade band tabs with searchable/filterable/sortable tables, create/edit dialogs, delete confirmations, scale activation control, read-only messaging, and empty states.
 - Tests: added `test/grading-access.test.ts`, `test/grading-domain.test.ts`, `test/grading-queries.test.ts`, and `test/grading-actions.test.ts`; expanded `test/permissions.test.ts` for `grading.view`/`grading.manage` across all roles and guest preview. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (80 files / 610 tests), and production `pnpm build` (46 routes).
 
+### Subject-wise marks entry (T9.3)
+
+- `lib/marks/validation.ts`: Zod schemas for per-student marks entries (UUID student, boolean absence flag, finite 0–10000 marks or null, trimmed optional remarks capped at 300 characters) and submissions (exam schedule, class section, 1–500 unique-student entries).
+- `lib/marks/scope.ts`: actor scope resolution for admins/super admins (full active school), class teachers (assigned class sections across subjects plus subject assignments), and subject teachers (assigned class/subject/section triples), with helpers for accessible schedules, allowed class IDs, and allowed section IDs.
+- `lib/marks/access.ts`: `canEnterMarks` and `requireMarksEntryActor` guard returning `null` for guest preview, enforcing `result.marks.enter` for mutations, and exposing only a school-scoped actor.
+- `lib/marks/queries.ts` + `lib/marks/types.ts`: school-scoped `getMarksWorkspace` returning visible exam schedules, class sections, and the active-student roster with existing marks left-joined; restricted roles only see assigned classes/subjects/sections, invalid selections are flagged, and invalid identifiers short-circuit.
+- `lib/marks/actions.ts`: transactional `saveMarksAction` validates entries, resolves active-school schedule/section/students, enforces teacher assignment scope with admin/super-admin override, blocks marks changes on published exams, rejects clearing already-recorded marks unless marked absent, requires at least one entered/absent student, rejects marks above the exam maximum, skips unchanged/blank rows, inserts/updates marks with `enteredById`, appends per-student `marks.entered` / `marks.updated` audit logs with previous/current values, converts unique violations (`23505`) into duplicate-prevention errors, and revalidates marks/result paths.
+- `lib/marks/display.ts` + `lib/schools/display.ts`: marks number/score/percentage formatters, entered-mark counts, student quantity labels, and audit action labels.
+- `components/marks/MarksEntryForm.tsx`, `/academic/marks` page with loading/error boundaries, and sidebar navigation: subject-wise roster entry by exam schedule and section with per-student marks/absent/remarks controls, inline/toast feedback, read-only guest and published-exam states, and empty states for unassigned teachers and missing sections.
+- Tests: added `test/marks-domain.test.ts`, `test/marks-access.test.ts`, `test/marks-queries.test.ts`, `test/marks-actions.test.ts`, and `test/marks-entry-form.test.tsx`; expanded `test/permissions.test.ts` for `result.draft.view`/`result.marks.enter`/`result.publish` across all roles and guest preview. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (85 files / 654 tests), and production `pnpm build` (47 routes).
+
 ## Roadmap Status
 
 - Phase 0: complete
@@ -344,7 +356,7 @@ Confirmed product decisions for Phase 6.5+:
 - Phase 6.5: complete (T6.5.1–T6.5.8 complete)
 - Phase 7: complete (T7.1–T7.6)
 - Phase 8: complete (T8.1–T8.7)
-- Phase 9: in progress (T9.1–T9.2 complete; T9.3–T9.6 pending)
+- Phase 9: in progress (T9.1–T9.3 complete; T9.4–T9.6 pending)
 - Phases 10–13: pending
 
 ### Completed this pass
@@ -369,3 +381,4 @@ Confirmed product decisions for Phase 6.5+:
 - T8.7 attendance permission and notification tests: hardened attendance role/scope guards (student/parent staff-report denial, unsupported section-option roles, invalid scoped user IDs), added the attendance permission matrix and cross-school denial suite, and expanded admin/super-admin override and unmarked-school-day absence-alert regressions; verified with 72 test files / 495 tests, typecheck, lint, and production build.
 - T9.1 examination and exam schedule management: added `exam.manage` permissions, school-scoped exam/schedule queries with teacher assigned-class and student/parent class visibility, transactional exam/schedule CRUD actions with audit logs and duplicate/published-state protections, DB-backed `/lists/exams` tabs/forms/tables, loading/error routes, display/audit labels, and access/domain/query/action/permission tests; verified with 76 test files / 559 tests, typecheck, lint, and production build.
 - T9.2 grading scale configuration: added `grading.view`/`grading.manage` permissions, school-scoped grading scale and grade band queries, transactional scale/band CRUD and activation actions with single-active-scale enforcement, duplicate/overlap validation, audit logs, DB-backed `/academic/grading` tabs/forms/tables, loading/error routes, display/audit labels, sidebar navigation, and access/domain/query/action/permission tests; verified with 80 test files / 610 tests, typecheck, lint, and production build.
+- T9.3 subject-wise marks entry: added teacher/class-teacher scoped marks queries and transactional save action with marks/absence validation, published-exam locking, admin/super-admin override, audit logs, DB-backed `/academic/marks` roster form with loading/error routes, sidebar navigation, display/audit labels, and domain/access/query/action/component/permission tests; verified with 85 test files / 654 tests, typecheck, lint, and production build.

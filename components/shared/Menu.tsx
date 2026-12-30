@@ -226,6 +226,12 @@ const MenuComponent = ({
           href: "/academic/grading",
           permission: "grading.view",
         },
+        {
+          icon: NotebookPen,
+          label: "Marks entry",
+          href: "/academic/marks",
+          permission: "result.draft.view",
+        },
       ],
     },
     {

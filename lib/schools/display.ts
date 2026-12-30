@@ -85,6 +85,8 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   "grade_band.created": "Grade band created",
   "grade_band.updated": "Grade band updated",
   "grade_band.deleted": "Grade band deleted",
+  "marks.entered": "Marks entered",
+  "marks.updated": "Marks updated",
 };
 
 export function formatAuditAction(action: string): string {
