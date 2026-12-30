@@ -17,6 +17,9 @@ export const MARKS_READ_ONLY_NOTICE =
 export const MARKS_PUBLISHED_LOCK_NOTICE =
   "This examination is published, so its marks are locked and cannot be changed.";
 
+export const MARKS_RESULTS_PUBLISHED_LOCK_NOTICE =
+  "Results for this class section are published, so marks are locked and cannot be changed.";
+
 export function canEnterMarks(user: {
   role: UserRole;
   isGuest?: boolean;

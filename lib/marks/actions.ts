@@ -15,6 +15,7 @@ import { db } from "@/lib/db";
 import {
   auditLogs,
   classes,
+  examResults,
   examSchedules,
   exams,
   marks,
@@ -37,6 +38,7 @@ import { saveMarksSchema } from "@/lib/marks/validation";
 
 function revalidateMarksPaths() {
   revalidatePath("/academic/marks");
+  revalidatePath("/academic/results");
   revalidatePath("/lists/result");
 }
 
@@ -214,6 +216,33 @@ export async function saveMarksAction(
             sectionId:
               "You are not assigned to this class section for the selected examination.",
           },
+        );
+      }
+
+      const [publishedResult] = await tx
+        .select({ id: examResults.id })
+        .from(examResults)
+        .innerJoin(
+          students,
+          and(
+            eq(examResults.studentId, students.id),
+            eq(students.schoolId, schoolId),
+            eq(students.classId, schedule.classId),
+            eq(students.sectionId, sectionId),
+          ),
+        )
+        .where(
+          and(
+            eq(examResults.schoolId, schoolId),
+            eq(examResults.examId, schedule.examId),
+            eq(examResults.publicationStatus, "published"),
+          ),
+        )
+        .limit(1);
+
+      if (publishedResult) {
+        return formErrorState(
+          "Results for this class section have been published, so marks are locked and cannot be changed.",
         );
       }
 

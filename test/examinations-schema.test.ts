@@ -3,6 +3,7 @@ import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 
 import {
+  examResultPublicationStatusEnum,
   examResultStatusEnum,
   examResults,
   examSchedules,
@@ -26,6 +27,10 @@ describe("examination schema", () => {
       "pass",
       "fail",
       "incomplete",
+    ]);
+    expect(examResultPublicationStatusEnum.enumValues).toEqual([
+      "draft",
+      "published",
     ]);
   });
 
@@ -69,6 +74,9 @@ describe("examination schema", () => {
         "obtainedMarks",
         "percentage",
         "status",
+        "publicationStatus",
+        "publishedAt",
+        "publishedById",
       ]),
     );
   });

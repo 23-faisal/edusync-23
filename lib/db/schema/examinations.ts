@@ -33,6 +33,11 @@ export const examResultStatusEnum = pgEnum("exam_result_status", [
   "incomplete",
 ]);
 
+export const examResultPublicationStatusEnum = pgEnum(
+  "exam_result_publication_status",
+  ["draft", "published"],
+);
+
 export const exams = pgTable(
   "exams",
   {
@@ -225,6 +230,13 @@ export const examResults = pgTable(
     grade: text("grade"),
     gradePoint: doublePrecision("grade_point"),
     status: examResultStatusEnum("status").notNull().default("incomplete"),
+    publicationStatus: examResultPublicationStatusEnum("publication_status")
+      .notNull()
+      .default("draft"),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    publishedById: uuid("published_by_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -309,10 +321,16 @@ export const examResultsRelations = relations(examResults, ({ one }) => ({
     fields: [examResults.studentId],
     references: [students.id],
   }),
+  publishedBy: one(users, {
+    fields: [examResults.publishedById],
+    references: [users.id],
+  }),
 }));
 
 export type ExamStatus = (typeof examStatusEnum.enumValues)[number];
 export type ExamResultStatus = (typeof examResultStatusEnum.enumValues)[number];
+export type ExamResultPublicationStatus =
+  (typeof examResultPublicationStatusEnum.enumValues)[number];
 export type Exam = typeof exams.$inferSelect;
 export type NewExam = typeof exams.$inferInsert;
 export type ExamSchedule = typeof examSchedules.$inferSelect;

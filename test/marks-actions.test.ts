@@ -311,6 +311,7 @@ describe("marks actions", () => {
     const transaction = createTx([
       [scheduleRow()],
       [sectionRow()],
+      [],
       [
         studentRow(STUDENT_ONE_ID, "Sara Khan", "ADM-2026-0001"),
         studentRow(STUDENT_TWO_ID, "Omar Khan", "ADM-2026-0002"),
@@ -348,7 +349,7 @@ describe("marks actions", () => {
       status: "success",
       message: "Marks saved: 1 student entered and 1 student updated.",
     });
-    expect(transaction.selects).toHaveLength(4);
+    expect(transaction.selects).toHaveLength(5);
     for (const select of transaction.selects) {
       expect(paramsOfSelect(select)).toContain(SCHOOL_ID);
       expect(paramsOfSelect(select)).not.toContain(OTHER_SCHOOL_ID);
@@ -360,6 +361,9 @@ describe("marks actions", () => {
       expect.arrayContaining([SECTION_ID, SCHOOL_ID]),
     );
     expect(paramsOfSelect(transaction.selects[2])).toEqual(
+      expect.arrayContaining([SCHOOL_ID, CLASS_ID, SECTION_ID]),
+    );
+    expect(paramsOfSelect(transaction.selects[3])).toEqual(
       expect.arrayContaining([
         SCHOOL_ID,
         CLASS_ID,
@@ -367,7 +371,7 @@ describe("marks actions", () => {
         STUDENT_ONE_ID,
       ]),
     );
-    expect(paramsOfSelect(transaction.selects[3])).toEqual(
+    expect(paramsOfSelect(transaction.selects[4])).toEqual(
       expect.arrayContaining([SCHOOL_ID, SCHEDULE_ID, STUDENT_ONE_ID]),
     );
 
@@ -456,6 +460,7 @@ describe("marks actions", () => {
     const transaction = createTx([
       [scheduleRow()],
       [sectionRow()],
+      [],
       [studentRow(STUDENT_ONE_ID, "Sara Khan", "ADM-2026-0001")],
       [existingMarkRow()],
     ]);
@@ -486,6 +491,7 @@ describe("marks actions", () => {
     const transaction = createTx([
       [scheduleRow()],
       [sectionRow()],
+      [],
       [studentRow(STUDENT_ONE_ID, "Sara Khan", "ADM-2026-0001")],
       [existingMarkRow()],
     ]);
@@ -517,6 +523,7 @@ describe("marks actions", () => {
     const transaction = createTx([
       [scheduleRow({ maxMarks: 100 })],
       [sectionRow()],
+      [],
       [studentRow(STUDENT_ONE_ID, "Sara Khan", "ADM-2026-0001")],
       [],
     ]);
@@ -548,6 +555,7 @@ describe("marks actions", () => {
     const transaction = createTx([
       [scheduleRow()],
       [sectionRow()],
+      [],
       [studentRow(STUDENT_ONE_ID, "Sara Khan", "ADM-2026-0001")],
       [],
     ]);
@@ -596,11 +604,40 @@ describe("marks actions", () => {
     expect(transaction.inserts).toHaveLength(0);
   });
 
+  it("locks marks when results for the class section are published", async () => {
+    requireMarksEntryActor.mockResolvedValueOnce(actor());
+    const transaction = createTx([
+      [scheduleRow({ examStatus: "completed" })],
+      [sectionRow()],
+      [{ id: "published-result" }],
+    ]);
+    mockTransaction(transaction);
+
+    const state = await saveMarksAction(
+      INITIAL_ACADEMIC_FORM_STATE,
+      marksForm([
+        {
+          studentId: STUDENT_ONE_ID,
+          isAbsent: false,
+          marksObtained: 80,
+        },
+      ]),
+    );
+
+    expect(state.status).toBe("error");
+    expect(state.message).toBe(
+      "Results for this class section have been published, so marks are locked and cannot be changed.",
+    );
+    expect(transaction.selects).toHaveLength(3);
+    expect(transaction.inserts).toHaveLength(0);
+  });
+
   it("rejects a section that does not belong to the schedule class", async () => {
     requireMarksEntryActor.mockResolvedValueOnce(actor());
     const transaction = createTx([
       [scheduleRow()],
       [sectionRow({ classId: OTHER_CLASS_ID })],
+      [],
     ]);
     mockTransaction(transaction);
 
@@ -628,6 +665,7 @@ describe("marks actions", () => {
     const transaction = createTx([
       [scheduleRow()],
       [sectionRow()],
+      [],
       [studentRow(STUDENT_ONE_ID, "Sara Khan", "ADM-2026-0001")],
     ]);
     mockTransaction(transaction);
@@ -710,6 +748,7 @@ describe("marks actions", () => {
       ],
       [scheduleRow()],
       [sectionRow({ id: OTHER_SECTION_ID })],
+      [],
     ]);
     mockTransaction(transaction);
 
@@ -751,6 +790,7 @@ describe("marks actions", () => {
         }),
       ],
       [sectionRow()],
+      [],
       [studentRow(STUDENT_ONE_ID, "Sara Khan", "ADM-2026-0001")],
       [],
     ]);
@@ -771,7 +811,7 @@ describe("marks actions", () => {
       status: "success",
       message: "Marks entered for 1 student.",
     });
-    expect(transaction.selects).toHaveLength(7);
+    expect(transaction.selects).toHaveLength(8);
     expect(transaction.inserts).toHaveLength(2);
   });
 
@@ -781,6 +821,7 @@ describe("marks actions", () => {
       [
         [scheduleRow()],
         [sectionRow()],
+      [],
         [studentRow(STUDENT_ONE_ID, "Sara Khan", "ADM-2026-0001")],
         [],
       ],

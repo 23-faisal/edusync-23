@@ -49,4 +49,5 @@ export type MarksWorkspace = {
   selectedSection: MarksSectionOption | null;
   roster: MarksRosterStudent[];
   hasUnavailableSelection: boolean;
+  resultsPublished: boolean;
 };

@@ -14,6 +14,7 @@ import {
   MARKS_GUEST_READ_ONLY_MESSAGE,
   MARKS_PUBLISHED_LOCK_NOTICE,
   MARKS_READ_ONLY_NOTICE,
+  MARKS_RESULTS_PUBLISHED_LOCK_NOTICE,
   canEnterMarks,
 } from "@/lib/marks/access";
 import { formatExamStatus, getExamStatusBadgeVariant } from "@/lib/exams/display";
@@ -54,7 +55,8 @@ export default async function MarksPage({ searchParams }: MarksPageProps) {
   const selectedSchedule = workspace.selectedSchedule;
   const selectedSection = workspace.selectedSection;
   const isPublished = selectedSchedule?.examStatus === "published";
-  const canEdit = canEnter && !isPublished;
+  const resultsPublished = workspace.resultsPublished;
+  const canEdit = canEnter && !isPublished && !resultsPublished;
 
   return (
     <div className="space-y-6 p-4">
@@ -70,6 +72,8 @@ export default async function MarksPage({ searchParams }: MarksPageProps) {
         <ReadOnlyNotice message={MARKS_READ_ONLY_NOTICE} />
       ) : isPublished && selectedSchedule ? (
         <ReadOnlyNotice message={MARKS_PUBLISHED_LOCK_NOTICE} />
+      ) : resultsPublished ? (
+        <ReadOnlyNotice message={MARKS_RESULTS_PUBLISHED_LOCK_NOTICE} />
       ) : null}
 
       {workspace.schedules.length === 0 ? (

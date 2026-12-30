@@ -232,6 +232,12 @@ const MenuComponent = ({
           href: "/academic/marks",
           permission: "result.draft.view",
         },
+        {
+          icon: NotebookPen,
+          label: "Result calculation",
+          href: "/academic/results",
+          permission: "result.draft.view",
+        },
       ],
     },
     {

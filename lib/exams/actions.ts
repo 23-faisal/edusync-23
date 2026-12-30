@@ -43,6 +43,8 @@ type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 function revalidateExamPaths() {
   revalidatePath("/lists/exams");
+  revalidatePath("/academic/marks");
+  revalidatePath("/academic/results");
   revalidatePath("/lists/result");
 }
 

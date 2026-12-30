@@ -344,6 +344,17 @@ Confirmed product decisions for Phase 6.5+:
 - `components/marks/MarksEntryForm.tsx`, `/academic/marks` page with loading/error boundaries, and sidebar navigation: subject-wise roster entry by exam schedule and section with per-student marks/absent/remarks controls, inline/toast feedback, read-only guest and published-exam states, and empty states for unassigned teachers and missing sections.
 - Tests: added `test/marks-domain.test.ts`, `test/marks-access.test.ts`, `test/marks-queries.test.ts`, `test/marks-actions.test.ts`, and `test/marks-entry-form.test.tsx`; expanded `test/permissions.test.ts` for `result.draft.view`/`result.marks.enter`/`result.publish` across all roles and guest preview. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (85 files / 654 tests), and production `pnpm build` (47 routes).
 
+### Result calculation and publication (T9.4)
+
+- `lib/db/schema/examinations.ts` + migration `0015`: added `exam_result_publication_status` (`draft`, `published`) and `exam_results.publication_status` (default `draft`), `published_at`, and `published_by_id` columns plus the publisher relation.
+- `lib/results/calculation.ts`: pure result calculation engine computing total/obtained marks, two-decimal percentage, absent/fail/incomplete status, and grade/grade-point lookup against the school's active grading scale bands while treating missing subject marks as incomplete.
+- `lib/results/scope.ts` + `lib/results/access.ts`: school-wide admin/super-admin scope and class-teacher class-section publish authority; subject teachers and other class assignments can view assigned sections without publishing; guest previews are read-only and publisher mutations require `result.publish`.
+- `lib/results/queries.ts` + `lib/results/types.ts`: school-scoped results workspace listing examinations, role-scoped class sections, schedules, active student roster with stored draft/published results, active grading scale, selection fallbacks, and publishable state flags.
+- `lib/results/actions.ts`: transactional `calculateResultsAction` and `publishResultsAction` with active-school validation of exam/class/section/students, assigned class-teacher-or-admin publish enforcement, published-result locking, draft recalculation/upsert, publisher metadata, grade/status summaries in append-only `results.calculated` / `results.published` audit logs, unique-violation handling, and path revalidation.
+- `lib/results/display.ts`, `lib/schools/display.ts`, `/academic/results` page/loading/error routes, and sidebar navigation: DB-backed results workspace with examination/section selectors, result table showing marks/percentage/grade/status/publication timestamp, draft calculation and publication actions, lock/read-only notices, and audit labels.
+- Published-result visibility and locking: portal student/parent queries now filter `exam_results.publication_status = 'published'` (marks require a published result), marks actions/queries lock marks for sections with published results, and marks/exam/grading actions revalidate the results workspace.
+- Tests: added `test/results-domain.test.ts`, `test/results-access.test.ts`, `test/results-queries.test.ts`, `test/results-actions.test.ts`, and `test/results-manager.test.tsx`; expanded schema, portal-query, and marks workspace/action locking coverage. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (90 files / 696 tests), production `pnpm build` (48 routes), and live migration `0015`.
+
 ## Roadmap Status
 
 - Phase 0: complete
@@ -356,7 +367,7 @@ Confirmed product decisions for Phase 6.5+:
 - Phase 6.5: complete (T6.5.1–T6.5.8 complete)
 - Phase 7: complete (T7.1–T7.6)
 - Phase 8: complete (T8.1–T8.7)
-- Phase 9: in progress (T9.1–T9.3 complete; T9.4–T9.6 pending)
+- Phase 9: in progress (T9.1–T9.4 complete; T9.5–T9.6 pending)
 - Phases 10–13: pending
 
 ### Completed this pass
@@ -382,3 +393,4 @@ Confirmed product decisions for Phase 6.5+:
 - T9.1 examination and exam schedule management: added `exam.manage` permissions, school-scoped exam/schedule queries with teacher assigned-class and student/parent class visibility, transactional exam/schedule CRUD actions with audit logs and duplicate/published-state protections, DB-backed `/lists/exams` tabs/forms/tables, loading/error routes, display/audit labels, and access/domain/query/action/permission tests; verified with 76 test files / 559 tests, typecheck, lint, and production build.
 - T9.2 grading scale configuration: added `grading.view`/`grading.manage` permissions, school-scoped grading scale and grade band queries, transactional scale/band CRUD and activation actions with single-active-scale enforcement, duplicate/overlap validation, audit logs, DB-backed `/academic/grading` tabs/forms/tables, loading/error routes, display/audit labels, sidebar navigation, and access/domain/query/action/permission tests; verified with 80 test files / 610 tests, typecheck, lint, and production build.
 - T9.3 subject-wise marks entry: added teacher/class-teacher scoped marks queries and transactional save action with marks/absence validation, published-exam locking, admin/super-admin override, audit logs, DB-backed `/academic/marks` roster form with loading/error routes, sidebar navigation, display/audit labels, and domain/access/query/action/component/permission tests; verified with 85 test files / 654 tests, typecheck, lint, and production build.
+- T9.4 result calculation and publication: added result publication-state schema migration `0015`, pure calculation engine using active grading scales, role-scoped results workspace queries, transactional draft-calculation/publication actions with class-teacher section authority, admin/super-admin school override, published locks, audit logs, `/academic/results` workspace UI, portal published-only filtering, marks locks for published results, and domain/access/query/action/component/schema/portal tests; verified with 90 test files / 696 tests, typecheck, lint, production build (48 routes), and live migration application.

@@ -209,11 +209,13 @@ describe("portal queries access control", () => {
     expect(conditionParams(records[4]!)).not.toContain("published");
     expect(conditionParams(records[5]!)).not.toContain("published");
 
-    // Results and marks only ever expose published exams.
+    // Results and marks only ever expose results whose publication state is published.
     expect(conditionParams(records[2]!)).toContain("published");
     expect(conditionParams(records[3]!)).toContain("published");
     expect(records[2]?.joinTables).toContain("exams");
-    expect(records[3]?.joinTables).toContain("exams");
+    expect(records[3]?.joinTables).toEqual(
+      expect.arrayContaining(["exam_schedules", "exams", "subjects", "exam_results"]),
+    );
   });
 
   it("returns null when the student profile is outside the active school", async () => {

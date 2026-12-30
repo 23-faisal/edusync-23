@@ -277,7 +277,7 @@ export async function getPortalStudentData(
           and(
             eq(examResults.schoolId, schoolId),
             eq(examResults.studentId, studentId),
-            eq(exams.status, "published"),
+            eq(examResults.publicationStatus, "published"),
           ),
         )
         .orderBy(desc(exams.startDate), asc(exams.name)),
@@ -317,11 +317,20 @@ export async function getPortalStudentData(
             eq(subjects.schoolId, schoolId),
           ),
         )
+        .innerJoin(
+          examResults,
+          and(
+            eq(examResults.schoolId, schoolId),
+            eq(examResults.studentId, studentId),
+            eq(examResults.examId, examSchedules.examId),
+            eq(examResults.publicationStatus, "published"),
+          ),
+        )
         .where(
           and(
             eq(marks.schoolId, schoolId),
             eq(marks.studentId, studentId),
-            eq(exams.status, "published"),
+            eq(examResults.publicationStatus, "published"),
           ),
         )
         .orderBy(desc(exams.startDate), asc(subjects.name)),

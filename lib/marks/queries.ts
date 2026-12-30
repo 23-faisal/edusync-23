@@ -6,6 +6,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import {
   classes,
+  examResults,
   examSchedules,
   exams,
   marks,
@@ -43,6 +44,7 @@ function emptyWorkspace(): MarksWorkspace {
     selectedSection: null,
     roster: [],
     hasUnavailableSelection: false,
+    resultsPublished: false,
   };
 }
 
@@ -181,6 +183,7 @@ export async function getMarksWorkspace(
   }
 
   let roster: MarksRosterStudent[] = [];
+  let resultsPublished = false;
 
   if (selectedSchedule && selectedSection) {
     const rosterRows = await db
@@ -222,6 +225,29 @@ export async function getMarksWorkspace(
       )
       .orderBy(asc(users.name));
 
+    const [publishedResult] = await db
+      .select({ id: examResults.id })
+      .from(examResults)
+      .innerJoin(
+        students,
+        and(
+          eq(examResults.studentId, students.id),
+          eq(students.schoolId, schoolId),
+          eq(students.classId, selectedSchedule.classId),
+          eq(students.sectionId, selectedSection.id),
+        ),
+      )
+      .where(
+        and(
+          eq(examResults.schoolId, schoolId),
+          eq(examResults.examId, selectedSchedule.examId),
+          eq(examResults.publicationStatus, "published"),
+        ),
+      )
+      .limit(1);
+
+    resultsPublished = Boolean(publishedResult);
+
     roster = rosterRows.map((row) => ({
       id: row.id,
       userId: row.userId,
@@ -250,5 +276,6 @@ export async function getMarksWorkspace(
     selectedSection,
     roster,
     hasUnavailableSelection,
+    resultsPublished,
   };
 }

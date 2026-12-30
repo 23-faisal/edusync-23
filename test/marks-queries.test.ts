@@ -158,6 +158,7 @@ function emptyWorkspace() {
     selectedSection: null,
     roster: [],
     hasUnavailableSelection: false,
+    resultsPublished: false,
   };
 }
 
@@ -247,7 +248,8 @@ describe("marks queries", () => {
         },
       ]);
 
-      expect(records).toHaveLength(3);
+      expect(records).toHaveLength(4);
+      expect(workspace.resultsPublished).toBe(false);
       expect(records[0]?.fromTable).toBe("exam_schedules");
       expect(records[0]?.joinTables).toEqual([
         "exams",
@@ -269,6 +271,19 @@ describe("marks queries", () => {
       expect(conditionParams(records[2]!)).toEqual(
         expect.arrayContaining([SCHOOL_ID, CLASS_ID, SECTION_ID, SCHEDULE_ID]),
       );
+
+      expect(records[3]?.fromTable).toBe("exam_results");
+      expect(records[3]?.joinTables).toEqual(["students"]);
+      expect(conditionParams(records[3]!)).toEqual(
+        expect.arrayContaining([
+          SCHOOL_ID,
+          EXAM_ID,
+          CLASS_ID,
+          SECTION_ID,
+          "published",
+        ]),
+      );
+      expect(conditionParams(records[3]!)).not.toContain(OTHER_SCHOOL_ID);
     },
   );
 
@@ -288,6 +303,7 @@ describe("marks queries", () => {
       ],
       [sectionRow()],
       [],
+      [],
     ]);
 
     const workspace = await getMarksWorkspace(SCHOOL_ID, {
@@ -295,7 +311,7 @@ describe("marks queries", () => {
       role: "teacher",
     });
 
-    expect(records).toHaveLength(6);
+    expect(records).toHaveLength(7);
     expect(records[0]?.fromTable).toBe("teachers");
     expect(records[1]?.fromTable).toBe("class_assignments");
     expect(records[2]?.fromTable).toBe("teacher_assignments");
@@ -328,6 +344,7 @@ describe("marks queries", () => {
         }),
       ],
       [sectionRow()],
+      [],
       [],
     ]);
 
@@ -369,7 +386,7 @@ describe("marks queries", () => {
   });
 
   it("falls back to the first available section when the requested one is unavailable", async () => {
-    setupSelects([[scheduleRow()], [sectionRow()], []]);
+    setupSelects([[scheduleRow()], [sectionRow()], [], []]);
 
     const workspace = await getMarksWorkspace(
       SCHOOL_ID,
@@ -380,5 +397,35 @@ describe("marks queries", () => {
     expect(workspace.selectedSchedule).toEqual(scheduleRow());
     expect(workspace.selectedSection).toEqual(sectionRow());
     expect(workspace.hasUnavailableSelection).toBe(false);
+    expect(workspace.resultsPublished).toBe(false);
+  });
+
+  it("flags sections whose results have been published", async () => {
+    const records = setupSelects([
+      [scheduleRow({ examStatus: "completed" })],
+      [sectionRow()],
+      [],
+      [{ id: MARK_ID }],
+    ]);
+
+    const workspace = await getMarksWorkspace(
+      SCHOOL_ID,
+      { id: USER_ID, role: "admin" },
+      { scheduleId: SCHEDULE_ID, sectionId: SECTION_ID },
+    );
+
+    expect(workspace.resultsPublished).toBe(true);
+    expect(records).toHaveLength(4);
+    expect(records[3]?.fromTable).toBe("exam_results");
+    expect(conditionParams(records[3]!)).toEqual(
+      expect.arrayContaining([
+        SCHOOL_ID,
+        EXAM_ID,
+        CLASS_ID,
+        SECTION_ID,
+        "published",
+      ]),
+    );
+    expect(conditionParams(records[3]!)).not.toContain(OTHER_SCHOOL_ID);
   });
 });
