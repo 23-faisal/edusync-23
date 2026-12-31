@@ -95,6 +95,10 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   "fee_structure.created": "Fee structure created",
   "fee_structure.updated": "Fee structure updated",
   "fee_structure.deleted": "Fee structure deleted",
+  "student_fee.assigned": "Student fee assigned",
+  "student_fee.generated": "Student fee dues generated",
+  "student_fee.updated": "Student fee updated",
+  "student_fee.deleted": "Student fee deleted",
 };
 
 export function formatAuditAction(action: string): string {

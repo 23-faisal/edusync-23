@@ -285,7 +285,7 @@ export const PERMISSION_DEFINITIONS = {
   },
   "finance.setup.view": {
     description:
-      "View fee categories and fee structures for the active school. Admin access is read-only; students and parents use their own portal views instead.",
+      "View fee categories, fee structures, and student fee dues for the active school. Admin access is read-only; students and parents use their own portal views instead.",
     readOnly: true,
     roles: ["super_admin", "admin", "accounts"],
   },

@@ -48,3 +48,56 @@ export type FeeSetupWorkspace = {
   sessions: FeeSessionOption[];
   classes: FeeClassOption[];
 };
+
+export type StudentFeeStudentOption = {
+  id: string;
+  name: string;
+  admissionNumber: string;
+  classId: string | null;
+  className: string | null;
+  sectionName: string | null;
+};
+
+export type StudentFeeStructureOption = {
+  id: string;
+  name: string;
+  categoryName: string;
+  academicSessionId: string;
+  academicSessionName: string;
+  classId: string | null;
+  className: string | null;
+  amount: number;
+  frequency: FeeFrequency;
+  dueDate: string | null;
+};
+
+export type StudentFeeRow = {
+  id: string;
+  studentId: string;
+  studentName: string;
+  admissionNumber: string;
+  classId: string | null;
+  className: string | null;
+  sectionName: string | null;
+  feeStructureId: string;
+  structureName: string;
+  categoryName: string;
+  frequency: FeeFrequency;
+  academicSessionName: string;
+  amountDue: number;
+  discount: number;
+  netDue: number;
+  paidAmount: number;
+  balance: number;
+  dueDate: string | null;
+  status: string;
+  invoiceNumber: string | null;
+};
+
+export type StudentFeeWorkspace = {
+  fees: StudentFeeRow[];
+  students: StudentFeeStudentOption[];
+  structures: StudentFeeStructureOption[];
+  sessions: FeeSessionOption[];
+  classes: FeeClassOption[];
+};

@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ReceiptText } from "lucide-react";
 
 import { ReadOnlyNotice } from "@/components/academic/FormHelpers";
 import { FeeSetupManager } from "@/components/fees/FeeSetupManager";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { Button } from "@/components/ui/button";
 import {
   canManageFees,
   FEES_GUEST_READ_ONLY_MESSAGE,
@@ -30,6 +33,14 @@ export default async function FeeSetupPage() {
         eyebrow="Accounts and fees"
         title="Fee categories & structures"
         description="Configure the school's fee categories and fee structures for each academic session and class. Only Accounts users and Super Admins can create or change finance setup; Administrators have read-only access."
+        actions={
+          <Button asChild variant="outline" size="sm">
+            <Link href="/student-fees">
+              <ReceiptText aria-hidden="true" />
+              Student fees
+            </Link>
+          </Button>
+        }
       />
 
       {!canManage ? (

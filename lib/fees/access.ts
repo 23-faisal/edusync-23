@@ -9,10 +9,10 @@ import {
 } from "@/lib/schools/context";
 
 export const FEES_GUEST_READ_ONLY_MESSAGE =
-  "Guest preview mode is read-only. Sign in as an Accounts user to manage fee categories and fee structures.";
+  "Guest preview mode is read-only. Sign in as an Accounts user to manage fee setup and student dues.";
 
 export const FEES_READ_ONLY_NOTICE =
-  "You have read-only access to fee categories and fee structures. Only Accounts users (with Super Admin override) can create, update, or remove them. Administrators can review finance data without changing it.";
+  "You have read-only access to fee setup and student dues. Only Accounts users (with Super Admin override) can create, update, or remove fee categories, fee structures, and student fee dues. Administrators can review finance data without changing it.";
 
 export function canManageFees(user: {
   role: UserRole;

@@ -66,17 +66,25 @@ export default async function AccountsDashboardPage() {
         </CardHeader>
         <CardContent className="space-y-3">
           <p className="text-sm text-muted-foreground">
-            Accounts users manage fee categories and fee structures from the
-            fee setup workspace and reconcile school finance records as later
-            finance modules are enabled. Admin accounts remain read-only for
-            finance.
+            Accounts users manage fee categories, fee structures, and student
+            dues from the finance workspaces and reconcile school finance
+            records as later finance modules are enabled. Admin accounts remain
+            read-only for finance.
           </p>
-          <Button asChild variant="outline" size="sm">
-            <Link href="/fees">
-              <ReceiptText aria-hidden="true" />
-              Open fee setup
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link href="/fees">
+                <ReceiptText aria-hidden="true" />
+                Open fee setup
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/student-fees">
+                <ReceiptText aria-hidden="true" />
+                Student fees
+              </Link>
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </div>

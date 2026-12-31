@@ -403,6 +403,90 @@ describe("portal queries access control", () => {
     }
   });
 
+  it("shows assigned dues and payments only for a parent's linked child", async () => {
+    const records = setupSelects([
+      [
+        {
+          studentId: STUDENT_ID,
+          relationship: "mother",
+          isPrimary: true,
+        },
+      ],
+      [profileRow],
+      [],
+      [],
+      [],
+      [
+        {
+          id: "fee-1",
+          categoryName: "Monthly Fee",
+          structureName: "Grade 1 Monthly Tuition",
+          academicSessionName: "2026-2027",
+          amountDue: 1200,
+          discount: 200,
+          dueDate: "2026-10-10",
+          status: "pending",
+        },
+      ],
+      [
+        {
+          id: "pay-1",
+          receiptNumber: "RCPT-2026-0001",
+          amount: 300,
+          method: "cash",
+          paidAt: new Date("2026-10-01T10:00:00.000Z"),
+          reference: null,
+          notes: null,
+          studentFeeId: "fee-1",
+          categoryName: "Monthly Fee",
+          structureName: "Grade 1 Monthly Tuition",
+        },
+      ],
+    ]);
+
+    const result = await getParentChildPortalData(
+      SCHOOL_ID,
+      PARENT_USER_ID,
+      STUDENT_ID,
+    );
+
+    expect(result?.link.studentId).toBe(STUDENT_ID);
+    expect(result?.record.fees).toEqual([
+      expect.objectContaining({
+        id: "fee-1",
+        categoryName: "Monthly Fee",
+        netDue: 1000,
+        paidAmount: 300,
+        balance: 700,
+        status: "pending",
+      }),
+    ]);
+    expect(result?.record.payments).toHaveLength(1);
+    expect(result?.record.payments[0]).toMatchObject({
+      id: "pay-1",
+      receiptNumber: "RCPT-2026-0001",
+      amount: 300,
+      paidAt: "2026-10-01T10:00:00.000Z",
+    });
+
+    const feeQuery = records.find(
+      (record) => record.fromTable === "student_fees",
+    );
+    const paymentQuery = records.find(
+      (record) => record.fromTable === "fee_payments",
+    );
+    expect(feeQuery).toBeDefined();
+    expect(paymentQuery).toBeDefined();
+    expect(conditionParams(feeQuery!)).toEqual(
+      expect.arrayContaining([SCHOOL_ID, STUDENT_ID]),
+    );
+    expect(conditionParams(paymentQuery!)).toEqual(
+      expect.arrayContaining([SCHOOL_ID, STUDENT_ID]),
+    );
+    expect(conditionParams(feeQuery!)).not.toContain(OTHER_SCHOOL_ID);
+    expect(conditionParams(paymentQuery!)).not.toContain(OTHER_SCHOOL_ID);
+  });
+
   it("keeps parent child portal results and marks published-only", async () => {
     const records = setupSelects([
       [

@@ -387,6 +387,16 @@ Confirmed product decisions for Phase 6.5+:
 - `lib/db/seed.ts`: upserts the four default fee categories per school data (`Admission Fee`, `Monthly Fee`, `Cultural Fee`, `Other Fee`) idempotently; `lib/schools/display.ts` adds audit action labels for fee category/structure changes.
 - Tests: added `test/fees-access.test.ts`, `test/fees-domain.test.ts`, `test/fees-queries.test.ts`, `test/fees-actions.test.ts`, and `test/fee-setup-manager.test.tsx`; expanded `test/permissions.test.ts` for `finance.setup.view`/`finance.manage` across roles and guest preview. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (98 files / 783 tests), and production `pnpm build` (49 routes).
 
+### Student fee assignment and due generation (T10.2)
+
+- `lib/fees/validation.ts`, `lib/fees/types.ts`: added Zod schemas for bulk student fee assignment (unique active-student selection, optional due date, bounded discount), session/class due generation, and fee update (discount, due date, pending/waived status) plus student-fee row/option/workspace types.
+- `lib/fees/queries.ts`: added school-scoped `getStudentFeeWorkspace` returning fees with student/class/section/structure/category/session/invoice details and computed net due, paid amount, and balance from school-scoped payments, plus active student options, active structure options joined to active categories, sessions, and classes with invalid-UUID short-circuits.
+- `lib/fees/actions.ts`: added transactional `assignStudentFeesAction`, `generateStudentFeesAction`, `updateStudentFeeAction`, and `deleteStudentFeeAction` with active-school structure/category/session/class/student validation, class-specific assignment enforcement, existing-assignment skipping and unique-violation fallback, invoice creation/update, full-discount waiver handling, payment-based edit/delete locks, append-only per-fee/organization audit logs (`student_fee.assigned/generated/updated/deleted`), guest read-only errors, and portal/finance path revalidation.
+- `components/fees/StudentFeesManager.tsx`, `/student-fees` page/loading/error routes, and finance navigation links: added student fee totals cards, searchable/filterable/sortable dues table, bulk assignment and session/class generation dialogs, per-fee edit/delete dialogs for Accounts/Super Admin, payment locks, and read-only Admin/guest presentation; linked from `/fees`, `/accounts`, and the FINANCE sidebar section.
+- `lib/fees/access.ts`, `lib/auth/permissions.ts`, `lib/schools/display.ts`: extended fee access messaging/descriptions for student dues, retained read-only `finance.setup.view` for Admin/guest and `finance.manage` for Accounts/Super Admin mutations, and added student fee audit action labels.
+- Portal visibility: existing student/parent portal finance queries continue to scope dues and payments to the authenticated student or verified linked child within the active school; added a parent child-portal test asserting assigned dues, payments, and computed balances are shown only for the linked child.
+- Tests: added `test/student-fees-domain.test.ts`, `test/student-fees-actions.test.ts`, `test/student-fees-queries.test.ts`, and `test/student-fees-manager.test.tsx`; expanded `test/portal-queries.test.ts` for linked-child dues visibility. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (102 files / 819 tests), and production `pnpm build` (50 routes).
+
 ## Roadmap Status
 
 - Phase 0: complete
@@ -400,7 +410,7 @@ Confirmed product decisions for Phase 6.5+:
 - Phase 7: complete (T7.1–T7.6)
 - Phase 8: complete (T8.1–T8.7)
 - Phase 9: complete (T9.1–T9.6)
-- Phase 10: in progress (T10.1 complete)
+- Phase 10: in progress (T10.1–T10.2 complete)
 - Phases 11–13: pending
 
 ### Completed this pass
@@ -430,3 +440,4 @@ Confirmed product decisions for Phase 6.5+:
 - T9.5 student report card view: replaced `/lists/result` mock table with role-scoped report card workspaces, added published-only self/linked-child queries for students/parents, school-scoped staff results and teacher assigned-section draft scope, reusable report card UI, portal result links, loading/error routes, and report card query/component tests; verified with 92 test files / 714 tests, typecheck, lint, and production build (48 routes).
 - T9.6 result publication permission tests: added the result permission/actor-scope regression suite, class-teacher assigned-section action denial, admin cross-school publication scoping, parent draft report-card denial, and parent child-portal published-only result/mark assertions; verified with 93 test files / 734 tests, typecheck, lint, and production build (48 routes).
 - T10.1 fee categories and fee structures: added `finance.setup.view` and fee setup constants/types/validation/display/access/queries/actions with school-scoped reference checks, nullable-class duplicate prevention, deletion guards, audit logs, default category seeding, `/fees` tabbed category/structure manager with loading/error routes and read-only Admin/guest handling, sidebar and accounts-dashboard links, and fee access/domain/query/action/component/permission tests; verified with 98 test files / 783 tests, typecheck, lint, and production build (49 routes).
+- T10.2 student fee assignment and due generation: added school-scoped student fee workspace queries, bulk assignment/session-class due generation/update/delete actions with active-school validation, duplicate skipping, invoice sync, waiver handling, payment locks, audit logs, `/student-fees` manager UI with loading/error routes and finance links, read-only Admin/guest handling, and linked-child portal dues visibility; verified with 102 test files / 819 tests, typecheck, lint, and production build (50 routes).

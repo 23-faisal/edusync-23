@@ -41,3 +41,46 @@ export const feeStructureSchema = z.object({
 });
 
 export type FeeStructureInput = z.infer<typeof feeStructureSchema>;
+
+export const assignStudentFeesSchema = z.object({
+  feeStructureId: z.uuid("Select a valid fee structure."),
+  studentIds: z
+    .array(z.uuid("Select valid students."))
+    .min(1, "Select at least one student.")
+    .max(500, "Select at most 500 students at once.")
+    .refine(
+      (studentIds) => new Set(studentIds).size === studentIds.length,
+      "Select each student only once.",
+    ),
+  dueDate: isoDateSchema.nullable(),
+  discount: z
+    .number("Discount must be a number.")
+    .finite("Discount must be a finite number.")
+    .min(0, "Discount cannot be negative.")
+    .max(10000000, "Discount must be at most 10,000,000."),
+});
+
+export type AssignStudentFeesInput = z.infer<typeof assignStudentFeesSchema>;
+
+export const generateStudentFeesSchema = z.object({
+  academicSessionId: z.uuid("Select a valid academic session."),
+  classId: z.uuid("Select a valid class.").nullable(),
+});
+
+export type GenerateStudentFeesInput = z.infer<
+  typeof generateStudentFeesSchema
+>;
+
+export const updateStudentFeeSchema = z.object({
+  discount: z
+    .number("Discount must be a number.")
+    .finite("Discount must be a finite number.")
+    .min(0, "Discount cannot be negative.")
+    .max(10000000, "Discount must be at most 10,000,000."),
+  dueDate: isoDateSchema.nullable(),
+  status: z.enum(["pending", "waived"], {
+    error: "Select a valid student fee status.",
+  }),
+});
+
+export type UpdateStudentFeeInput = z.infer<typeof updateStudentFeeSchema>;
