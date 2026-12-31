@@ -131,6 +131,42 @@ describe("receipt PDF download route", () => {
     expect(pdf).toContain("Sara Khan");
   });
 
+  it("downloads a linked child's receipt for an authorized parent", async () => {
+    getOptionalUser.mockResolvedValue({
+      id: "parent-user",
+      role: "parent",
+    });
+
+    const response = await requestReceipt();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("application/pdf");
+    expect(getAuthorizedReceipt).toHaveBeenCalledWith(
+      SCHOOL_ID,
+      { id: "parent-user", role: "parent" },
+      RECEIPT_ID,
+    );
+    expect(getAuthorizedReceiptGlobal).not.toHaveBeenCalled();
+  });
+
+  it("returns 404 when a parent or student requests another family's receipt", async () => {
+    getOptionalUser.mockResolvedValue({
+      id: "parent-user",
+      role: "parent",
+    });
+    getAuthorizedReceipt.mockResolvedValue(null);
+
+    const response = await requestReceipt();
+
+    expect(response.status).toBe(404);
+    expect(getAuthorizedReceipt).toHaveBeenCalledWith(
+      SCHOOL_ID,
+      { id: "parent-user", role: "parent" },
+      RECEIPT_ID,
+    );
+    expect(getAuthorizedReceiptGlobal).not.toHaveBeenCalled();
+  });
+
   it("allows super admins to fall back to global receipt lookup", async () => {
     getOptionalUser.mockResolvedValue({
       id: "super-admin-user",

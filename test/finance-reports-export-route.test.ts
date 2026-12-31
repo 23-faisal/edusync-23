@@ -239,6 +239,57 @@ describe("finance report export route", () => {
     });
   });
 
+  it("allows read-only admins and guest preview admins to export active-school reports", async () => {
+    getOptionalUser.mockResolvedValue({
+      id: "admin-user",
+      role: "admin",
+    });
+
+    let response = await exportRequest("?report=collections-category");
+
+    expect(response.status).toBe(200);
+    expect(getFinanceReport).toHaveBeenCalledWith(SCHOOL_ID, {
+      fromDate: undefined,
+      toDate: undefined,
+      studentId: undefined,
+    });
+
+    getOptionalUser.mockResolvedValue({
+      id: "guest-user",
+      role: "admin",
+      isGuest: true,
+    });
+    getFinanceReport.mockResolvedValueOnce(makeReport());
+    response = await exportRequest("?report=outstanding-dues");
+
+    expect(response.status).toBe(200);
+    expect(getFinanceReport).toHaveBeenLastCalledWith(SCHOOL_ID, {
+      fromDate: undefined,
+      toDate: undefined,
+      studentId: undefined,
+    });
+  });
+
+  it("ignores client-supplied school overrides and exports only the active school", async () => {
+    const otherSchoolId = "99999999-9999-4999-8999-999999999999";
+
+    const response = await exportRequest(
+      `?report=outstanding-dues&schoolId=${otherSchoolId}&school=${otherSchoolId}`,
+    );
+
+    expect(response.status).toBe(200);
+    expect(getFinanceReport).toHaveBeenCalledTimes(1);
+    expect(getFinanceReport).toHaveBeenCalledWith(SCHOOL_ID, {
+      fromDate: undefined,
+      toDate: undefined,
+      studentId: undefined,
+    });
+    expect(getFinanceReport).not.toHaveBeenCalledWith(
+      otherSchoolId,
+      expect.anything(),
+    );
+  });
+
   it("exports outstanding dues and daily collections CSV reports", async () => {
     let response = await exportRequest("?report=outstanding-dues");
     expect(response.status).toBe(200);

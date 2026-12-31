@@ -339,6 +339,25 @@ describe("payment ledger actions", () => {
     expect(dbTransaction).not.toHaveBeenCalled();
   });
 
+  it("propagates direct permission denial for refund and void actions", async () => {
+    requireRefundRecorder.mockRejectedValueOnce(
+      new PermissionDeniedError("finance.refund.record"),
+    );
+
+    await expect(
+      recordFeeRefundAction(INITIAL_ACADEMIC_FORM_STATE, refundForm()),
+    ).rejects.toBeInstanceOf(PermissionDeniedError);
+
+    requireRefundRecorder.mockRejectedValueOnce(
+      new PermissionDeniedError("finance.refund.record"),
+    );
+
+    await expect(
+      voidFeePaymentAction(INITIAL_ACADEMIC_FORM_STATE, voidForm()),
+    ).rejects.toBeInstanceOf(PermissionDeniedError);
+    expect(dbTransaction).not.toHaveBeenCalled();
+  });
+
   it("validates input before opening a transaction", async () => {
     const badAmount = await recordFeePaymentAction(
       INITIAL_ACADEMIC_FORM_STATE,

@@ -872,6 +872,47 @@ describe("portal queries access control", () => {
     expect(dbSelect).not.toHaveBeenCalled();
   });
 
+  it("denies parent-child portal data and receipts across school boundaries", async () => {
+    const childRecords = setupSelects([[]]);
+
+    await expect(
+      getParentChildPortalData(OTHER_SCHOOL_ID, PARENT_USER_ID, STUDENT_ID),
+    ).resolves.toBeNull();
+    expect(childRecords).toHaveLength(1);
+    expect(childRecords[0]?.fromTable).toBe("student_parents");
+    expect(conditionParams(childRecords[0]!)).toEqual(
+      expect.arrayContaining([OTHER_SCHOOL_ID, PARENT_USER_ID, STUDENT_ID]),
+    );
+    expect(conditionParams(childRecords[0]!)).not.toContain(SCHOOL_ID);
+
+    const parentReceiptRecords = setupSelects([[]]);
+
+    await expect(
+      getAuthorizedReceipt(
+        OTHER_SCHOOL_ID,
+        { id: PARENT_USER_ID, role: "parent" },
+        RECEIPT_ID,
+      ),
+    ).resolves.toBeNull();
+    expect(parentReceiptRecords).toHaveLength(1);
+    expect(conditionParams(parentReceiptRecords[0]!)).toEqual(
+      expect.arrayContaining([OTHER_SCHOOL_ID, RECEIPT_ID]),
+    );
+    expect(conditionParams(parentReceiptRecords[0]!)).not.toContain(SCHOOL_ID);
+
+    const studentRecords = setupSelects([[]]);
+
+    await expect(
+      getStudentPortalData(OTHER_SCHOOL_ID, STUDENT_USER_ID),
+    ).resolves.toBeNull();
+    expect(studentRecords).toHaveLength(1);
+    expect(studentRecords[0]?.fromTable).toBe("students");
+    expect(conditionParams(studentRecords[0]!)).toEqual(
+      expect.arrayContaining([OTHER_SCHOOL_ID, STUDENT_USER_ID]),
+    );
+    expect(conditionParams(studentRecords[0]!)).not.toContain(SCHOOL_ID);
+  });
+
   it("denies roles without portal receipt scope and keeps receipt queries school-scoped", async () => {
     const teacherRecords = setupSelects([[receiptRow]]);
 
