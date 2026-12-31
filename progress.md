@@ -407,6 +407,15 @@ Confirmed product decisions for Phase 6.5+:
 - `components/payments/PaymentsManager.tsx`, `/payments` page/loading/error routes, and navigation: immutable ledger workspace with summary cards, searchable/filterable/sortable table, record-payment/refund/void dialogs for Accounts/Super Admin, read-only Admin/guest presentation, and links from `/fees`, `/student-fees`, `/accounts`, and the FINANCE sidebar.
 - Tests: added `test/payments-domain.test.ts`, `test/payments-access.test.ts`, `test/payments-queries.test.ts`, `test/payments-actions.test.ts`, and `test/payments-manager.test.tsx`; expanded schema, student-fee query, and portal query tests for ledger schema, signed refund/void balances, and transaction types. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (107 files / 850 tests), production `pnpm build` (51 routes), and live migration `0016`.
 
+### Receipt snapshot rendering and PDF downloads (T10.4)
+
+- `lib/receipts/snapshot.ts`: strict parser for immutable ledger receipt snapshots with graceful handling of legacy empty `{}` snapshots so older transactions still fall back to live joined receipt data.
+- `lib/receipts/pdf.ts`: dependency-free PDF receipt renderer producing valid single-page PDF documents from immutable receipt snapshots (school header, receipt/transaction details, student/fee breakdown, amount, method, reference, original receipt, balance/status after transaction, recorder, notes, and footer) plus safe attachment filenames.
+- `lib/portal/queries.ts`: receipt queries now include school name/code, receipt snapshots, and a global super-admin lookup path (`getAuthorizedReceiptGlobal`) while preserving school-scoped joins and role checks for student self, verified parent linked children, and Admin/Accounts school access; receipt mapping prioritizes immutable snapshot values (including null fields) over later live record changes.
+- `app/(dashboard)/receipts/[id]/download/route.ts`: authenticated PDF download route handler enforcing `finance.receipt.download`, role/school receipt authorization, super-admin global fallback, `application/pdf` content type, attachment content-disposition, and private no-store caching.
+- Receipt UI and links: `/receipts/[id]` now shows snapshot-backed receipt details, original receipt/balance/fee status/recorder fields, and a Download PDF button; payment ledger receipt numbers link directly to receipt pages.
+- Tests: added `test/receipts-pdf.test.ts` and `test/receipt-download-route.test.ts` for PDF generation, snapshot parsing, filename safety, unauthenticated/forbidden/not-found responses, authorized PDF download headers/body, and super-admin global fallback; expanded `test/portal-queries.test.ts` for immutable snapshot precedence and global super-admin receipt lookup. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (109 files / 862 tests), and production `pnpm build`.
+
 ## Roadmap Status
 
 - Phase 0: complete
@@ -420,7 +429,7 @@ Confirmed product decisions for Phase 6.5+:
 - Phase 7: complete (T7.1–T7.6)
 - Phase 8: complete (T8.1–T8.7)
 - Phase 9: complete (T9.1–T9.6)
-- Phase 10: in progress (T10.1–T10.3 complete)
+- Phase 10: in progress (T10.1–T10.4 complete)
 - Phases 11–13: pending
 
 ### Completed this pass
@@ -452,3 +461,4 @@ Confirmed product decisions for Phase 6.5+:
 - T10.1 fee categories and fee structures: added `finance.setup.view` and fee setup constants/types/validation/display/access/queries/actions with school-scoped reference checks, nullable-class duplicate prevention, deletion guards, audit logs, default category seeding, `/fees` tabbed category/structure manager with loading/error routes and read-only Admin/guest handling, sidebar and accounts-dashboard links, and fee access/domain/query/action/component/permission tests; verified with 98 test files / 783 tests, typecheck, lint, and production build (49 routes).
 - T10.2 student fee assignment and due generation: added school-scoped student fee workspace queries, bulk assignment/session-class due generation/update/delete actions with active-school validation, duplicate skipping, invoice sync, waiver handling, payment locks, audit logs, `/student-fees` manager UI with loading/error routes and finance links, read-only Admin/guest handling, and linked-child portal dues visibility; verified with 102 test files / 819 tests, typecheck, lint, and production build (50 routes).
 - T10.3 immutable payment ledger: extended `fee_payments` with transaction type, related payment, receipt snapshot, unique void index, and DB immutability trigger via migration `0016`; added school-scoped payment/refund/void actions and queries with unique receipt numbers, snapshot capture, fee/invoice synchronization, audit logs, and signed refund/void balance handling across finance and portal queries; added the `/payments` ledger workspace with Accounts/Super Admin recording dialogs and read-only Admin/guest presentation; verified with 107 test files / 850 tests, typecheck, lint, production build (51 routes), and live migration application.
+- T10.4 receipt generation and persistent PDF download: added immutable snapshot parser, dependency-free PDF renderer, snapshot-first receipt mapping with legacy fallback, global super-admin receipt lookup, permission-guarded `/receipts/[id]/download` attachment route, and Download PDF/receipt links in the receipt page and payment ledger; verified with 109 test files / 862 tests, typecheck, lint, production build, and download route tests.

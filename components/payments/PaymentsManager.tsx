@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   Ban,
   CircleDollarSign,
@@ -372,7 +373,13 @@ export function PaymentsManager({
       header: "Receipt",
       cell: (row) => (
         <div>
-          <p className="font-mono text-xs font-medium">{row.receiptNumber}</p>
+          <Link
+            href={`/receipts/${row.id}`}
+            className="font-mono text-xs font-medium underline-offset-4 hover:underline"
+            aria-label={`View receipt ${row.receiptNumber}`}
+          >
+            {row.receiptNumber}
+          </Link>
           {row.relatedReceiptNumber ? (
             <p className="text-xs text-muted-foreground">
               Reverses {row.relatedReceiptNumber}

@@ -10,6 +10,7 @@ vi.mock("@/lib/db", () => ({
 
 import {
   getAuthorizedReceipt,
+  getAuthorizedReceiptGlobal,
   getLinkedChildrenForParent,
   getParentChildPortalData,
   getParentLinkedStudent,
@@ -126,11 +127,16 @@ const profileRow = {
 const receiptRow = {
   id: RECEIPT_ID,
   receiptNumber: "RCPT-2026-0001",
+  receiptSnapshot: {},
+  transactionType: "payment",
+  relatedPaymentId: null,
   amount: 500,
   method: "cash",
   paidAt: new Date("2026-02-01T10:00:00.000Z"),
   reference: "REF-1",
   notes: "Paid at front desk",
+  schoolName: "EduSync 23",
+  schoolCode: "EDUSYNC23",
   studentId: STUDENT_ID,
   studentUserId: STUDENT_USER_ID,
   studentName: "Sara Khan",
@@ -141,6 +147,39 @@ const receiptRow = {
   structureName: "Monthly Tuition",
   academicSessionName: "2026-2027",
   invoiceNumber: "INV-2026-0001",
+};
+
+const immutableReceiptSnapshot = {
+  receiptNumber: "RCPT-2026-SNAPSHOT",
+  transactionType: "refund" as const,
+  schoolId: SCHOOL_ID,
+  schoolName: "Snapshot School",
+  schoolCode: "SNAP",
+  studentId: STUDENT_ID,
+  studentName: "Original Student Name",
+  admissionNumber: "ADM-ORIGINAL",
+  className: "Grade 2",
+  sectionName: "B",
+  studentFeeId: "fee-snapshot",
+  categoryName: "Original Category",
+  structureName: "Original Structure",
+  academicSessionName: "2025-2026",
+  feeAmountDue: 1000,
+  feeDiscount: 100,
+  netDue: 900,
+  dueDate: null,
+  invoiceNumber: "INV-SNAPSHOT",
+  amount: 100,
+  method: "cash" as const,
+  paidAt: "2026-02-01T10:00:00.000Z",
+  reference: "REF-SNAPSHOT",
+  notes: "Refund from snapshot",
+  recordedBy: { id: "actor-1", name: "Amina Accounts", role: "accounts" },
+  relatedPaymentId: "related-payment-id",
+  relatedReceiptNumber: "RCPT-ORIGINAL",
+  balanceAfter: 800,
+  feeStatusAfter: "partial",
+  invoiceStatusAfter: "partially_paid",
 };
 
 describe("portal queries access control", () => {
@@ -736,6 +775,101 @@ describe("portal queries access control", () => {
     );
 
     expect(receipt?.id).toBe(RECEIPT_ID);
+  });
+
+  it("renders immutable snapshot values ahead of later live record changes", async () => {
+    setupSelects([
+      [
+        {
+          ...receiptRow,
+          receiptSnapshot: immutableReceiptSnapshot,
+          receiptNumber: "RCPT-LIVE-RENAMED",
+          studentName: "Live Renamed Student",
+          className: "Grade 10",
+          amount: 999,
+        },
+      ],
+    ]);
+
+    const receipt = await getAuthorizedReceipt(
+      SCHOOL_ID,
+      { id: STUDENT_USER_ID, role: "student" },
+      RECEIPT_ID,
+    );
+
+    expect(receipt).toMatchObject({
+      id: RECEIPT_ID,
+      studentId: STUDENT_ID,
+      receiptNumber: "RCPT-2026-SNAPSHOT",
+      transactionType: "refund",
+      schoolName: "Snapshot School",
+      schoolCode: "SNAP",
+      studentName: "Original Student Name",
+      admissionNumber: "ADM-ORIGINAL",
+      className: "Grade 2",
+      amount: 100,
+      reference: "REF-SNAPSHOT",
+      relatedPaymentId: "related-payment-id",
+      relatedReceiptNumber: "RCPT-ORIGINAL",
+      feeAmountDue: 1000,
+      feeDiscount: 100,
+      netDue: 900,
+      balanceAfter: 800,
+      feeStatusAfter: "partial",
+      invoiceStatusAfter: "partially_paid",
+      recordedByName: "Amina Accounts",
+    });
+    expect(receipt?.receiptSnapshot).toEqual(immutableReceiptSnapshot);
+  });
+
+  it("allows super admins to look up any school receipt globally", async () => {
+    const records = setupSelects([[receiptRow]]);
+
+    const receipt = await getAuthorizedReceiptGlobal(
+      { id: "super-admin-user", role: "super_admin" },
+      RECEIPT_ID,
+    );
+
+    expect(receipt).toMatchObject({
+      id: RECEIPT_ID,
+      receiptNumber: "RCPT-2026-0001",
+      schoolName: "EduSync 23",
+    });
+    expect(records).toHaveLength(1);
+    expect(records[0]?.fromTable).toBe("fee_payments");
+    expect(records[0]?.joinTables).toEqual(
+      expect.arrayContaining([
+        "schools",
+        "student_fees",
+        "students",
+        "users",
+        "fee_structures",
+        "fee_categories",
+        "academic_sessions",
+        "classes",
+        "sections",
+        "invoices",
+      ]),
+    );
+    expect(conditionParams(records[0]!)).toContain(RECEIPT_ID);
+    expect(conditionParams(records[0]!)).not.toContain(SCHOOL_ID);
+    expect(conditionParams(records[0]!)).not.toContain(OTHER_SCHOOL_ID);
+  });
+
+  it("restricts global receipt lookup to super admins and validates ids", async () => {
+    await expect(
+      getAuthorizedReceiptGlobal(
+        { id: "admin-user", role: "admin" },
+        RECEIPT_ID,
+      ),
+    ).resolves.toBeNull();
+    await expect(
+      getAuthorizedReceiptGlobal(
+        { id: "super-admin-user", role: "super_admin" },
+        "bad-receipt",
+      ),
+    ).resolves.toBeNull();
+    expect(dbSelect).not.toHaveBeenCalled();
   });
 
   it("denies roles without portal receipt scope and keeps receipt queries school-scoped", async () => {

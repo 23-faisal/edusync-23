@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ReceiptText } from "lucide-react";
+import { ArrowLeft, Download, ReceiptText } from "lucide-react";
 
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Badge } from "@/components/ui/badge";
@@ -18,10 +18,14 @@ import {
   getPaymentTransactionBadgeVariant,
 } from "@/lib/payments/display";
 import {
+  formatFeeStatus,
   formatPaymentMethod,
   formatPortalAmount,
 } from "@/lib/portal/display";
-import { getAuthorizedReceipt } from "@/lib/portal/queries";
+import {
+  getAuthorizedReceipt,
+  getAuthorizedReceiptGlobal,
+} from "@/lib/portal/queries";
 import { requireSchoolPermissionContext } from "@/lib/schools/context";
 import { formatSchoolDateTime } from "@/lib/schools/display";
 
@@ -51,29 +55,47 @@ export default async function ReceiptPage({
     "finance.receipt.download",
   );
   const { id } = await params;
-  const receipt = await getAuthorizedReceipt(
+  let receipt = await getAuthorizedReceipt(
     schoolId,
     { id: user.id, role: user.role },
     id,
   );
 
+  if (!receipt && user.role === "super_admin") {
+    receipt = await getAuthorizedReceiptGlobal(
+      { id: user.id, role: user.role },
+      id,
+    );
+  }
+
   if (!receipt) {
     notFound();
   }
+
+  const schoolName = receipt.schoolName || school.name;
+  const schoolCode = receipt.schoolCode || school.code;
 
   return (
     <div className="space-y-6 p-4">
       <PageHeader
         eyebrow="Payment receipt"
         title={`Receipt ${receipt.receiptNumber}`}
-        description={`Official fee payment record for ${school.name} (${school.code}).`}
+        description={`Official fee payment record for ${schoolName} (${schoolCode}).`}
         actions={
-          <Button asChild variant="outline" size="sm">
-            <Link href={getBackHref(user.role, receipt.studentId)}>
-              <ArrowLeft aria-hidden="true" />
-              Back
-            </Link>
-          </Button>
+          <>
+            <Button asChild size="sm">
+              <a href={`/receipts/${receipt.id}/download`}>
+                <Download aria-hidden="true" />
+                Download PDF
+              </a>
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link href={getBackHref(user.role, receipt.studentId)}>
+                <ArrowLeft aria-hidden="true" />
+                Back
+              </Link>
+            </Button>
+          </>
         }
       />
 
@@ -183,6 +205,54 @@ export default async function ReceiptPage({
               </dt>
               <dd className="mt-1">{formatSchoolDateTime(receipt.paidAt)}</dd>
             </div>
+            {receipt.relatedReceiptNumber ? (
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Original receipt
+                </dt>
+                <dd className="mt-1 font-mono">
+                  {receipt.relatedReceiptNumber}
+                </dd>
+              </div>
+            ) : null}
+            {receipt.netDue !== null ? (
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Net fee due at transaction
+                </dt>
+                <dd className="mt-1 tabular-nums">
+                  {formatPortalAmount(receipt.netDue)}
+                </dd>
+              </div>
+            ) : null}
+            {receipt.balanceAfter !== null ? (
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Balance after transaction
+                </dt>
+                <dd className="mt-1 tabular-nums">
+                  {formatPortalAmount(receipt.balanceAfter)}
+                </dd>
+              </div>
+            ) : null}
+            {receipt.feeStatusAfter ? (
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Fee status after transaction
+                </dt>
+                <dd className="mt-1">
+                  {formatFeeStatus(receipt.feeStatusAfter)}
+                </dd>
+              </div>
+            ) : null}
+            {receipt.recordedByName ? (
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Recorded by
+                </dt>
+                <dd className="mt-1">{receipt.recordedByName}</dd>
+              </div>
+            ) : null}
             <div>
               <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 Reference

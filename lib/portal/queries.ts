@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, type AnyColumn } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/lib/db";
@@ -16,6 +16,7 @@ import {
   invoices,
   marks,
   parents,
+  schools,
   sections,
   studentAttendance,
   studentFees,
@@ -26,6 +27,8 @@ import {
   type ParentRelationship,
   type UserRole,
 } from "@/lib/db/schema";
+import type { FeeReceiptSnapshot } from "@/lib/fees/types";
+import { parseFeeReceiptSnapshot } from "@/lib/receipts/snapshot";
 
 export type PortalStudentProfile = {
   id: string;
@@ -162,11 +165,14 @@ export type PortalReceipt = {
   receiptNumber: string;
   transactionType: string;
   relatedPaymentId: string | null;
+  relatedReceiptNumber: string | null;
   amount: number;
   method: string;
   paidAt: string;
   reference: string | null;
   notes: string | null;
+  schoolName: string;
+  schoolCode: string;
   studentId: string;
   studentName: string;
   admissionNumber: string;
@@ -176,10 +182,30 @@ export type PortalReceipt = {
   structureName: string;
   academicSessionName: string;
   invoiceNumber: string | null;
+  feeAmountDue: number | null;
+  feeDiscount: number | null;
+  netDue: number | null;
+  balanceAfter: number | null;
+  feeStatusAfter: string | null;
+  invoiceStatusAfter: string | null;
+  recordedByName: string | null;
+  receiptSnapshot: FeeReceiptSnapshot | null;
 };
 
-type PortalReceiptRow = PortalReceipt & {
+type PortalReceiptRow = Omit<
+  PortalReceipt,
+  | "relatedReceiptNumber"
+  | "feeAmountDue"
+  | "feeDiscount"
+  | "netDue"
+  | "balanceAfter"
+  | "feeStatusAfter"
+  | "invoiceStatusAfter"
+  | "recordedByName"
+  | "receiptSnapshot"
+> & {
   studentUserId: string;
+  receiptSnapshot: unknown;
 };
 
 function isUuid(value: string): boolean {
@@ -671,13 +697,17 @@ export async function getStudentPortalData(
 }
 
 async function getReceiptRecord(
-  schoolId: string,
+  schoolId: string | null,
   paymentId: string,
 ): Promise<PortalReceiptRow | null> {
+  const schoolMatch = (column: AnyColumn) =>
+    schoolId ? eq(column, schoolId) : eq(column, feePayments.schoolId);
+
   const [row] = await db
     .select({
       id: feePayments.id,
       receiptNumber: feePayments.receiptNumber,
+      receiptSnapshot: feePayments.receiptSnapshot,
       transactionType: feePayments.transactionType,
       relatedPaymentId: feePayments.relatedPaymentId,
       amount: feePayments.amount,
@@ -685,6 +715,8 @@ async function getReceiptRecord(
       paidAt: feePayments.paidAt,
       reference: feePayments.reference,
       notes: feePayments.notes,
+      schoolName: schools.name,
+      schoolCode: schools.code,
       studentId: students.id,
       studentUserId: students.userId,
       studentName: users.name,
@@ -697,65 +729,74 @@ async function getReceiptRecord(
       invoiceNumber: invoices.invoiceNumber,
     })
     .from(feePayments)
+    .innerJoin(schools, eq(feePayments.schoolId, schools.id))
     .innerJoin(
       studentFees,
       and(
         eq(feePayments.studentFeeId, studentFees.id),
-        eq(studentFees.schoolId, schoolId),
+        schoolMatch(studentFees.schoolId),
       ),
     )
     .innerJoin(
       students,
       and(
         eq(studentFees.studentId, students.id),
-        eq(students.schoolId, schoolId),
+        schoolMatch(students.schoolId),
       ),
     )
     .innerJoin(
       users,
-      and(eq(students.userId, users.id), eq(users.schoolId, schoolId)),
+      and(eq(students.userId, users.id), schoolMatch(users.schoolId)),
     )
     .innerJoin(
       feeStructures,
       and(
         eq(studentFees.feeStructureId, feeStructures.id),
-        eq(feeStructures.schoolId, schoolId),
+        schoolMatch(feeStructures.schoolId),
       ),
     )
     .innerJoin(
       feeCategories,
       and(
         eq(feeStructures.categoryId, feeCategories.id),
-        eq(feeCategories.schoolId, schoolId),
+        schoolMatch(feeCategories.schoolId),
       ),
     )
     .innerJoin(
       academicSessions,
       and(
         eq(feeStructures.academicSessionId, academicSessions.id),
-        eq(academicSessions.schoolId, schoolId),
+        schoolMatch(academicSessions.schoolId),
       ),
     )
     .leftJoin(
       classes,
-      and(eq(students.classId, classes.id), eq(classes.schoolId, schoolId)),
+      and(
+        eq(students.classId, classes.id),
+        schoolMatch(classes.schoolId),
+      ),
     )
     .leftJoin(
       sections,
       and(
         eq(students.sectionId, sections.id),
-        eq(sections.schoolId, schoolId),
+        schoolMatch(sections.schoolId),
       ),
     )
     .leftJoin(
       invoices,
       and(
         eq(feePayments.invoiceId, invoices.id),
-        eq(invoices.schoolId, schoolId),
+        schoolMatch(invoices.schoolId),
       ),
     )
     .where(
-      and(eq(feePayments.id, paymentId), eq(feePayments.schoolId, schoolId)),
+      schoolId
+        ? and(
+            eq(feePayments.id, paymentId),
+            eq(feePayments.schoolId, schoolId),
+          )
+        : eq(feePayments.id, paymentId),
     )
     .limit(1);
 
@@ -766,6 +807,52 @@ async function getReceiptRecord(
   return {
     ...row,
     paidAt: row.paidAt.toISOString(),
+  };
+}
+
+function toPortalReceipt(row: PortalReceiptRow): PortalReceipt {
+  const snapshot = parseFeeReceiptSnapshot(row.receiptSnapshot);
+
+  return {
+    id: row.id,
+    receiptNumber: snapshot ? snapshot.receiptNumber : row.receiptNumber,
+    transactionType: snapshot
+      ? snapshot.transactionType
+      : (row.transactionType ?? "payment"),
+    relatedPaymentId: snapshot
+      ? snapshot.relatedPaymentId
+      : (row.relatedPaymentId ?? null),
+    relatedReceiptNumber: snapshot ? snapshot.relatedReceiptNumber : null,
+    amount: snapshot ? snapshot.amount : row.amount,
+    method: snapshot ? snapshot.method : row.method,
+    paidAt: snapshot ? snapshot.paidAt : row.paidAt,
+    reference: snapshot ? snapshot.reference : row.reference,
+    notes: snapshot ? snapshot.notes : row.notes,
+    schoolName: snapshot ? snapshot.schoolName : row.schoolName,
+    schoolCode: snapshot ? snapshot.schoolCode : row.schoolCode,
+    studentId: row.studentId,
+    studentName: snapshot ? snapshot.studentName : row.studentName,
+    admissionNumber: snapshot
+      ? snapshot.admissionNumber
+      : row.admissionNumber,
+    className: snapshot ? snapshot.className : row.className,
+    sectionName: snapshot ? snapshot.sectionName : row.sectionName,
+    categoryName: snapshot ? snapshot.categoryName : row.categoryName,
+    structureName: snapshot ? snapshot.structureName : row.structureName,
+    academicSessionName: snapshot
+      ? snapshot.academicSessionName
+      : row.academicSessionName,
+    invoiceNumber: snapshot
+      ? snapshot.invoiceNumber
+      : row.invoiceNumber,
+    feeAmountDue: snapshot ? snapshot.feeAmountDue : null,
+    feeDiscount: snapshot ? snapshot.feeDiscount : null,
+    netDue: snapshot ? snapshot.netDue : null,
+    balanceAfter: snapshot ? snapshot.balanceAfter : null,
+    feeStatusAfter: snapshot ? snapshot.feeStatusAfter : null,
+    invoiceStatusAfter: snapshot ? snapshot.invoiceStatusAfter : null,
+    recordedByName: snapshot?.recordedBy?.name ?? null,
+    receiptSnapshot: snapshot,
   };
 }
 
@@ -806,24 +893,22 @@ export async function getAuthorizedReceipt(
     return null;
   }
 
-  return {
-    id: row.id,
-    receiptNumber: row.receiptNumber,
-    transactionType: row.transactionType ?? "payment",
-    relatedPaymentId: row.relatedPaymentId ?? null,
-    amount: row.amount,
-    method: row.method,
-    paidAt: row.paidAt,
-    reference: row.reference,
-    notes: row.notes,
-    studentId: row.studentId,
-    studentName: row.studentName,
-    admissionNumber: row.admissionNumber,
-    className: row.className,
-    sectionName: row.sectionName,
-    categoryName: row.categoryName,
-    structureName: row.structureName,
-    academicSessionName: row.academicSessionName,
-    invoiceNumber: row.invoiceNumber,
-  };
+  return toPortalReceipt(row);
+}
+
+export async function getAuthorizedReceiptGlobal(
+  actor: { id: string; role: UserRole },
+  paymentId: string,
+): Promise<PortalReceipt | null> {
+  if (!isUuid(paymentId) || actor.role !== "super_admin") {
+    return null;
+  }
+
+  const row = await getReceiptRecord(null, paymentId);
+
+  if (!row) {
+    return null;
+  }
+
+  return toPortalReceipt(row);
 }
