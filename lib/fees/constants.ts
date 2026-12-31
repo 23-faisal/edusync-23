@@ -8,6 +8,16 @@ export const FEE_FREQUENCIES = [
 
 export type FeeFrequency = (typeof FEE_FREQUENCIES)[number];
 
+export const PAYMENT_METHODS = [
+  "cash",
+  "card",
+  "bank_transfer",
+  "mobile_wallet",
+  "other",
+] as const;
+
+export type FeePaymentMethod = (typeof PAYMENT_METHODS)[number];
+
 export const DEFAULT_FEE_CATEGORIES = [
   {
     name: "Admission Fee",

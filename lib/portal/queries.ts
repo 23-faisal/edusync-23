@@ -104,6 +104,8 @@ export type PortalFeeRecord = {
 export type PortalPaymentRecord = {
   id: string;
   receiptNumber: string;
+  transactionType: string;
+  relatedPaymentId: string | null;
   amount: number;
   method: string;
   paidAt: string;
@@ -158,6 +160,8 @@ export type ParentLinkedStudent = {
 export type PortalReceipt = {
   id: string;
   receiptNumber: string;
+  transactionType: string;
+  relatedPaymentId: string | null;
   amount: number;
   method: string;
   paidAt: string;
@@ -378,6 +382,8 @@ export async function getPortalStudentData(
         .select({
           id: feePayments.id,
           receiptNumber: feePayments.receiptNumber,
+          transactionType: feePayments.transactionType,
+          relatedPaymentId: feePayments.relatedPaymentId,
           amount: feePayments.amount,
           method: feePayments.method,
           paidAt: feePayments.paidAt,
@@ -441,9 +447,13 @@ export async function getPortalStudentData(
   const paidByFee = new Map<string, number>();
 
   for (const payment of paymentRows) {
+    const isReversal =
+      payment.transactionType === "refund" ||
+      payment.transactionType === "void";
     paidByFee.set(
       payment.studentFeeId,
-      (paidByFee.get(payment.studentFeeId) ?? 0) + payment.amount,
+      (paidByFee.get(payment.studentFeeId) ?? 0) +
+        (isReversal ? -payment.amount : payment.amount),
     );
   }
 
@@ -470,6 +480,8 @@ export async function getPortalStudentData(
     fees,
     payments: paymentRows.map((payment) => ({
       ...payment,
+      transactionType: payment.transactionType ?? "payment",
+      relatedPaymentId: payment.relatedPaymentId ?? null,
       paidAt: payment.paidAt.toISOString(),
     })),
   };
@@ -666,6 +678,8 @@ async function getReceiptRecord(
     .select({
       id: feePayments.id,
       receiptNumber: feePayments.receiptNumber,
+      transactionType: feePayments.transactionType,
+      relatedPaymentId: feePayments.relatedPaymentId,
       amount: feePayments.amount,
       method: feePayments.method,
       paidAt: feePayments.paidAt,
@@ -795,6 +809,8 @@ export async function getAuthorizedReceipt(
   return {
     id: row.id,
     receiptNumber: row.receiptNumber,
+    transactionType: row.transactionType ?? "payment",
+    relatedPaymentId: row.relatedPaymentId ?? null,
     amount: row.amount,
     method: row.method,
     paidAt: row.paidAt,

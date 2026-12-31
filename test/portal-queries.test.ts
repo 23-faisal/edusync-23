@@ -286,6 +286,85 @@ describe("portal queries access control", () => {
     expect(record?.payments[0]?.paidAt).toBe("2026-02-01T10:00:00.000Z");
   });
 
+  it("nets refunds and voids in portal fee balances and keeps ledger transaction types", async () => {
+    setupSelects([
+      [profileRow],
+      [],
+      [],
+      [],
+      [
+        {
+          id: "fee-1",
+          categoryName: "Tuition",
+          structureName: "Monthly Tuition",
+          academicSessionName: "2026-2027",
+          amountDue: 1000,
+          discount: 100,
+          dueDate: "2026-02-10",
+          status: "partial",
+        },
+      ],
+      [
+        {
+          id: "pay-1",
+          receiptNumber: "RCPT-1",
+          transactionType: "payment",
+          relatedPaymentId: null,
+          amount: 500,
+          method: "cash",
+          paidAt: new Date("2026-02-01T10:00:00.000Z"),
+          reference: null,
+          notes: null,
+          studentFeeId: "fee-1",
+          categoryName: "Tuition",
+          structureName: "Monthly Tuition",
+        },
+        {
+          id: "refund-1",
+          receiptNumber: "RCPT-2",
+          transactionType: "refund",
+          relatedPaymentId: "pay-1",
+          amount: 200,
+          method: "cash",
+          paidAt: new Date("2026-02-02T10:00:00.000Z"),
+          reference: null,
+          notes: "Partial refund",
+          studentFeeId: "fee-1",
+          categoryName: "Tuition",
+          structureName: "Monthly Tuition",
+        },
+        {
+          id: "void-1",
+          receiptNumber: "RCPT-3",
+          transactionType: "void",
+          relatedPaymentId: "pay-2",
+          amount: 100,
+          method: "cash",
+          paidAt: new Date("2026-02-03T10:00:00.000Z"),
+          reference: null,
+          notes: "Voided entry",
+          studentFeeId: "fee-1",
+          categoryName: "Tuition",
+          structureName: "Monthly Tuition",
+        },
+      ],
+    ]);
+
+    const record = await getPortalStudentData(SCHOOL_ID, STUDENT_ID);
+
+    expect(record?.fees[0]).toMatchObject({
+      netDue: 900,
+      paidAmount: 200,
+      balance: 700,
+    });
+    expect(record?.payments.map((payment) => payment.transactionType)).toEqual([
+      "payment",
+      "refund",
+      "void",
+    ]);
+    expect(record?.payments[1]?.relatedPaymentId).toBe("pay-1");
+  });
+
   it("loads only the parent's own profile scoped to the active school", async () => {
     const records = setupSelects([
       [

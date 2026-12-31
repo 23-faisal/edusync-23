@@ -7,6 +7,7 @@ import {
   feeFrequencyEnum,
   feePayments,
   feeStructures,
+  feeTransactionTypeEnum,
   invoices,
   invoiceStatusEnum,
   paymentMethodEnum,
@@ -45,6 +46,11 @@ describe("fee schema", () => {
       "overdue",
       "cancelled",
     ]);
+    expect(feeTransactionTypeEnum.enumValues).toEqual([
+      "payment",
+      "refund",
+      "void",
+    ]);
   });
 
   it("defines categories, structures, assignments, invoices, and payments", () => {
@@ -81,11 +87,17 @@ describe("fee schema", () => {
       expect.arrayContaining([
         "studentFeeId",
         "invoiceId",
+        "transactionType",
+        "relatedPaymentId",
         "receiptNumber",
+        "receiptSnapshot",
         "amount",
         "method",
         "recordedById",
       ]),
+    );
+    expect(Object.keys(getTableColumns(feePayments))).not.toContain(
+      "updatedAt",
     );
   });
 
@@ -106,6 +118,11 @@ describe("fee schema", () => {
     );
     expect(
       getTableConfig(feePayments).indexes.map((index) => index.config.name),
-    ).toContain("fee_payments_receipt_number_unique");
+    ).toEqual(
+      expect.arrayContaining([
+        "fee_payments_receipt_number_unique",
+        "fee_payments_single_void_unique",
+      ]),
+    );
   });
 });

@@ -37,6 +37,11 @@ import {
   getExamResultStatusBadgeVariant,
   getFeeStatusBadgeVariant,
 } from "@/lib/portal/display";
+import {
+  formatPaymentTransactionType,
+  formatSignedTransactionAmount,
+  getPaymentTransactionBadgeVariant,
+} from "@/lib/payments/display";
 import type { PortalStudentRecord } from "@/lib/portal/queries";
 import { getReportCardHref } from "@/lib/results/links";
 import { formatSchoolDateTime } from "@/lib/schools/display";
@@ -65,9 +70,17 @@ export function StudentPortalSections({
     (total, fee) => total + fee.balance,
     0,
   );
-  const totalPaid = payments.reduce(
-    (total, payment) => total + payment.amount,
+  const totalPaid = Math.max(
     0,
+    payments.reduce(
+      (total, payment) =>
+        total +
+        (payment.transactionType === "refund" ||
+        payment.transactionType === "void"
+          ? -payment.amount
+          : payment.amount),
+      0,
+    ),
   );
   const resultByExamId = new Map(
     results.map((result) => [result.examId, result]),
@@ -93,9 +106,9 @@ export function StudentPortalSections({
       icon: Wallet,
     },
     {
-      label: "Payments recorded",
+      label: "Net payments recorded",
       value: formatPortalAmount(totalPaid),
-      detail: `${payments.length} ${payments.length === 1 ? "receipt" : "receipts"}`,
+      detail: `${payments.length} ledger ${payments.length === 1 ? "entry" : "entries"}`,
       icon: ReceiptText,
     },
   ];
@@ -379,7 +392,7 @@ export function StudentPortalSections({
             Payments and receipts
           </CardTitle>
           <CardDescription>
-            Recorded fee payments and their receipt records.
+            Immutable fee ledger entries and their receipt records.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -388,6 +401,7 @@ export function StudentPortalSections({
               <TableHeader>
                 <TableRow>
                   <TableHead>Receipt</TableHead>
+                  <TableHead>Type</TableHead>
                   <TableHead>Fee</TableHead>
                   <TableHead>Amount</TableHead>
                   <TableHead>Method</TableHead>
@@ -411,13 +425,25 @@ export function StudentPortalSections({
                       ) : null}
                     </TableCell>
                     <TableCell>
+                      <Badge
+                        variant={getPaymentTransactionBadgeVariant(
+                          payment.transactionType,
+                        )}
+                      >
+                        {formatPaymentTransactionType(payment.transactionType)}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
                       <p>{payment.categoryName}</p>
                       <p className="text-xs text-muted-foreground">
                         {payment.structureName}
                       </p>
                     </TableCell>
                     <TableCell className="tabular-nums">
-                      {formatPortalAmount(payment.amount)}
+                      {formatSignedTransactionAmount(
+                        payment.amount,
+                        payment.transactionType,
+                      )}
                     </TableCell>
                     <TableCell>{formatPaymentMethod(payment.method)}</TableCell>
                     <TableCell>
@@ -440,7 +466,7 @@ export function StudentPortalSections({
             <SectionEmptyState
               icon={<ReceiptText aria-hidden="true" />}
               title="No payments recorded yet"
-              description="Payments and downloadable receipt records will appear here."
+              description="Payments, refunds, voids, and downloadable receipt records will appear here."
             />
           )}
         </CardContent>

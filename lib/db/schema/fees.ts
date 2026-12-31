@@ -1,9 +1,11 @@
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   boolean,
   date,
   doublePrecision,
   index,
+  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -12,6 +14,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import type { FeeReceiptSnapshot } from "../../fees/types";
 import { academicSessions, classes } from "./academics";
 import { users } from "./auth";
 import { students } from "./people";
@@ -39,6 +42,12 @@ export const paymentMethodEnum = pgEnum("payment_method", [
   "bank_transfer",
   "mobile_wallet",
   "other",
+]);
+
+export const feeTransactionTypeEnum = pgEnum("fee_transaction_type", [
+  "payment",
+  "refund",
+  "void",
 ]);
 
 export const invoiceStatusEnum = pgEnum("invoice_status", [
@@ -210,7 +219,18 @@ export const feePayments = pgTable(
     invoiceId: uuid("invoice_id").references(() => invoices.id, {
       onDelete: "set null",
     }),
+    transactionType: feeTransactionTypeEnum("transaction_type")
+      .notNull()
+      .default("payment"),
+    relatedPaymentId: uuid("related_payment_id").references(
+      (): AnyPgColumn => feePayments.id,
+      { onDelete: "restrict" },
+    ),
     receiptNumber: text("receipt_number").notNull(),
+    receiptSnapshot: jsonb("receipt_snapshot")
+      .$type<FeeReceiptSnapshot>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     amount: doublePrecision("amount").notNull(),
     method: paymentMethodEnum("method").notNull().default("cash"),
     paidAt: timestamp("paid_at", { withTimezone: true })
@@ -224,17 +244,19 @@ export const feePayments = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
   },
   (table) => [
     uniqueIndex("fee_payments_receipt_number_unique").on(
       table.schoolId,
       table.receiptNumber,
     ),
+    uniqueIndex("fee_payments_single_void_unique")
+      .on(table.schoolId, table.relatedPaymentId)
+      .where(sql`${table.transactionType} = 'void'`),
     index("fee_payments_school_id_idx").on(table.schoolId),
     index("fee_payments_student_fee_id_idx").on(table.studentFeeId),
+    index("fee_payments_related_payment_id_idx").on(table.relatedPaymentId),
+    index("fee_payments_transaction_type_idx").on(table.transactionType),
     index("fee_payments_paid_at_idx").on(table.paidAt),
   ],
 );
@@ -304,6 +326,8 @@ export const feePaymentsRelations = relations(feePayments, ({ one }) => ({
 export type FeeFrequency = (typeof feeFrequencyEnum.enumValues)[number];
 export type StudentFeeStatus = (typeof studentFeeStatusEnum.enumValues)[number];
 export type PaymentMethod = (typeof paymentMethodEnum.enumValues)[number];
+export type FeeTransactionType =
+  (typeof feeTransactionTypeEnum.enumValues)[number];
 export type InvoiceStatus = (typeof invoiceStatusEnum.enumValues)[number];
 export type FeeCategory = typeof feeCategories.$inferSelect;
 export type NewFeeCategory = typeof feeCategories.$inferInsert;

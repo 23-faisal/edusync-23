@@ -194,10 +194,11 @@ describe("student fee workspace queries", () => {
         }),
       ],
       [
-        { studentFeeId: FEE_ONE_ID, amount: 300 },
-        { studentFeeId: FEE_ONE_ID, amount: 200 },
-        { studentFeeId: FEE_TWO_ID, amount: 500 },
-        { studentFeeId: "other-school-fee", amount: 999 },
+        { studentFeeId: FEE_ONE_ID, amount: 300, transactionType: "payment" },
+        { studentFeeId: FEE_ONE_ID, amount: 200, transactionType: "payment" },
+        { studentFeeId: FEE_ONE_ID, amount: 100, transactionType: "refund" },
+        { studentFeeId: FEE_TWO_ID, amount: 500, transactionType: "payment" },
+        { studentFeeId: "other-school-fee", amount: 999, transactionType: "payment" },
       ],
       [
         studentRow(),
@@ -231,8 +232,8 @@ describe("student fee workspace queries", () => {
       expect.objectContaining({
         id: FEE_ONE_ID,
         netDue: 1000,
-        paidAmount: 500,
-        balance: 500,
+        paidAmount: 400,
+        balance: 600,
       }),
       expect.objectContaining({
         id: FEE_TWO_ID,

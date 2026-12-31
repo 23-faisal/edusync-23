@@ -257,6 +257,12 @@ const MenuComponent = ({
           href: "/student-fees",
           permission: "finance.setup.view",
         },
+        {
+          icon: Wallet,
+          label: "Payments & ledger",
+          href: "/payments",
+          permission: "finance.setup.view",
+        },
       ],
     },
     {

@@ -14,6 +14,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
+  formatPaymentTransactionType,
+  getPaymentTransactionBadgeVariant,
+} from "@/lib/payments/display";
+import {
   formatPaymentMethod,
   formatPortalAmount,
 } from "@/lib/portal/display";
@@ -94,6 +98,20 @@ export default async function ReceiptPage({
             </div>
             <div>
               <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                Transaction type
+              </dt>
+              <dd className="mt-1">
+                <Badge
+                  variant={getPaymentTransactionBadgeVariant(
+                    receipt.transactionType,
+                  )}
+                >
+                  {formatPaymentTransactionType(receipt.transactionType)}
+                </Badge>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 Invoice number
               </dt>
               <dd className="mt-1 font-mono">{receipt.invoiceNumber ?? "—"}</dd>
@@ -141,7 +159,11 @@ export default async function ReceiptPage({
             </div>
             <div>
               <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Amount paid
+                {receipt.transactionType === "payment"
+                  ? "Amount paid"
+                  : receipt.transactionType === "refund"
+                    ? "Amount refunded"
+                    : "Amount voided"}
               </dt>
               <dd className="mt-1 text-lg font-semibold tabular-nums">
                 {formatPortalAmount(receipt.amount)}

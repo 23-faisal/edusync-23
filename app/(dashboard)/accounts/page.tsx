@@ -84,6 +84,12 @@ export default async function AccountsDashboardPage() {
                 Student fees
               </Link>
             </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/payments">
+                <ReceiptText aria-hidden="true" />
+                Payments &amp; ledger
+              </Link>
+            </Button>
           </div>
         </CardContent>
       </Card>

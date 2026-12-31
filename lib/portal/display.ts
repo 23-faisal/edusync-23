@@ -74,6 +74,10 @@ export function formatPaymentMethod(method: string): string {
   return PAYMENT_METHOD_LABELS[method] ?? method;
 }
 
+export const PAYMENT_METHOD_OPTIONS = Object.entries(PAYMENT_METHOD_LABELS).map(
+  ([value, label]) => ({ value, label }),
+);
+
 export function formatPortalAmount(amount: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",

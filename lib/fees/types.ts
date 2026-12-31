@@ -1,4 +1,46 @@
-import type { FeeFrequency } from "@/lib/fees/constants";
+import type {
+  FeeFrequency,
+  FeePaymentMethod,
+} from "@/lib/fees/constants";
+
+export type FeeTransactionType = "payment" | "refund" | "void";
+
+export type FeeReceiptSnapshot = {
+  receiptNumber: string;
+  transactionType: FeeTransactionType;
+  schoolId: string;
+  schoolName: string;
+  schoolCode: string;
+  studentId: string;
+  studentName: string;
+  admissionNumber: string;
+  className: string | null;
+  sectionName: string | null;
+  studentFeeId: string;
+  categoryName: string;
+  structureName: string;
+  academicSessionName: string;
+  feeAmountDue: number;
+  feeDiscount: number;
+  netDue: number;
+  dueDate: string | null;
+  invoiceNumber: string | null;
+  amount: number;
+  method: FeePaymentMethod;
+  paidAt: string;
+  reference: string | null;
+  notes: string | null;
+  recordedBy: {
+    id: string;
+    name: string | null;
+    role: string;
+  } | null;
+  relatedPaymentId: string | null;
+  relatedReceiptNumber: string | null;
+  balanceAfter: number;
+  feeStatusAfter: string;
+  invoiceStatusAfter: string;
+};
 
 export type FeeCategoryRow = {
   id: string;
@@ -100,4 +142,35 @@ export type StudentFeeWorkspace = {
   structures: StudentFeeStructureOption[];
   sessions: FeeSessionOption[];
   classes: FeeClassOption[];
+};
+
+export type FeeLedgerRow = {
+  id: string;
+  receiptNumber: string;
+  transactionType: FeeTransactionType;
+  amount: number;
+  method: FeePaymentMethod;
+  paidAt: string;
+  reference: string | null;
+  notes: string | null;
+  studentFeeId: string;
+  studentId: string;
+  studentName: string;
+  admissionNumber: string;
+  className: string | null;
+  sectionName: string | null;
+  categoryName: string;
+  structureName: string;
+  academicSessionName: string;
+  invoiceNumber: string | null;
+  relatedPaymentId: string | null;
+  relatedReceiptNumber: string | null;
+  recordedById: string | null;
+  recordedByName: string | null;
+  reversibleAmount: number;
+};
+
+export type PaymentWorkspace = {
+  fees: StudentFeeRow[];
+  transactions: FeeLedgerRow[];
 };

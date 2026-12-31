@@ -34,12 +34,20 @@ export default async function StudentFeesPage() {
         title="Student fees and dues"
         description="Assign active fee structures to students, generate missing dues for a class or session, and review student fee balances. Only Accounts users and Super Admins can change student dues; Administrators have read-only access."
         actions={
-          <Button asChild variant="outline" size="sm">
-            <Link href="/fees">
-              <ReceiptText aria-hidden="true" />
-              Fee setup
-            </Link>
-          </Button>
+          <>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/fees">
+                <ReceiptText aria-hidden="true" />
+                Fee setup
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/payments">
+                <ReceiptText aria-hidden="true" />
+                Payments &amp; ledger
+              </Link>
+            </Button>
+          </>
         }
       />
 

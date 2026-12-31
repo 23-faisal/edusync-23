@@ -34,12 +34,20 @@ export default async function FeeSetupPage() {
         title="Fee categories & structures"
         description="Configure the school's fee categories and fee structures for each academic session and class. Only Accounts users and Super Admins can create or change finance setup; Administrators have read-only access."
         actions={
-          <Button asChild variant="outline" size="sm">
-            <Link href="/student-fees">
-              <ReceiptText aria-hidden="true" />
-              Student fees
-            </Link>
-          </Button>
+          <>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/student-fees">
+                <ReceiptText aria-hidden="true" />
+                Student fees
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/payments">
+                <ReceiptText aria-hidden="true" />
+                Payments &amp; ledger
+              </Link>
+            </Button>
+          </>
         }
       />
 

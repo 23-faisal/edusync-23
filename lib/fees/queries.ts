@@ -25,6 +25,12 @@ import type {
   StudentFeeStudentOption,
   StudentFeeWorkspace,
 } from "@/lib/fees/types";
+import {
+  calculateBalance,
+  calculateNetDue,
+  getSignedLedgerAmount,
+  roundMoney,
+} from "@/lib/payments/ledger";
 
 function isUuid(value: string): boolean {
   return z.uuid().safeParse(value).success;
@@ -266,6 +272,7 @@ export async function getStudentFeeWorkspace(
     .select({
       studentFeeId: feePayments.studentFeeId,
       amount: feePayments.amount,
+      transactionType: feePayments.transactionType,
     })
     .from(feePayments)
     .where(eq(feePayments.schoolId, schoolId));
@@ -356,19 +363,22 @@ export async function getStudentFeeWorkspace(
   for (const payment of paymentRows) {
     paidByFee.set(
       payment.studentFeeId,
-      (paidByFee.get(payment.studentFeeId) ?? 0) + payment.amount,
+      roundMoney(
+        (paidByFee.get(payment.studentFeeId) ?? 0) +
+          getSignedLedgerAmount(payment),
+      ),
     );
   }
 
   const fees: StudentFeeRow[] = feeRows.map((fee) => {
-    const netDue = Math.max(0, fee.amountDue - fee.discount);
+    const netDue = calculateNetDue(fee.amountDue, fee.discount);
     const paidAmount = paidByFee.get(fee.id) ?? 0;
 
     return {
       ...fee,
       netDue,
       paidAmount,
-      balance: Math.max(0, netDue - paidAmount),
+      balance: calculateBalance(netDue, paidAmount),
     };
   });
 
