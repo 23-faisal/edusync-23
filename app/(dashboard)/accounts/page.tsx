@@ -90,6 +90,12 @@ export default async function AccountsDashboardPage() {
                 Payments &amp; ledger
               </Link>
             </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/finance/reports">
+                <BarChart3 aria-hidden="true" />
+                Finance reports
+              </Link>
+            </Button>
           </div>
         </CardContent>
       </Card>

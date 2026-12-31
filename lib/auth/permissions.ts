@@ -317,6 +317,18 @@ export const PERMISSION_DEFINITIONS = {
     readOnly: true,
     roles: ["super_admin", "admin", "accounts", "student", "parent"],
   },
+  "finance.reports.view": {
+    description:
+      "View school-scoped fee collection dashboards, outstanding dues, and student statements. Admin access is read-only; students and parents use their own portal finance views.",
+    readOnly: true,
+    roles: ["super_admin", "admin", "accounts"],
+  },
+  "finance.reports.export": {
+    description:
+      "Export school-scoped fee collection, outstanding dues, and student statement reports as CSV.",
+    readOnly: true,
+    roles: ["super_admin", "admin", "accounts"],
+  },
 } as const satisfies Record<string, PermissionDefinition>;
 
 export type Permission = keyof typeof PERMISSION_DEFINITIONS;

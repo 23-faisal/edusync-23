@@ -45,6 +45,8 @@ describe("central permission matrix", () => {
     expect(can(actor, "finance.manage")).toBe(true);
     expect(can(actor, "finance.payment.record")).toBe(true);
     expect(can(actor, "finance.refund.record")).toBe(true);
+    expect(can(actor, "finance.reports.view")).toBe(true);
+    expect(can(actor, "finance.reports.export")).toBe(true);
     expect(can(actor, "result.view")).toBe(true);
     expect(can(actor, "result.draft.view")).toBe(true);
     expect(can(actor, "result.marks.enter")).toBe(true);
@@ -74,6 +76,8 @@ describe("central permission matrix", () => {
     expect(can(role("admin"), "finance.payment.record")).toBe(false);
     expect(can(role("admin"), "finance.refund.record")).toBe(false);
     expect(can(role("admin"), "finance.receipt.download")).toBe(true);
+    expect(can(role("admin"), "finance.reports.view")).toBe(true);
+    expect(can(role("admin"), "finance.reports.export")).toBe(true);
     expect(can(role("admin"), "school.history.view")).toBe(true);
     expect(can(role("admin"), "result.view")).toBe(true);
     expect(can(role("admin"), "result.draft.view")).toBe(true);
@@ -96,6 +100,8 @@ describe("central permission matrix", () => {
     expect(can(role("accounts"), "finance.payment.record")).toBe(true);
     expect(can(role("accounts"), "finance.refund.record")).toBe(true);
     expect(can(role("accounts"), "finance.receipt.download")).toBe(true);
+    expect(can(role("accounts"), "finance.reports.view")).toBe(true);
+    expect(can(role("accounts"), "finance.reports.export")).toBe(true);
     expect(can(role("accounts"), "student.directory.view")).toBe(true);
     expect(can(role("accounts"), "student.view")).toBe(false);
     expect(can(role("accounts"), "academic.manage")).toBe(false);
@@ -138,6 +144,8 @@ describe("central permission matrix", () => {
     expect(can(role("class_teacher"), "grading.manage")).toBe(false);
     expect(can(role("class_teacher"), "finance.setup.view")).toBe(false);
     expect(can(role("class_teacher"), "finance.view")).toBe(false);
+    expect(can(role("class_teacher"), "finance.reports.view")).toBe(false);
+    expect(can(role("class_teacher"), "finance.reports.export")).toBe(false);
     expect(can(role("class_teacher"), "school.history.view")).toBe(false);
 
     expect(can(role("teacher"), "academic.view")).toBe(true);
@@ -152,6 +160,8 @@ describe("central permission matrix", () => {
     expect(can(role("teacher"), "parent.directory.view")).toBe(true);
     expect(can(role("teacher"), "finance.setup.view")).toBe(false);
     expect(can(role("teacher"), "finance.view")).toBe(false);
+    expect(can(role("teacher"), "finance.reports.view")).toBe(false);
+    expect(can(role("teacher"), "finance.reports.export")).toBe(false);
 
     expect(can(role("student"), "school.student_dashboard.view")).toBe(true);
     expect(can(role("student"), "result.view")).toBe(true);
@@ -165,6 +175,8 @@ describe("central permission matrix", () => {
     expect(can(role("student"), "finance.setup.view")).toBe(false);
     expect(can(role("student"), "finance.view")).toBe(true);
     expect(can(role("student"), "finance.receipt.download")).toBe(true);
+    expect(can(role("student"), "finance.reports.view")).toBe(false);
+    expect(can(role("student"), "finance.reports.export")).toBe(false);
     expect(can(role("student"), "finance.payment.record")).toBe(false);
     expect(can(role("student"), "student.directory.view")).toBe(false);
     expect(can(role("student"), "student.manage")).toBe(false);
@@ -181,6 +193,8 @@ describe("central permission matrix", () => {
     expect(can(role("parent"), "finance.setup.view")).toBe(false);
     expect(can(role("parent"), "finance.view")).toBe(true);
     expect(can(role("parent"), "finance.receipt.download")).toBe(true);
+    expect(can(role("parent"), "finance.reports.view")).toBe(false);
+    expect(can(role("parent"), "finance.reports.export")).toBe(false);
     expect(can(role("parent"), "parent.directory.view")).toBe(false);
     expect(can(role("parent"), "parent.manage")).toBe(false);
   });
@@ -214,6 +228,8 @@ describe("central permission matrix", () => {
     expect(can(guest, "teacher.view")).toBe(true);
     expect(can(guest, "finance.setup.view")).toBe(true);
     expect(can(guest, "finance.view")).toBe(true);
+    expect(can(guest, "finance.reports.view")).toBe(true);
+    expect(can(guest, "finance.reports.export")).toBe(true);
     expect(can(guest, "school.history.view")).toBe(true);
     expect(can(guest, "result.view")).toBe(true);
     expect(can(guest, "result.draft.view")).toBe(true);
@@ -270,6 +286,16 @@ describe("central permission matrix", () => {
     expect(rolesWithPermission("finance.manage")).toEqual([
       "accounts",
       "super_admin",
+    ]);
+    expect(rolesWithPermission("finance.reports.view")).toEqual([
+      "super_admin",
+      "admin",
+      "accounts",
+    ]);
+    expect(rolesWithPermission("finance.reports.export")).toEqual([
+      "super_admin",
+      "admin",
+      "accounts",
     ]);
     expect(rolesWithPermission("result.marks.enter")).toEqual([
       "admin",

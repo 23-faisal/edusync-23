@@ -2,6 +2,7 @@
 
 import {
   Award,
+  BarChart3,
   Book,
   BookOpen,
   Building2,
@@ -262,6 +263,12 @@ const MenuComponent = ({
           label: "Payments & ledger",
           href: "/payments",
           permission: "finance.setup.view",
+        },
+        {
+          icon: BarChart3,
+          label: "Finance reports",
+          href: "/finance/reports",
+          permission: "finance.reports.view",
         },
       ],
     },
