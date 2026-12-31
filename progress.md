@@ -4,9 +4,9 @@ _Last updated: 2026-12-31_
 
 ## Current Project Status
 
-**Phase:** Phase 10 — Accounts and Fee Management in progress (T10.1–T10.5 complete), next is T10.6. Fee categories and fee structures are live at `/fees` for each active school, with default Admission, Monthly, Cultural, and Other fee categories seeded, Accounts/Super Admin setup mutations, read-only Admin/guest access, and audited CRUD. Result publication permission coverage is complete across the permission matrix, actor scope resolution, publication actions, report card queries, and portal queries. Report cards are live with published-only self/linked-child access for students and parents and school-scoped visibility for staff, backed by draft/published result calculation and publication at `/academic/results`. Subject-wise marks entry is live for assigned teachers and class teachers with admin/super-admin override, alongside school-scoped examination management and grading configuration. Student and staff attendance, scoped history reports, class-teacher absence alerts, parent contact follow-up, and role-scoped attendance statistics are live.
+**Phase:** Phase 10 — Accounts and Fee Management in progress (T10.1–T10.6 complete), next is T10.7. Fee categories and fee structures are live at `/fees` for each active school, with default Admission, Monthly, Cultural, and Other fee categories seeded, Accounts/Super Admin setup mutations, read-only Admin/guest access, and audited CRUD. Result publication permission coverage is complete across the permission matrix, actor scope resolution, publication actions, report card queries, and portal queries. Report cards are live with published-only self/linked-child access for students and parents and school-scoped visibility for staff, backed by draft/published result calculation and publication at `/academic/results`. Subject-wise marks entry is live for assigned teachers and class teachers with admin/super-admin override, alongside school-scoped examination management and grading configuration. Student and staff attendance, scoped history reports, class-teacher absence alerts, parent contact follow-up, and role-scoped attendance statistics are live.
 
-Completed through **T10.5**:
+Completed through **T10.6**:
 
 - Phase 0 — Audit, documentation/config cleanup, dependencies, env validation, test tooling.
 - Phase 1 — PostgreSQL + Drizzle schemas, generated migrations `drizzle/0000`–`0008`, and idempotent seed script; migrations applied and seed verified live against the configured Neon PostgreSQL database.
@@ -427,6 +427,13 @@ Confirmed product decisions for Phase 6.5+:
 - `/finance/reports/export`: authenticated CSV export route enforcing `finance.reports.export`, active-school context, report type/date validation, active-school student statement checks, attachment headers, and private no-store caching (no client-supplied school override).
 - Tests: added `test/finance-reports-domain.test.ts`, `test/finance-reports-csv.test.ts`, `test/finance-reports-queries.test.ts`, `test/finance-reports-access.test.ts`, and `test/finance-reports-export-route.test.ts`; expanded `test/permissions.test.ts` for report view/export roles and guest read-only access. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (114 files / 885 tests), and production `pnpm build` (53 routes).
 
+### Student and parent portal finance views (T10.6)
+
+- `lib/portal/finance.ts`: added a pure portal finance view builder deriving fee totals (amount due, discounts, net billed, paid, balance), outstanding/overdue counts and balances, signed payment ledger totals (gross payments, refunds/voids, net payments), and per-fee overdue flags with deterministic UTC date keys and current-day due handling.
+- `components/portal/StudentPortalSections.tsx`: upgraded the shared student/parent-child finance views with a six-metric fee breakdown strip, full fee columns (amount due, discount, net due, paid, balance, status, and overdue badges), payment history notes/references/original-receipt links, and direct Download PDF plus View receipt actions on every ledger entry.
+- Authorization remains enforced by the existing school-scoped portal queries: students resolve only their own student profile and receipts, parents resolve only verified linked children and receipts, and unlinked/cross-school families return no records or 404; receipt downloads enforce `finance.receipt.download` and role scope in the protected download route.
+- Tests: added `test/portal-finance.test.ts` for summary math, overdue detection, refund/void sign handling, and empty states, plus `test/portal-finance-view.test.tsx` for fee breakdown rendering, overdue badges, signed payment amounts, empty states, and direct receipt download/receipt/original-receipt links. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (116 files / 892 tests), and production `pnpm build` (53 routes).
+
 ## Roadmap Status
 
 - Phase 0: complete
@@ -440,7 +447,7 @@ Confirmed product decisions for Phase 6.5+:
 - Phase 7: complete (T7.1–T7.6)
 - Phase 8: complete (T8.1–T8.7)
 - Phase 9: complete (T9.1–T9.6)
-- Phase 10: in progress (T10.1–T10.5 complete)
+- Phase 10: in progress (T10.1–T10.6 complete)
 - Phases 11–13: pending
 
 ### Completed this pass
@@ -474,3 +481,4 @@ Confirmed product decisions for Phase 6.5+:
 - T10.3 immutable payment ledger: extended `fee_payments` with transaction type, related payment, receipt snapshot, unique void index, and DB immutability trigger via migration `0016`; added school-scoped payment/refund/void actions and queries with unique receipt numbers, snapshot capture, fee/invoice synchronization, audit logs, and signed refund/void balance handling across finance and portal queries; added the `/payments` ledger workspace with Accounts/Super Admin recording dialogs and read-only Admin/guest presentation; verified with 107 test files / 850 tests, typecheck, lint, production build (51 routes), and live migration application.
 - T10.4 receipt generation and persistent PDF download: added immutable snapshot parser, dependency-free PDF renderer, snapshot-first receipt mapping with legacy fallback, global super-admin receipt lookup, permission-guarded `/receipts/[id]/download` attachment route, and Download PDF/receipt links in the receipt page and payment ledger; verified with 109 test files / 862 tests, typecheck, lint, production build, and download route tests.
 - T10.5 fee dashboards and financial reports: added school-scoped report aggregation for collections by category/date, outstanding and overdue dues, student summaries/statements, CSV exports with formula-injection protection, permission-guarded `/finance/reports` and `/finance/reports/export` routes, report navigation/dashboard links, and report domain/CSV/query/route/access tests; verified with 114 test files / 885 tests, typecheck, lint, and production build (53 routes).
+- T10.6 student/parent portal finance views: added portal finance summary/overdue derivation, expanded shared student/linked-child fee breakdown and payment history with signed refunds/voids, notes, original-receipt links, and direct authorized PDF receipt downloads; verified with 116 test files / 892 tests, typecheck, lint, and production build (53 routes).
