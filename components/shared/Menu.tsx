@@ -28,6 +28,7 @@ import {
   UserRound,
   Users,
   Users2,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -237,6 +238,17 @@ const MenuComponent = ({
           label: "Result calculation",
           href: "/academic/results",
           permission: "result.draft.view",
+        },
+      ],
+    },
+    {
+      title: "FINANCE",
+      items: [
+        {
+          icon: Wallet,
+          label: "Fee setup",
+          href: "/fees",
+          permission: "finance.setup.view",
         },
       ],
     },

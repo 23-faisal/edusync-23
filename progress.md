@@ -1,12 +1,12 @@
 # EduSync 23 — Development Progress
 
-_Last updated: 2026-12-30_
+_Last updated: 2026-12-31_
 
 ## Current Project Status
 
-**Phase:** Phase 9 — Examination and Results complete (T9.1–T9.6), next is T10.1. Result publication permission coverage is complete across the permission matrix, actor scope resolution, publication actions, report card queries, and portal queries. Report cards are live with published-only self/linked-child access for students and parents and school-scoped visibility for staff, backed by draft/published result calculation and publication at `/academic/results`. Subject-wise marks entry is live for assigned teachers and class teachers with admin/super-admin override, alongside school-scoped examination management and grading configuration. Student and staff attendance, scoped history reports, class-teacher absence alerts, parent contact follow-up, and role-scoped attendance statistics are live.
+**Phase:** Phase 10 — Accounts and Fee Management in progress (T10.1 complete), next is T10.2. Fee categories and fee structures are live at `/fees` for each active school, with default Admission, Monthly, Cultural, and Other fee categories seeded, Accounts/Super Admin setup mutations, read-only Admin/guest access, and audited CRUD. Result publication permission coverage is complete across the permission matrix, actor scope resolution, publication actions, report card queries, and portal queries. Report cards are live with published-only self/linked-child access for students and parents and school-scoped visibility for staff, backed by draft/published result calculation and publication at `/academic/results`. Subject-wise marks entry is live for assigned teachers and class teachers with admin/super-admin override, alongside school-scoped examination management and grading configuration. Student and staff attendance, scoped history reports, class-teacher absence alerts, parent contact follow-up, and role-scoped attendance statistics are live.
 
-Completed through **T9.6**:
+Completed through **T10.1**:
 
 - Phase 0 — Audit, documentation/config cleanup, dependencies, env validation, test tooling.
 - Phase 1 — PostgreSQL + Drizzle schemas, generated migrations `drizzle/0000`–`0008`, and idempotent seed script; migrations applied and seed verified live against the configured Neon PostgreSQL database.
@@ -40,8 +40,9 @@ Completed through **T9.6**:
 - T9.4 (complete) — Draft/published result calculation and publication at `/academic/results`: active grading-scale calculation, class-teacher section-authority publication, admin/super-admin school override, published-result locks, portal published-only filtering, and audit logs.
 - T9.5 (complete) — Report card view at `/lists/result`: students see only their own published report cards, parents see only linked children's published report cards, and staff see school-scoped results with admin/super-admin draft visibility and teacher draft visibility limited to assigned sections; portal results link directly to report cards.
 - T9.6 (complete) — Result publication permission and isolation regression tests covering the exact result role matrix, guest read-only write denial, class-teacher assigned-section publication limits, admin active-school scoping, and student/parent denial of other families' and draft results across report cards and portals.
+- T10.1 (complete) — School-scoped fee categories and fee structures at `/fees`: default Admission, Monthly, Cultural, and Other fee categories seeded per school; Accounts and Super Admin can create/edit/delete categories and structures with active-school reference validation, mutation guards, and audit logs, while Admin and guest preview are read-only and other roles are denied.
 
-**Next:** T10.1 — Fee categories and fee structures per school: admission fee, monthly fee, cultural fee, and other fee. Only `accounts` (with `super_admin` override) can create/modify; `admin` is read-only. The product direction is a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
+**Next:** T10.2 — Student fee assignment and due generation scoped to school; accounts/super_admin manage, admin reads, students/parents view own/children's dues. The product direction is a multi-school platform with roles `super_admin`, `admin`, `accounts`, `class_teacher`, `teacher`, `student`, and `parent`, plus accounts-managed finance with downloadable receipts.
 
 Confirmed product decisions for Phase 6.5+:
 
@@ -69,16 +70,16 @@ Confirmed product decisions for Phase 6.5+:
 - Remote: `origin` → `git@github.com:23-faisal/edusync-23.git` (SSH; pushes working)
 - Package manager: `pnpm`
 - Environment: no committed `.env*`; `.env.example` documents required variables (including optional `SUPER_ADMIN_*` and `SEED_DEMO_PASSWORD` variables)
-- Unit tests: 93 test files / 734 tests passing
-- Build: production build passing (48 route entries including `/academic/grading`, `/academic/marks`, `/academic/results`, `/lists/result`, `/lists/attendances`, `/staff-attendance`, `/attendance-reports`, `/attendance-follow-up`, `/teacher`, and `/admin`)
-- Live database: migrations `0000`–`0014` applied; backfill verified on the configured PostgreSQL database with two active schools (`EDUSYNC23`, `GREENWOOD`), all six school-scoped roles (`admin`, `accounts`, `class_teacher`, `teacher`, `student`, `parent`) present in each seeded school, all non-super-admin users school-scoped with usernames, and no unexpected null `school_id` values in school-owned tables; no live Super Admin account exists until bootstrap env vars are provided
+- Unit tests: 98 test files / 783 tests passing
+- Build: production build passing (49 route entries including `/fees`, `/academic/grading`, `/academic/marks`, `/academic/results`, `/lists/result`, `/lists/attendances`, `/staff-attendance`, `/attendance-reports`, `/attendance-follow-up`, `/teacher`, and `/admin`)
+- Live database: migrations `0000`–`0015` applied; backfill verified on the configured PostgreSQL database with two active schools (`EDUSYNC23`, `GREENWOOD`), all six school-scoped roles (`admin`, `accounts`, `class_teacher`, `teacher`, `student`, `parent`) present in each seeded school, all non-super-admin users school-scoped with usernames, and no unexpected null `school_id` values in school-owned tables; the seed script now also upserts the four default fee categories per school on the next seed run; no live Super Admin account exists until bootstrap env vars are provided
 
 ## Known Blockers / Open Items
 
 - **Live auth/manual browser flow:** login, school-managed password flows, and academic/student/teacher/parent management forms are implemented and unit-tested; end-to-end manual browser verification is still pending.
 - **Super Admin bootstrap:** no live Super Admin account exists locally until `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD` are supplied and the seed is rerun.
 - **Student/parent username format:** parent logins now use a centralized placeholder format (`parent.<name-slug>.<random-hex>@<school-code>.parents.edusync23.local`) with per-school collision retry; finalize the exact production format later. Student login generation remains pending.
-- **Mock data:** remaining non-academic list pages (fees, etc.) still use `lib/data.ts` mock data until later phases replace them; the exams, grading, and marks entry pages are now database-backed.
+- **Mock data:** remaining non-academic list pages (announcements, assignments, calendar, etc.) still use `lib/data.ts` mock data until later phases replace them; the fees, exams, grading, marks entry, results, and attendance pages are now database-backed.
 
 ## Implemented Features
 
@@ -375,6 +376,17 @@ Confirmed product decisions for Phase 6.5+:
 - Expanded `test/report-cards-queries.test.ts` and `test/portal-queries.test.ts`: parents cannot select unpublished exams, and parent child-portal result/mark queries enforce published-only filtering.
 - No production behavior changes were required. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (93 files / 734 tests), and production `pnpm build` (48 routes).
 
+### Fee categories and fee structures (T10.1)
+
+- `lib/fees/constants.ts`, `lib/fees/types.ts`, `lib/fees/validation.ts`, `lib/fees/display.ts`: centralized fee frequencies and default categories (Admission Fee, Monthly Fee, Cultural Fee, Other Fee), row/option types, Zod category/structure schemas (trimmed names, positive bounded amounts, ISO due dates, frequency enum), and fee frequency/amount/due-date display helpers.
+- `lib/auth/permissions.ts`: added read-only `finance.setup.view` for `super_admin`, `admin`, and `accounts` (guest inherits read-only access) and reused non-read-only `finance.manage` for Accounts/Super Admin mutations only; students and parents remain scoped to their own portal finance views.
+- `lib/fees/access.ts`: `canManageFees`, `canViewFeeSetup`, and `requireFeesManager` guard returning `null` for guest preview, throwing `PermissionDeniedError` for unauthorized roles, and returning a school-scoped actor for Accounts/Super Admin.
+- `lib/fees/queries.ts`: school-scoped `getFeeSetupWorkspace` returning categories with structure counts, active-first fee structures joined to school-scoped categories/sessions/classes, academic session options, and session-joined class options with invalid-UUID short-circuits.
+- `lib/fees/actions.ts`: transactional create/update/delete actions for fee categories and fee structures with active-school category/session/class validation, class/session consistency checks, duplicate prevention including nullable class uniqueness (`isNull`), unique-violation fallback, deletion guards for referenced categories/structures, append-only audit logs (`fee_category.*`, `fee_structure.*`), guest read-only errors, and path revalidation.
+- `components/fees/FeeSetupManager.tsx`, `/fees` page/loading/error routes, and sidebar/accounts-dashboard links: tabbed category/structure workspace with searchable/filterable/sortable DataTables, create/edit dialogs, delete confirmations, read-only notice for Admin/guest preview, and disabled structure creation until categories and sessions exist.
+- `lib/db/seed.ts`: upserts the four default fee categories per school data (`Admission Fee`, `Monthly Fee`, `Cultural Fee`, `Other Fee`) idempotently; `lib/schools/display.ts` adds audit action labels for fee category/structure changes.
+- Tests: added `test/fees-access.test.ts`, `test/fees-domain.test.ts`, `test/fees-queries.test.ts`, `test/fees-actions.test.ts`, and `test/fee-setup-manager.test.tsx`; expanded `test/permissions.test.ts` for `finance.setup.view`/`finance.manage` across roles and guest preview. Verified with `pnpm typecheck`, `pnpm lint`, `pnpm test` (98 files / 783 tests), and production `pnpm build` (49 routes).
+
 ## Roadmap Status
 
 - Phase 0: complete
@@ -388,7 +400,8 @@ Confirmed product decisions for Phase 6.5+:
 - Phase 7: complete (T7.1–T7.6)
 - Phase 8: complete (T8.1–T8.7)
 - Phase 9: complete (T9.1–T9.6)
-- Phases 10–13: pending
+- Phase 10: in progress (T10.1 complete)
+- Phases 11–13: pending
 
 ### Completed this pass
 
@@ -416,3 +429,4 @@ Confirmed product decisions for Phase 6.5+:
 - T9.4 result calculation and publication: added result publication-state schema migration `0015`, pure calculation engine using active grading scales, role-scoped results workspace queries, transactional draft-calculation/publication actions with class-teacher section authority, admin/super-admin school override, published locks, audit logs, `/academic/results` workspace UI, portal published-only filtering, marks locks for published results, and domain/access/query/action/component/schema/portal tests; verified with 90 test files / 696 tests, typecheck, lint, production build (48 routes), and live migration application.
 - T9.5 student report card view: replaced `/lists/result` mock table with role-scoped report card workspaces, added published-only self/linked-child queries for students/parents, school-scoped staff results and teacher assigned-section draft scope, reusable report card UI, portal result links, loading/error routes, and report card query/component tests; verified with 92 test files / 714 tests, typecheck, lint, and production build (48 routes).
 - T9.6 result publication permission tests: added the result permission/actor-scope regression suite, class-teacher assigned-section action denial, admin cross-school publication scoping, parent draft report-card denial, and parent child-portal published-only result/mark assertions; verified with 93 test files / 734 tests, typecheck, lint, and production build (48 routes).
+- T10.1 fee categories and fee structures: added `finance.setup.view` and fee setup constants/types/validation/display/access/queries/actions with school-scoped reference checks, nullable-class duplicate prevention, deletion guards, audit logs, default category seeding, `/fees` tabbed category/structure manager with loading/error routes and read-only Admin/guest handling, sidebar and accounts-dashboard links, and fee access/domain/query/action/component/permission tests; verified with 98 test files / 783 tests, typecheck, lint, and production build (49 routes).

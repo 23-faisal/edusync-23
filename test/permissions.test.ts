@@ -40,6 +40,7 @@ describe("central permission matrix", () => {
     expect(can(actor, "account.accounts_user.manage")).toBe(true);
     expect(can(actor, "account.password.change_school_user")).toBe(true);
     expect(can(actor, "account.password.change_admin")).toBe(true);
+    expect(can(actor, "finance.setup.view")).toBe(true);
     expect(can(actor, "finance.view")).toBe(true);
     expect(can(actor, "finance.manage")).toBe(true);
     expect(can(actor, "finance.payment.record")).toBe(true);
@@ -67,6 +68,7 @@ describe("central permission matrix", () => {
       true,
     );
     expect(can(role("admin"), "account.password.change_admin")).toBe(false);
+    expect(can(role("admin"), "finance.setup.view")).toBe(true);
     expect(can(role("admin"), "finance.view")).toBe(true);
     expect(can(role("admin"), "finance.manage")).toBe(false);
     expect(can(role("admin"), "finance.payment.record")).toBe(false);
@@ -88,6 +90,7 @@ describe("central permission matrix", () => {
     expect(can(role("accounts"), "exam.manage")).toBe(false);
     expect(can(role("accounts"), "grading.view")).toBe(true);
     expect(can(role("accounts"), "grading.manage")).toBe(false);
+    expect(can(role("accounts"), "finance.setup.view")).toBe(true);
     expect(can(role("accounts"), "finance.view")).toBe(true);
     expect(can(role("accounts"), "finance.manage")).toBe(true);
     expect(can(role("accounts"), "finance.payment.record")).toBe(true);
@@ -133,6 +136,7 @@ describe("central permission matrix", () => {
     expect(can(role("class_teacher"), "exam.manage")).toBe(false);
     expect(can(role("class_teacher"), "grading.view")).toBe(true);
     expect(can(role("class_teacher"), "grading.manage")).toBe(false);
+    expect(can(role("class_teacher"), "finance.setup.view")).toBe(false);
     expect(can(role("class_teacher"), "finance.view")).toBe(false);
     expect(can(role("class_teacher"), "school.history.view")).toBe(false);
 
@@ -146,6 +150,7 @@ describe("central permission matrix", () => {
     expect(can(role("teacher"), "grading.view")).toBe(true);
     expect(can(role("teacher"), "grading.manage")).toBe(false);
     expect(can(role("teacher"), "parent.directory.view")).toBe(true);
+    expect(can(role("teacher"), "finance.setup.view")).toBe(false);
     expect(can(role("teacher"), "finance.view")).toBe(false);
 
     expect(can(role("student"), "school.student_dashboard.view")).toBe(true);
@@ -157,6 +162,7 @@ describe("central permission matrix", () => {
     expect(can(role("student"), "exam.manage")).toBe(false);
     expect(can(role("student"), "grading.view")).toBe(true);
     expect(can(role("student"), "grading.manage")).toBe(false);
+    expect(can(role("student"), "finance.setup.view")).toBe(false);
     expect(can(role("student"), "finance.view")).toBe(true);
     expect(can(role("student"), "finance.receipt.download")).toBe(true);
     expect(can(role("student"), "finance.payment.record")).toBe(false);
@@ -172,6 +178,7 @@ describe("central permission matrix", () => {
     expect(can(role("parent"), "exam.manage")).toBe(false);
     expect(can(role("parent"), "grading.view")).toBe(true);
     expect(can(role("parent"), "grading.manage")).toBe(false);
+    expect(can(role("parent"), "finance.setup.view")).toBe(false);
     expect(can(role("parent"), "finance.view")).toBe(true);
     expect(can(role("parent"), "finance.receipt.download")).toBe(true);
     expect(can(role("parent"), "parent.directory.view")).toBe(false);
@@ -205,6 +212,7 @@ describe("central permission matrix", () => {
     expect(can(guest, "student.view")).toBe(true);
     expect(can(guest, "student.directory.view")).toBe(true);
     expect(can(guest, "teacher.view")).toBe(true);
+    expect(can(guest, "finance.setup.view")).toBe(true);
     expect(can(guest, "finance.view")).toBe(true);
     expect(can(guest, "school.history.view")).toBe(true);
     expect(can(guest, "result.view")).toBe(true);
@@ -252,6 +260,15 @@ describe("central permission matrix", () => {
     ]);
     expect(rolesWithPermission("grading.manage")).toEqual([
       "admin",
+      "super_admin",
+    ]);
+    expect(rolesWithPermission("finance.setup.view")).toEqual([
+      "super_admin",
+      "admin",
+      "accounts",
+    ]);
+    expect(rolesWithPermission("finance.manage")).toEqual([
+      "accounts",
       "super_admin",
     ]);
     expect(rolesWithPermission("result.marks.enter")).toEqual([

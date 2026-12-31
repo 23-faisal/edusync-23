@@ -89,6 +89,12 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   "marks.updated": "Marks updated",
   "results.calculated": "Draft results calculated",
   "results.published": "Results published",
+  "fee_category.created": "Fee category created",
+  "fee_category.updated": "Fee category updated",
+  "fee_category.deleted": "Fee category deleted",
+  "fee_structure.created": "Fee structure created",
+  "fee_structure.updated": "Fee structure updated",
+  "fee_structure.deleted": "Fee structure deleted",
 };
 
 export function formatAuditAction(action: string): string {

@@ -283,6 +283,12 @@ export const PERMISSION_DEFINITIONS = {
     readOnly: true,
     roles: ALL_ROLES,
   },
+  "finance.setup.view": {
+    description:
+      "View fee categories and fee structures for the active school. Admin access is read-only; students and parents use their own portal views instead.",
+    readOnly: true,
+    roles: ["super_admin", "admin", "accounts"],
+  },
   "finance.view": {
     description:
       "View school-scoped finance data read-only for admins, full for accounts/super admin, and own/linked children only for students/parents.",

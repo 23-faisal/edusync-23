@@ -2,6 +2,8 @@ import { hash } from "bcryptjs";
 import { config } from "dotenv";
 import { and, eq, isNull } from "drizzle-orm";
 
+import { DEFAULT_FEE_CATEGORIES } from "@/lib/fees/constants";
+
 import {
   academicSessions,
   classAssignments,
@@ -10,6 +12,7 @@ import {
   DEFAULT_SCHOOL_ID,
   DEFAULT_SCHOOL_NAME,
   DEFAULT_WORKING_DAYS,
+  feeCategories,
   parents,
   schools,
   sections,
@@ -551,6 +554,25 @@ async function seed() {
             isPrimary: true,
           },
         });
+
+      for (const category of DEFAULT_FEE_CATEGORIES) {
+        await db
+          .insert(feeCategories)
+          .values({
+            schoolId: school.id,
+            name: category.name,
+            description: category.description,
+            isActive: true,
+          })
+          .onConflictDoUpdate({
+            target: [feeCategories.schoolId, feeCategories.name],
+            set: {
+              description: category.description,
+              isActive: true,
+              updatedAt: new Date(),
+            },
+          });
+      }
 
       seededSchools.push({
         code: school.code,
